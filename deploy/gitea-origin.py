@@ -19,7 +19,7 @@ import urllib.request
 import zipfile
 
 ORIGIN = 'https://git.waozi.xyz'
-API = ORIGIN + '/api/v1/repos/ziranlang/mesh'
+API = ORIGIN + '/api/v1/repos/ziran/mesh-server'
 PUBLIC = 'https://api.waozi.xyz'
 SOURCE = Path('/opt/mesh-src')
 REQUIRED_JOBS = {'checks', 'native', 'scans'}

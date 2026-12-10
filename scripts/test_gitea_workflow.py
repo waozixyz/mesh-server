@@ -40,7 +40,7 @@ class GiteaWorkflowTest(unittest.TestCase):
         for guard in (
             # Gitea evaluates job conditions with its ROOT_URL, which ends in a slash.
             "(github.server_url == 'https://git.waozi.xyz' || github.server_url == 'https://git.waozi.xyz/')",
-            "github.repository == 'ziranlang/mesh'",
+            "github.repository == 'ziran/mesh-server'",
             "github.ref == 'refs/heads/master'",
             "(github.event_name == 'push' || github.event_name == 'workflow_dispatch')",
             "vars.MESH_DEPLOY_READY == 'true'",

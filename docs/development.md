@@ -214,7 +214,7 @@ record envelopes and compression before encryption.
 
 ## Deployment verification
 
-The [canonical Mesh repository](https://git.waozi.xyz/ziranlang/mesh) contains
+The [canonical Mesh repository](https://git.waozi.xyz/ziran/mesh-server) contains
 `.gitea/workflows/ci.yml` for master pushes, weekly security checks and manual
 runs on Build's native `build-native` host runner; every job runs natively and
 there is no Docker image job. Three jobs run side by side: `checks` runs

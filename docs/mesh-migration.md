@@ -1,6 +1,6 @@
 # Daochi to Mesh
 
-Mesh's canonical source is https://git.waozi.xyz/ziranlang/mesh and website is
+Mesh's canonical source is https://git.waozi.xyz/ziran/mesh-server and website is
 https://mesh.ziran-lang.org. The production API remains https://api.waozi.xyz.
 The package name is Mesh, executable `mesh`, and Go module `mesh`.
 
@@ -69,7 +69,7 @@ starting with empty state. Stop the old container first; never run two writers
 on one volume. For a genuinely fresh installation, explicitly create a volume
 with `docker volume create mesh-data` and set `MESH_DATA_VOLUME=mesh-data`.
 
-Gitea Actions builds and verifies production deployments from `ziranlang/mesh`
+Gitea Actions builds and verifies production deployments from `ziran/mesh-server`
 `master` on Build's native `build-native` host runner; there is no Docker image
 job. Enable `MESH_DEPLOY_READY` after the origin's root-owned
 `deploy/gitea-origin.py` is installed as the new SSH key's forced command.
