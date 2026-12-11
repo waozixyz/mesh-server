@@ -94,7 +94,7 @@ PrintRescale :: (format: string, status: string, factor: s64, accounts: s64, bef
     intents: s64, deposits: s64) #foreign go_format "Printf";
 PrintCheckpoint :: (format: string, sequence: s64, root: string) #foreign go_format "Printf";
 PrintReward :: (format: string, reward: string, status: string, dew: s64, account: string, balance: s64) #foreign go_format "Printf";
-PrintNote :: (format: string) #foreign go_format "Printf";
+PrintNote :: (message: string) #foreign go_format "Println";
 PrintSetting :: (format: string, value: s64) #foreign go_format "Printf";
 PrintText :: (format: string, value: string) #foreign go_format "Printf";
 Getenv :: (key: string) -> string {
@@ -344,7 +344,7 @@ DewRatio :: (configuration: config.Config, arguments: []string) -> Error {
         PrintSetting("MONERO_RATE_ATOMIC_AMOUNT=%d\n", atomic.value)
         PrintSetting("MONERO_RATE_TOKEN_UNITS=%d\n", units.value)
     } else {
-        PrintNote("Dew ratio unchanged\n")
+        PrintNote("Dew ratio unchanged")
     }
     if products.value != rawProducts || (raised && rawProducts != "") {
         PrintText("MESH_TOKEN_PRODUCTS=%s\n", products.value)

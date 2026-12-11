@@ -26,6 +26,9 @@ import (
 	"time"
 )
 
+var MinSupportedProtocol, LatestProtocol = Protocol_MinimumVersion(), Protocol_CurrentVersion()
+var IssuerID, AssetID = TokenReceipt_IssuerIdentifier(), TokenReceipt_AssetIdentifier()
+
 type recordingVerifier struct {
 	message []byte
 }

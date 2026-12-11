@@ -4,6 +4,9 @@ LatestProtocol :: 6;
 CompatibilityDeadline :: "2027-09-01";
 PreviousVersionGraceDays :: 365;
 
+MinimumVersion :: () -> isize { return MinSupportedProtocol }
+CurrentVersion :: () -> isize { return LatestProtocol }
+
 // Protocol records preserve the released JSON names and omission rules.
 
 ChallengeResponse :: struct {

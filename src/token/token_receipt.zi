@@ -37,6 +37,9 @@ ReceiptPayload :: struct {
 IssuerID :: "waozi";
 AssetID :: "waozi:token";
 
+IssuerIdentifier :: () -> string { return IssuerID }
+AssetIdentifier :: () -> string { return AssetID }
+
 #scope_file
 BytesResult :: struct {
     value: []u8

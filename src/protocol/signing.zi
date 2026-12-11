@@ -1,8 +1,8 @@
 wire :: #import "account_signing_message";
 text :: #import "std/text_go";
 #import "std/vec"
-go_sha256 :: #system_library "crypto/sha256";
-go_hex :: #system_library "encoding/hex";
+go_sha256 :: #system_library "go:crypto/sha256";
+go_hex :: #system_library "go:encoding/hex";
 go_strings :: #system_library "go:strings";
 
 Sum256 :: (value: []u8) -> [32]u8 #foreign go_sha256 "Sum256";
