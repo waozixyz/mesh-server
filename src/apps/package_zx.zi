@@ -1,0 +1,27 @@
+// Match a stored ZX header against the requesting host's executable revision.
+// ZX02 is the current Ziran image format. The older ZX magic has its own
+// revision series, and hosts that send an ABI without a revision use it.
+#scope_file
+CurrentRevision :: 2
+FirstNamedLegacyRevision :: 28
+
+#scope_export
+Fits :: (header: []u8, wanted: s64, namesHostApi: bool) -> bool {
+    if header.count != 8 || header[0] != 90 || header[1] != 88 {
+        return false
+    }
+    revision := cast(s64)header[4] | (cast(s64)header[5] << 8) |
+        (cast(s64)header[6] << 16) | (cast(s64)header[7] << 24)
+    if header[2] == 48 && header[3] == 50 {
+        return revision == CurrentRevision &&
+            (wanted == CurrentRevision || (wanted == 0 && !namesHostApi))
+    }
+    if header[2] != 0 || header[3] != 0 || revision == 0 {
+        return false
+    }
+    if wanted > 0 {
+        // An explicit request for the current revision requires ZX02 magic.
+        return wanted != CurrentRevision && revision == wanted
+    }
+    return !namesHostApi || revision < FirstNamedLegacyRevision
+}

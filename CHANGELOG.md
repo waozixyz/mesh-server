@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Offer signed ZX02 revision 2 packages through filtered release-v2 latest and
+  history requests. Keep previously released ZX images available to their hosts.
+
 - Resolve the Shovey evidence rules from the immutable Gitea dependency using
   Ziran `52aa4063`. Share the same Crypto revision with Shovey and its
   dependencies.

@@ -27,6 +27,7 @@ signing :: #import "signing";
 response :: #import "response";
 registry :: #import "app_http";
 release :: #import "package_release";
+zx :: #import "package_zx";
 grants :: #import "pack_grant";
 strings :: #system_library "go:strings";
 strconv :: #system_library "go:strconv";
@@ -79,10 +80,6 @@ Rollout :: struct {
 // it offers for going back lists at most three, the most released apps read.
 HistoryRetained :: 64
 HistoryOffered :: 3
-// The first ZX revision hosts name in their requests. Hosts that name an
-// interface but no revision were released before it and run only older ones.
-FirstNamedRevision :: 28
-
 // Each entry remains a publisher-signed descriptor. The index itself grants
 // no trust; host interfaces and active publisher keys are checked per entry.
 ReleaseHistory :: struct {
@@ -194,35 +191,16 @@ ModuleHash :: (value: release.ReleaseV2) -> string {
     return ""
 }
 
-// The executable revision of a stored `.zx`: the little-endian u32 after
-// its `ZX\0\0` magic. Zero when the file is missing, short or not ZX.
-Revision :: (root: *rooted.Root, name: string) -> s64 {
+RevisionFits :: (root: *rooted.Root, name: string, wanted: Interfaces) -> bool {
     opened := rooted.OpenRegular(root, name)
     if opened.error != null {
-        return 0
+        return false
     }
     CloseFileAtReturn(opened.value)
     header: [8]u8
     read := ReadAt(opened.value, header[:], 0)
-    if read.count != 8 || header[0] != cast(u8)90 || header[1] != cast(u8)88 ||
-    header[2] != cast(u8)0 || header[3] != cast(u8)0 {
-        return 0
-    }
-    return cast(s64)header[4] | (cast(s64)header[5] << 8) |
-    (cast(s64)header[6] << 16) | (cast(s64)header[7] << 24)
-}
-
-// A host runs only its own ZX revision. One that names its interface but no
-// revision was released before hosts named it, so it runs only older ones.
-// A client that names neither takes any revision.
-RevisionFits :: (revision: s64, wanted: Interfaces) -> bool {
-    if wanted.revision > 0 {
-        return revision == wanted.revision
-    }
-    if wanted.host > 0 || wanted.oldest > 0 {
-        return revision > 0 && revision < FirstNamedRevision
-    }
-    return true
+    return read.count == 8 &&
+        zx.Fits(header[:], wanted.revision, wanted.host > 0 || wanted.oldest > 0)
 }
 
 // A host runs releases built for an interface from its oldest to its own;
@@ -284,7 +262,7 @@ Offered :: (context: registry.Registry, request: *http.Request, root: *rooted.Ro
         return result
     }
     executable := Join(module, ".zx")
-    if !rooted.Regular(root, executable) || !RevisionFits(Revision(root, executable), wanted) {
+    if !RevisionFits(root, executable, wanted) {
         return result
     }
     if wanted.format == ".wasm" {

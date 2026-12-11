@@ -20,17 +20,19 @@ Independently versioned applications use release v2:
 - `GET /api/v2/packages/APP_ID/SHA256.wasm`: a release's signed WebAssembly
   module, served as `application/wasm`.
 
-Portable executables are `.zx` files (header `ZX\0\0`, then the executable
-revision as a little-endian u32). Hosts that run them add `format=zx` to their
+Portable executables are `.zx` files. Current Ziran images have the `ZX02`
+header followed by revision 2 as a little-endian u32. Previously released ZX
+images have the `ZX\0\0` header followed by their own executable revision.
+Hosts that run ZX images add `format=zx` to their
 `latest` and `history` requests and are offered only releases stored as
 `SHA256.zx`. Hosts released before that format ask without it and are offered
 only their `SHA256.zib` releases, through 2027-10-23.
 
 A host offered a release must be able to run it. It names the ZX revision it
-runs with `zx=R` and is offered only releases whose stored `.zx` header has
-revision R. A host that names `host_api` but no revision was released before
-hosts named it and is offered only revisions before 28, even when a newer one
-is signed for its interface. `oldest_host_api` excludes releases built for an
+runs with `zx=R`. A request with `zx=2` selects `ZX02` revision 2. Other
+explicit revisions select matching previously released ZX images. A host
+that names `host_api` but no revision is offered only previously released
+ZX images with revisions below 28. `oldest_host_api` excludes releases built for an
 interface older than the host still runs. Clients that name no interface, such
 as publishing checks, see the newest release.
 
