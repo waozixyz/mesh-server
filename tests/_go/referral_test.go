@@ -116,6 +116,23 @@ func TestReferralHTTPImmediateWelcomePaginationAndIsolation(t *testing.T) {
 	}
 }
 
+func TestReferralRejectsCyclesBeforeCredit(t *testing.T) {
+	server, users := referralFixture(t)
+	db := server.Store.Database
+	for index := 1; index <= 2; index++ {
+		invite := referralCode(t, server, users[index-1])
+		claim := Referral_Claim(db, context.Background(), tokenLedgerSigner(), users[index], invite, "valid-claim", "shovey")
+		if claim.Error != nil {
+			t.Fatal(claim.Error)
+		}
+		code := referralCode(t, server, users[index])
+		cycle := Referral_Claim(db, context.Background(), tokenLedgerSigner(), users[0], code, "cycle-claim", "shovey")
+		if cycle.Error == nil || cycle.Error.Error() != "referral_cycle" || referralBalance(t, server, users[0]) != 0 {
+			t.Fatalf("loop through user %d credited the inviter or returned the wrong error: %+v", index, cycle)
+		}
+	}
+}
+
 func TestReferralAtomicRollbackRaceAndRetainedBinding(t *testing.T) {
 	server, users := referralFixture(t)
 	db := server.Store.Database

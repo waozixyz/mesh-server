@@ -58,7 +58,7 @@ RespondError :: (writer: http.ResponseWriter, error: Error) {
         status = 400
     } else if message == "invalid_code" {
         status = 404
-    } else if message == "revoked_code" || message == "self_referral" ||
+    } else if message == "revoked_code" || message == "self_referral" || message == "referral_cycle" ||
     message == "already_bound" || message == "request_conflict" {
         status = 409
     } else {

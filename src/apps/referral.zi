@@ -1,6 +1,7 @@
 // Canonical issuer referral authority. No client-provided purchase value enters this module.
 #import "protocol"
 #import "std/go_types"
+schema :: #import "referral_schema";
 ledger :: #import "token_ledger";
 receipts :: #import "token_receipt";
 ids :: #import "resource_id";
@@ -226,6 +227,17 @@ Claim :: (database: *sql.Database, context: ctx.Context, signer: ed.PrivateKey,
     }
     if result.referrer_id == account {
         result.error = errors.New("self_referral")
+        return result
+    }
+    ancestry: [2]Any = .[result.referrer_id, account]
+    cycle: s64
+    cycleResult: [1]Any = .[*cycle]
+    result.error = sql.ScanRow(sql.QueryRowTx(transaction, context, schema.WouldCycleSQL(), ancestry[:]), cycleResult[:])
+    if result.error != null {
+        return result
+    }
+    if cycle != 0 {
+        result.error = errors.New("referral_cycle")
         return result
     }
     event: receipts.TokenEventInput

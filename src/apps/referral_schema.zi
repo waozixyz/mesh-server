@@ -2,6 +2,18 @@
 SchemaSQL :: () -> string {
     return Schema
 }
+// Walk the inviter's ancestry under the claim transaction's write lock.
+// UNION also terminates on cycles already present in an older database.
+WouldCycleSQL :: () -> string {
+    return #string SQL
+WITH RECURSIVE ancestors(id) AS (
+    SELECT ?1
+    UNION
+    SELECT c.referrer_id FROM referral_claims c JOIN ancestors a ON c.account_id=a.id
+)
+SELECT EXISTS(SELECT 1 FROM ancestors WHERE id=?2)
+SQL;
+}
 #scope_file
 Schema :: #string SQL
 CREATE TABLE IF NOT EXISTS referral_state(id INTEGER PRIMARY KEY CHECK(id=1),backfill_seq INTEGER NOT NULL DEFAULT 0);

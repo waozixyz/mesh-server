@@ -1,6 +1,7 @@
 // Native referral routes with the same codes, claims and listings as the Go
 // referral_http and referral modules. Only the canonical issuer serves them.
 #if TARGET == .C && OS == .LINUX {
+    schema :: #import "referral_schema";
     accounts :: #import "account_access_native";
     auth :: #import "http_auth_native";
     http :: #import "http_server_native";
@@ -61,7 +62,7 @@ SQL;
             status = 400
         } else if error == "invalid_code" {
             status = 404
-        } else if error == "revoked_code" || error == "self_referral" || error == "already_bound" || error == "request_conflict" {
+        } else if error == "revoked_code" || error == "self_referral" || error == "referral_cycle" || error == "already_bound" || error == "request_conflict" {
             status = 409
         } else {
             message = "unavailable"
@@ -290,6 +291,14 @@ SQL;
         referrer := sql.ColumnText(owner.value, 0)
         if sql.ColumnText(owner.value, 1) != "" { return Error(connection, "POST", 409, "revoked_code") }
         if referrer == account { return Error(connection, "POST", 409, "self_referral") }
+        ancestry: [2]sql.Argument = .[sql.TextArg(referrer), sql.TextArg(account)]
+        cycle := sql.ReadInteger(database, schema.WouldCycleSQL(), ancestry[:])
+        if cycle.status != sqlite.SQLITE_OK || !cycle.found {
+            return Error(connection, "POST", 503, "unavailable")
+        }
+        if cycle.value != 0 {
+            return Error(connection, "POST", 409, "referral_cycle")
+        }
         welcome: signing.Event = .{account = account, kind = "credit", amount = WelcomeUnits,
             source = "referral_welcome", reference = account}
         credit := writes.CreditPayment(database, signer, "referral_welcome", account, welcome, at)

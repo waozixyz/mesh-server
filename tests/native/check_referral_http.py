@@ -69,6 +69,10 @@ def check_codes_and_claims(connection, store, referrer, referrer_bearer, friend,
     again = claim(connection, friend_bearer, code, "claim-0002")
     assert again == dict(bound, status="already_bound"), again
 
+    friend_code = call(connection, "GET", ME, token=friend_bearer)["code"]
+    assert claim(connection, referrer_bearer, friend_code, "reverse-0001", 409) == {"error": "referral_cycle"}
+    assert store.execute("SELECT COUNT(*) FROM token_ledger WHERE source_type='referral_welcome'").fetchone() == (1,)
+
     rotated = call(connection, "POST", ROTATE, token=referrer_bearer, body={"request_id": "rotate-0001"})
     assert list(rotated) == ["code", "invite_url"] and rotated["code"] != code
     assert call(connection, "POST", ROTATE, token=referrer_bearer, body={"request_id": "rotate-0001"}) == rotated
