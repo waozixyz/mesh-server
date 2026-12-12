@@ -542,6 +542,9 @@ func TestPackageRevisionsAndWebAssemblyVariants(t *testing.T) {
 	publish := func(sequence int64, revision uint32, hostAPI int64, web bool) catalog.ReleaseV2 {
 		t.Helper()
 		executable := []byte{'Z', 'X', 0, 0, byte(revision), byte(revision >> 8), byte(revision >> 16), byte(revision >> 24)}
+		if revision == catalog.CurrentRevision {
+			copy(executable, "ZX02")
+		}
 		executable = append(executable, []byte(fmt.Sprintf("photos %d", sequence))...)
 		value := sign(catalog.ReleaseV2{AppID: "photos", Sequence: sequence, Version: fmt.Sprintf("1.0.%d", sequence),
 			Runtime: "kryon-app-v1", HostAPI: hostAPI, ModuleAPI: 2, KeyID: "release",
@@ -608,7 +611,7 @@ func TestPackageRevisionsAndWebAssemblyVariants(t *testing.T) {
 	}
 	get("latest?host_api=44&format=zx&zx=27", 404)
 	get("history?host_api=44&format=zx&zx=27", 200)
-	// Publishing tools name no interface and see the newest release.
+	// Unversioned publishing requests see the newest legacy ZX release.
 	if value := latest("?bucket=0&format=zx"); value.Sequence != mistaken.Sequence {
 		t.Fatalf("a client naming no interface got sequence %d", value.Sequence)
 	}
@@ -660,4 +663,58 @@ func TestPackageRevisionsAndWebAssemblyVariants(t *testing.T) {
 	described, _ = json.Marshal(other)
 	write(fmt.Sprintf("release-%d.wasm.json", web.Sequence), described)
 	get("latest?host_api=45&format=wasm&zx=28", 404)
+
+	// Restore the signed web variant before testing the format transition.
+	described, err := json.Marshal(variant)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(fmt.Sprintf("release-%d.wasm.json", web.Sequence), described)
+
+	// Keep host and module APIs unchanged to isolate the format transition.
+	modern := publish(6, catalog.CurrentRevision, 43, true)
+	history, err = json.Marshal(ReleaseHistory{Versions: []catalog.ReleaseV2{modern, mistaken, current, web, lastReleased, released}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	write("history-v2.json", history)
+	for query, expected := range map[string]int64{
+		"format=zx&zx=2":   modern.Sequence,
+		"format=wasm&zx=2": modern.Sequence,
+		"format=zx&host_api=43&module_api=2&bucket=0": lastReleased.Sequence,
+		"format=zx&zx=26": lastReleased.Sequence,
+		"format=zx&zx=28": mistaken.Sequence,
+		"format=zx":       mistaken.Sequence,
+		"format=wasm":     web.Sequence,
+	} {
+		if got := latest("?" + query).Sequence; got != expected {
+			t.Fatalf("latest?%s returned %d, want %d", query, got, expected)
+		}
+		var results ReleaseHistory
+		if err := json.Unmarshal(get("history?"+query, 200).Body.Bytes(), &results); err != nil {
+			t.Fatal(err)
+		}
+		if len(results.Versions) == 0 || results.Versions[0].Sequence != expected {
+			t.Fatalf("history?%s did not start with %d", query, expected)
+		}
+		for _, release := range results.Versions {
+			if (release.Sequence == modern.Sequence) != (expected == modern.Sequence) {
+				t.Fatalf("history?%s mixed incompatible formats", query)
+			}
+		}
+	}
+	get("latest?format=zx&zx=2&zx=28", 400)
+	get("history?format=zx&format=wasm&zx=2", 400)
+	history, err = json.Marshal(ReleaseHistory{Versions: []catalog.ReleaseV2{modern}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	write("history-v2.json", history)
+	get("latest?format=zx", 404)
+	get("latest?format=zx&host_api=43&module_api=2", 404)
+	get("latest?format=wasm&zx=28", 404)
+	get("latest?format=zx&zx=2&host_api=42", 404)
+	if body := get("history?format=zx", 200).Body.String(); strings.TrimSpace(body) != `{"versions":[]}` {
+		t.Fatalf("old host received an incompatible history: %s", body)
+	}
 }

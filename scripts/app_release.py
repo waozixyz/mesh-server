@@ -14,7 +14,9 @@ _retention_spec = importlib.util.spec_from_file_location(
     "package_retention", Path(__file__).with_name("package_retention.py"))
 _retention_module = importlib.util.module_from_spec(_retention_spec)
 _retention_spec.loader.exec_module(_retention_module)
-retain = _retention_module.retain
+release_history = _retention_module.release_history
+image_identity = _retention_module.image_identity
+ZX02_HEADER = _retention_module.ZX02_HEADER
 
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9_.-]*\Z")
 VERSION = re.compile(r"(?:0|[1-9][0-9]{0,8})\.(?:0|[1-9][0-9]{0,8})\.(?:0|[1-9][0-9]{0,8})\Z")
@@ -25,10 +27,10 @@ def valid_id(value):
     return bool(IDENTIFIER.fullmatch(value)) and value not in (".", "..")
 
 
-def signing_message(release):
+def signing_message(release, domain="daochi-zib-release-v2"):
     fields = ("app_id", "sequence", "version", "runtime", "host_api",
               "module_api", "data_schema", "key_id")
-    lines = ["daochi-zib-release-v2", *(str(release[name]) for name in fields),
+    lines = [domain, *(str(release[name]) for name in fields),
              str(len(release["artifacts"]))]
     for artifact in release["artifacts"]:
         lines.extend(str(artifact[name]) for name in ("variant", "sha256", "size"))
@@ -66,14 +68,11 @@ def publication_lock(root):
 
 # Portable executables are .zx files. Hosts released before the ZX format
 # keep reading .zib bundles through 2027-10-23.
-SUFFIXES = ((b"ZX\0\0", ".zx"), (b"ZIB\0", ".zib"))
-
-
 def bundle_suffix(data):
-    for signature, suffix in SUFFIXES:
-        if len(data) >= 8 and data.startswith(signature):
-            return suffix
-    return None
+    identity = image_identity(data)
+    if identity is None:
+        return None
+    return ".zib" if identity == b"ZIB\0" else ".zx"
 
 
 def read_bundle(path):
@@ -84,7 +83,7 @@ def read_bundle(path):
 
 
 def stored_bundle(root, digest):
-    for _, suffix in SUFFIXES:
+    for suffix in (".zx", ".zib"):
         path = root / (digest + suffix)
         if path.is_file():
             return path
@@ -102,12 +101,13 @@ def stage(args, key):
     if args.host_api <= 0 or args.module_api <= 0 or args.data_schema < 0:
         raise ValueError("invalid host API, module API or data schema")
     module, module_bytes = artifact(args.bundle, "module")
+    identity = image_identity(module_bytes)
     artifacts = [module]
     payloads = [module_bytes]
     if args.standalone:
         standalone, standalone_bytes = artifact(args.standalone, "standalone")
-        if bundle_suffix(standalone_bytes) != bundle_suffix(module_bytes):
-            raise ValueError("both variants must use the same portable format")
+        if image_identity(standalone_bytes) != identity:
+            raise ValueError("both variants must use the same portable format and revision")
         artifacts.append(standalone)
         payloads.append(standalone_bytes)
     dependencies = []
@@ -125,8 +125,8 @@ def stage(args, key):
         data = read_bundle(installed)
         if len(data) != module_artifact["size"] or sha256(data).hexdigest() != digest:
             raise ValueError("dependency must be completely staged first")
-        if bundle_suffix(data) != bundle_suffix(module_bytes):
-            raise ValueError("a dependency must use the same portable format as the app")
+        if image_identity(data) != identity:
+            raise ValueError("a dependency must use the same portable format and revision as the app")
         dependencies.append(dict(app_id=value["app_id"], version=value["version"],
                                  sha256=digest, size=len(data)))
     dependencies.sort(key=lambda dependency: dependency["app_id"])
@@ -136,7 +136,9 @@ def stage(args, key):
                    runtime="kryon-app-v1", host_api=args.host_api,
                    module_api=args.module_api, data_schema=args.data_schema,
                    key_id=args.key_id, artifacts=artifacts, dependencies=dependencies)
-    release["signature"] = key.sign(signing_message(release)).hex()
+    # Released hosts verify the original domain. New images use Mesh's domain.
+    domain = "mesh-zib-release-v2" if identity == ZX02_HEADER else "daochi-zib-release-v2"
+    release["signature"] = key.sign(signing_message(release, domain)).hex()
     encoded = (json.dumps(release, separators=(",", ":")) + "\n").encode()
     if len(encoded) > 65536:
         raise ValueError("release descriptor is too large")
@@ -151,9 +153,17 @@ def stage(args, key):
                 raise ValueError('dependency changed before publication')
         latest = root / "latest-v2.json"
         if latest.exists():
-            previous = json.loads(latest.read_bytes())
+            previous_bytes = latest.read_bytes()
+            previous = json.loads(previous_bytes)
             if previous != release and args.sequence <= previous["sequence"]:
                 raise ValueError("sequence must advance the existing component release")
+            # A store predating numbered archives may have only its latest receipt.
+            previous_path = root / f"release-{previous['sequence']}.json"
+            if previous != release and not previous_path.exists():
+                atomic_write(previous_path, previous_bytes)
+        sequence = root / f"release-{args.sequence}.json"
+        if sequence.exists() and sequence.read_bytes() != encoded:
+            raise ValueError("release sequence is already occupied")
         for descriptor, data in zip(artifacts, payloads):
             path = root / (descriptor['sha256'] + bundle_suffix(data))
             if path.exists():
@@ -161,13 +171,12 @@ def stage(args, key):
                     raise ValueError("existing immutable package differs from its hash")
             else:
                 atomic_write(path, data)
-            archived = path.with_name(path.name + ".release-v2.json")
+        history = release_history(root, release)
+        for descriptor, data in zip(artifacts, payloads):
+            archived = root / (descriptor['sha256'] + bundle_suffix(data) + ".release-v2.json")
             if not archived.exists():
                 atomic_write(archived, encoded)
-        sequence = root / f"release-{args.sequence}.json"
-        if sequence.exists() and sequence.read_bytes() != encoded:
-            raise ValueError("release sequence is already occupied")
         atomic_write(sequence, encoded)
+        atomic_write(root / "history-v2.json", history)
         atomic_write(latest, encoded)
-        retain(args.store, atomic_write)
     return release

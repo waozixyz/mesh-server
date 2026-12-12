@@ -1,21 +1,29 @@
 package catalog
 
+import "encoding/binary"
+
 const CurrentRevision = 2
 const FirstNamedLegacyRevision = 28
 
-func PackageZxFits(header []byte, wanted int64, namesHostApi bool) bool {
-	if len(header) != 8 || header[0] != 90 || header[1] != 88 {
+// PackageZxFits checks the image family as well as the revision. A .zx
+// extension alone never establishes that a client can load a ZX02 image.
+func PackageZxFits(header []byte, wanted int64, namesHostAPI bool) bool {
+	if len(header) != 8 {
 		return false
 	}
-	revision := ((int64(header[4]) | (int64(header[5]) << 8)) | (int64(header[6]) << 16)) | (int64(header[7]) << 24)
-	if header[2] == 48 && header[3] == 50 {
-		return revision == 2 && (wanted == 2 || (wanted == 0 && !namesHostApi))
-	}
-	if header[2] != 0 || header[3] != 0 || revision == 0 {
+	revision := int64(binary.LittleEndian.Uint32(header[4:]))
+	switch string(header[:4]) {
+	case "ZX02":
+		return revision == CurrentRevision && wanted == CurrentRevision
+	case "ZX\x00\x00":
+		if revision == 0 || wanted == CurrentRevision {
+			return false
+		}
+		if wanted > 0 {
+			return revision == wanted
+		}
+		return !namesHostAPI || revision < FirstNamedLegacyRevision
+	default:
 		return false
 	}
-	if wanted > 0 {
-		return wanted != 2 && revision == wanted
-	}
-	return !namesHostApi || revision < 28
 }

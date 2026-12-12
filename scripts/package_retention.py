@@ -18,6 +18,7 @@ IDENTIFIER = re.compile(r'[a-z0-9][a-z0-9_.-]*\Z')
 RETAINED_RELEASES = 10
 # The node reads at most this many history entries.
 HISTORY_LIMIT = 64
+HISTORY_BYTE_LIMIT = 262144
 
 
 def read_release(path, app):
@@ -53,16 +54,28 @@ def artifact_format(root, value):
     return '.zx'
 
 
-def zx_revision(path):
-    """The executable revision in a stored .zx header, or 0."""
+ZX02_HEADER = b"ZX02" + (2).to_bytes(4, "little")
+
+
+def image_identity(data):
+    """Identify the loader needed by an executable, including its ZX family."""
+    if len(data) < 8:
+        return None
+    if data.startswith(b"ZIB\0"):
+        return b"ZIB\0"
+    if data.startswith(ZX02_HEADER):
+        return ZX02_HEADER
+    if data.startswith(b"ZX\0\0") and int.from_bytes(data[4:8], "little") > 0:
+        return data[:8]
+    return None
+
+
+def stored_identity(path):
     try:
         with path.open('rb') as source:
-            header = source.read(8)
+            return image_identity(source.read(8))
     except OSError:
-        return 0
-    if len(header) != 8 or not header.startswith(b'ZX\0\0'):
-        return 0
-    return int.from_bytes(header[4:], 'little')
+        return None
 
 
 def has_wasm_variant(root, value):
@@ -75,8 +88,8 @@ def has_wasm_variant(root, value):
 def compatibility_groups(root, value):
     """The groups of hosts that run this release."""
     found = artifact_format(root, value)
-    revision = zx_revision(root / (value['artifacts'][0]['sha256'] + '.zx')) if found == '.zx' else 0
-    interfaces = (revision, value.get('host_api'), value.get('module_api'))
+    payload = root / (value['artifacts'][0]['sha256'] + found)
+    interfaces = (stored_identity(payload), value.get('host_api'), value.get('module_api'))
     groups = [(found, *interfaces)]
     if found == '.zx' and has_wasm_variant(root, value):
         groups.append(('.wasm', *interfaces))
@@ -89,7 +102,9 @@ def retained_choices(values):
     groups = set()
     for item in values:
         found = set(compatibility_groups(item[0].parent, item[1])) - groups
-        if found and len(kept) < HISTORY_LIMIT:
+        if found:
+            if len(kept) == HISTORY_LIMIT:
+                raise ValueError("publication would evict a supported loader from history")
             groups.update(found)
             kept.append(item)
     for item in values:
@@ -101,20 +116,34 @@ def retained_choices(values):
     return kept
 
 
+def release_history(root, pending=None):
+    """Prepare an index that the node can read before changing either feed."""
+    values = []
+    for path in root.glob('release-*.json'):
+        value = read_release(path, root.name)
+        if value is None or path.name != f"release-{value['sequence']}.json":
+            continue
+        if pending is None or value['sequence'] != pending['sequence']:
+            values.append((path, value))
+    if pending is not None:
+        values.append((root / f"release-{pending['sequence']}.json", pending))
+    values.sort(key=lambda item: item[1]['sequence'], reverse=True)
+    history = [value for _, value in retained_choices(values)]
+    if not history:
+        latest = read_release(root / 'latest-v2.json', root.name)
+        if latest is None:
+            return None
+        history = [latest]
+    encoded = (json.dumps({'versions': history}, separators=(',', ':')) + '\n').encode()
+    if len(encoded) > HISTORY_BYTE_LIMIT:
+        raise ValueError("release history exceeds the node's byte limit")
+    return encoded
+
+
 def retain(store, write):
-    store = Path(store)
-    for root in store.iterdir():
+    for root in Path(store).iterdir():
         if not root.is_dir() or root.is_symlink() or not IDENTIFIER.fullmatch(root.name):
             continue
-        values = []
-        for path in root.glob('release-*.json'):
-            value = read_release(path, root.name)
-            if value is not None and path.name == f"release-{value['sequence']}.json":
-                values.append((path, value))
-        values.sort(key=lambda item: item[1]['sequence'], reverse=True)
-        history = [value for _, value in retained_choices(values)]
-        latest = read_release(root / 'latest-v2.json', root.name)
-        if not history and latest is not None:
-            history = [latest]
+        history = release_history(root)
         if history:
-            write(root / 'history-v2.json', (json.dumps({'versions': history}, separators=(',', ':')) + '\n').encode())
+            write(root / 'history-v2.json', history)

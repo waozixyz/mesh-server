@@ -29,12 +29,15 @@ Hosts that run ZX images add `format=zx` to their
 only their `SHA256.zib` releases, through 2027-10-23.
 
 A host offered a release must be able to run it. It names the ZX revision it
-runs with `zx=R`. A request with `zx=2` selects `ZX02` revision 2. Other
+runs with `zx=R`. Only requests with `zx=2` can receive `ZX02` revision 2,
+including WebAssembly variants. This applies to `latest` and `history`, even
+when no host or module API is supplied. Publishing tools checking a new image
+must use `latest?format=zx&zx=2&bucket=0`. Other
 explicit revisions select matching previously released ZX images. A host
 that names `host_api` but no revision is offered only previously released
 ZX images with revisions below 28. `oldest_host_api` excludes releases built for an
-interface older than the host still runs. Clients that name no interface, such
-as publishing checks, see the newest release.
+interface older than the host still runs. A request with `format=zx` alone
+sees the newest eligible image from the previous ZX family.
 
 Web hosts ask with `format=wasm` (and their `zx` revision) for the WebAssembly
 module Ziran lowered from a release's `.zx`. It is archived as
@@ -44,11 +47,10 @@ must be stored too, and the node checks the variant's signature and that it
 signs the same release before offering it.
 
 Every archived release and blob stays on the node. `history-v2.json` (at most
-64 entries) lists the newest ten releases and the newest release of every
-compatibility group: payload format (`.zx`, `.zib` or the WebAssembly
-variant), ZX revision, `host_api` and `module_api`. So hosts released before a
-new format, revision or interface keep their last release while newer hosts
-move on.
+64 entries) keeps the newest release for each combination of payload format
+(`.zx`, `.zib` or the WebAssembly variant), ZX revision, `host_api` and
+`module_api`. It then adds recent releases up to ten entries. Staging stops
+before replacing either feed if the node cannot index all those groups.
 
 Release v2 uses runtime `kryon-app-v1`. It signs `host_api`, `module_api` and
 `data_schema`, an ordered list of `module` and optional `standalone` artifacts,
@@ -67,8 +69,11 @@ their signed-hash verification. Missing cache entries use direct node delivery.
 To stage this format, pass `--format-version 2`, `--host-api N` and
 `--module-api N` to `scripts/stage-release.py`. Add `--standalone FILE`
 for a separate standalone artifact and `--dependency RELEASE.json` for each
-exact module dependency. The importer locks publication per app, rejects
-version/sequence rollback and publishes immutable artifacts before updating
+exact module dependency. The module, standalone and dependencies must all
+use the same image format and ZX revision. ZX02 releases use the
+`mesh-zib-release-v2` signing domain. Older images retain `daochi-zib-release-v2`.
+The importer locks publication per app, rejects sequence rollback and
+publishes immutable artifacts and the compatibility history before updating
 `latest-v2.json`. The node verifies the registered publisher when serving them.
 
 Each release has `app_id`, positive monotonically increasing `sequence`,

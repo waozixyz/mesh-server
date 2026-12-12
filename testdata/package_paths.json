@@ -110,7 +110,7 @@
         {
           "name": "zx",
           "in": "query",
-          "description": "For latest/history with format zx or wasm: the ZX executable revision the app runs; only releases whose .zx header has it are offered. Apps that name host_api without it run only revisions before 28",
+          "description": "Use zx=2 for ZX02 images and their WebAssembly variants. Requests without zx receive only older ZX images. If host_api is present without zx, only revisions below 28 are offered.",
           "schema": {
             "type": "integer",
             "minimum": 1,

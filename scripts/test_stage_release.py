@@ -148,11 +148,24 @@ class StageReleaseTest(unittest.TestCase):
             three = __import__('hashlib').sha256(b'ZX\0\0' + (28).to_bytes(4, 'little') + b'lists 3').hexdigest()
             self.assertTrue((directory / (three + '.zx')).exists())
             self.assertEqual(len(list(directory.glob('release-*.json'))), 14)
+            # Upgrade a store that has only the latest receipt for this release.
+            (directory / 'release-14.json').unlink()
+            # The ZX02 loader has a separate history even with identical APIs.
+            modern = b'ZX02' + (2).to_bytes(4, 'little')
+            for number in range(15, 26):
+                current = stage(number, modern, '.zx', host_api=44)
+            key.public_key().verify(bytes.fromhex(current['signature']),
+                                    signing_message(current, 'mesh-zib-release-v2'))
+            history = json.loads((directory / 'history-v2.json').read_text())['versions']
+            self.assertEqual([r['sequence'] for r in history], [25, 24, 23, 22, 21, 20, 19, 14, 2, 1])
+            stage(26, b'ZX02' + (28).to_bytes(4, 'little'), '.zx', expected=2)
+            stage(26, b'ZX03' + (2).to_bytes(4, 'little'), '.zx', expected=2)
+            self.assertEqual(json.loads((directory / 'latest-v2.json').read_text()), current)
             unknown = root / 'unknown.zx'
             unknown.write_bytes(b'ZIR\0not portable')
             result = subprocess.run([sys.executable, SCRIPT, '--store', store, '--app', 'lists',
                 '--key-id', 'release', '--key', private, '--format-version', '2',
-                '--version', '1.0.15', '--sequence', '15', unknown], capture_output=True, timeout=10)
+                '--version', '1.0.26', '--sequence', '26', unknown], capture_output=True, timeout=10)
             self.assertEqual(result.returncode, 2, result.stderr.decode())
             result = subprocess.run([sys.executable, SCRIPT, '--store', root / 'v1', '--app', 'lists',
                 '--key-id', 'release', '--key', private, '--version', '1.0.0', '--sequence', '1',

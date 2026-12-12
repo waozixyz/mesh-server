@@ -16,8 +16,9 @@
   directly in Go. Build and deploy one server binary. Preserve TOTP enrollment,
   recovery codes, signed peer imports and the embedded host ABI.
 
-- Offer signed ZX02 revision 2 packages through filtered release-v2 latest and
-  history requests. Keep previously released ZX images available to their hosts.
+- Offer ZX02 packages only to clients that explicitly request revision 2.
+  Keep compatible releases available to older Breeze versions and reject
+  packages that mix executable formats or revisions.
 
 - Support encrypted account key exports and client-signed account deletion, with compatibility for existing plaintext exports.
 

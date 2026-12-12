@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"strconv"
@@ -58,11 +59,6 @@ type ReleaseHistory struct {
 	Versions []catalog.ReleaseV2 `json:"versions"`
 }
 
-type PayloadRead struct {
-	Count int
-	Error error
-}
-
 func packageHTTPParseNumber(value string, base int, bits int) packageHTTPNumber {
 	var result packageHTTPNumber
 	result.Value, result.Error = strconv.ParseInt(value, base, bits)
@@ -78,12 +74,6 @@ func packageHTTPDecode(value string) packageHTTPDecoded {
 func packageHTTPWrite(writer http.ResponseWriter, bytes []byte) packageHTTPWriteResult {
 	var result packageHTTPWriteResult
 	result.Count, result.Error = writer.Write(bytes)
-	return result
-}
-
-func packageHTTPReadAt(file *os.File, bytes []byte, offset int64) PayloadRead {
-	var result PayloadRead
-	result.Count, result.Error = file.ReadAt(bytes, offset)
 	return result
 }
 
@@ -143,6 +133,9 @@ func packageHTTPWanted(request *http.Request) Interfaces {
 	result.Host = packageHTTPInterface(query.Get("host_api"))
 	result.Oldest = packageHTTPInterface(query.Get("oldest_host_api"))
 	result.Module = packageHTTPInterface(query.Get("module_api"))
+	if len(query["zx"]) > 1 || len(query["format"]) > 1 {
+		return result
+	}
 	result.Revision = packageHTTPInterface(query.Get("zx"))
 	format := query.Get("format")
 	result.Format = ".zib"
@@ -159,24 +152,55 @@ func packageHTTPWanted(request *http.Request) Interfaces {
 	return result
 }
 
-func packageHTTPModuleHash(value catalog.ReleaseV2) string {
-	for _, artifact := range value.Artifacts {
-		if artifact.Variant == "module" {
-			return artifact.SHA256
-		}
+func packageImageHeader(root *os.Root, name string) ([8]byte, bool) {
+	var header [8]byte
+	opened := rootedFilesOpenRegular(root, name)
+	if opened.Error != nil {
+		return header, false
 	}
-	return ""
+	defer dbutil.IgnoreCleanupError(opened.Value.Close)
+	_, err := io.ReadFull(opened.Value, header[:])
+	return header, err == nil
 }
 
-func packageHTTPRevisionFits(root *os.Root, name string, wanted Interfaces) bool {
-	opened := rootedFilesOpenRegular(root, name)
+func packageDependencyMatches(store string, dependency catalog.Dependency, image [8]byte) bool {
+	opened := rootedFilesOpenChildDirectory(store, dependency.AppID)
 	if opened.Error != nil {
 		return false
 	}
 	defer dbutil.IgnoreCleanupError(opened.Value.Close)
-	var header [8]uint8
-	read := packageHTTPReadAt(opened.Value, header[:8:8], int64(0))
-	return read.Count == 8 && catalog.PackageZxFits(header[:8:8], wanted.Revision, wanted.Host > 0 || wanted.Oldest > 0)
+	header, ok := packageImageHeader(opened.Value, dependency.SHA256+".zx")
+	return ok && header == image
+}
+
+// Every executable the client can open must target the same loader. The
+// validated release lists its module first, followed by an optional standalone.
+func packageImagesFit(root *os.Root, store string, value catalog.ReleaseV2, wanted Interfaces) bool {
+	if wanted.Format == ".zib" {
+		for _, artifact := range value.Artifacts {
+			header, ok := packageImageHeader(root, artifact.SHA256+".zib")
+			if !ok || string(header[:4]) != "ZIB\x00" {
+				return false
+			}
+		}
+		return true
+	}
+	module, ok := packageImageHeader(root, value.Artifacts[0].SHA256+".zx")
+	if !ok || !catalog.PackageZxFits(module[:], wanted.Revision, wanted.Host > 0 || wanted.Oldest > 0) {
+		return false
+	}
+	for _, artifact := range value.Artifacts[1:] {
+		header, ok := packageImageHeader(root, artifact.SHA256+".zx")
+		if !ok || header != module {
+			return false
+		}
+	}
+	for _, dependency := range value.Dependencies {
+		if !packageDependencyMatches(store, dependency, module) {
+			return false
+		}
+	}
+	return true
 }
 
 func packageHTTPFits(value catalog.ReleaseV2, wanted Interfaces) bool {
@@ -208,26 +232,13 @@ func packageHTTPWasmVariant(context Registry, request *http.Request, root *os.Ro
 }
 
 func packageHTTPOffered(context Registry, request *http.Request, root *os.Root, value catalog.ReleaseV2, wanted Interfaces) Selected {
-	var result Selected
-	module := packageHTTPModuleHash(value)
-	if module == "" {
-		return result
-	}
-	if wanted.Format == ".zib" {
-		result.Value = value
-		result.Found = rootedFilesRegular(root, fmt.Sprint(module, ".zib"))
-		return result
-	}
-	executable := fmt.Sprint(module, ".zx")
-	if !packageHTTPRevisionFits(root, executable, wanted) {
-		return result
+	if !packageImagesFit(root, context.Configuration.DBPath+".packages", value, wanted) {
+		return Selected{}
 	}
 	if wanted.Format == ".wasm" {
 		return packageHTTPWasmVariant(context, request, root, value)
 	}
-	result.Value = value
-	result.Found = true
-	return result
+	return Selected{Value: value, Found: true}
 }
 
 func packageHTTPTrusted(context Registry, request *http.Request, value catalog.ReleaseV2) bool {
