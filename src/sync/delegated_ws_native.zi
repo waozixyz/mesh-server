@@ -20,7 +20,7 @@
     #import "std/vec"
 
     DelegatedSocketPath :: "/api/v1/delegated/ws";
-    DelegateSocketProofLimit :: 4096;
+    DelegateSocketProofLimit :: 8192;
 
     Watch :: struct {
         accounts: *access.AccountAccess

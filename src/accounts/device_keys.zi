@@ -117,7 +117,7 @@ RecordNonce :: (transaction: *sql.Transaction, context: ctx.Context, accountID: 
 }
 
 #scope_export
-LegacyDaochiSignedDomainValidThrough :: 1826928000; // 2027-11-22T23:59:59Z
+LegacyDaochiSignedDomainValidThrough :: codec.ClientCompatibilityThrough;
 
 RegistrationMessageWithContext :: (domain: string, accountID: string, request: DeviceRegistrationRequest) -> []u8 {
     parts: [9]string = .[
@@ -164,8 +164,7 @@ ValidRegistration :: (request: DeviceRegistrationRequest) -> bool {
         !identity.ValidClientID(request.ClientID) || !identity.ValidClientID(request.Nonce) {
         return false
     }
-    key := DecodeHex(request.PublicKey)
-    if key.error != null || key.value.count != 32 {
+    if !codec.ClientKeyHex(request.PublicKey, clock.Unix(clock.Now())) {
         return false
     }
     return ValidExpiry(request.ExpiresAt)

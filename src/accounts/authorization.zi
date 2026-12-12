@@ -58,6 +58,10 @@ Compare :: (left: string, right: string) -> isize #foreign strings;
 HasPrefix :: (value: string, prefix: string) -> bool #foreign strings;
 
 #scope_export
+ClientKey :: (value: string, now: s64) -> bool {
+    return codec.ClientKeyHex(value, now) && HexID(value, value.count)
+}
+
 HexID :: (value: string, length: s64) -> bool {
     if value.count != length {
         return false
@@ -79,7 +83,7 @@ SafeCollection :: (appID: string, collection: string) -> bool {
         !(appID == "inbe" && HasPrefix(collection, "private.inbe.v1."))
 }
 
-LegacyDaochiSignedDomainValidThrough :: 1826928000; // 2027-11-22T23:59:59Z
+LegacyDaochiSignedDomainValidThrough :: codec.ClientCompatibilityThrough;
 
 GrantMessageWithDomain :: (domain: string, grant: Grant) -> string {
     fields: [19]string = .[domain, "1", grant.accountID,
@@ -114,7 +118,7 @@ ValidGrant :: (grant: Grant, nodeID: string, audience: string, now: s64) -> bool
         !identity.ValidNamespace(grant.appID) || !HexID(grant.clientID, 64) ||
         !HexID(grant.nodeID, 64) || grant.nodeID != nodeID ||
         grant.audience != audience || audience.count == 0 ||
-        !HexID(grant.signingKey, 64) || !HexID(grant.encryptionKey, 2368) ||
+        !ClientKey(grant.signingKey, now) || !HexID(grant.encryptionKey, 2368) ||
         grant.signingKey == grant.encryptionKey || !HexID(grant.nonce, 32) ||
         grant.issuedAt < now - 300 || grant.issuedAt > now ||
         grant.notBefore < grant.issuedAt || grant.notBefore > now ||

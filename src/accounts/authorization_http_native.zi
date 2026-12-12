@@ -2,6 +2,7 @@
     authorization :: #import "authorization_native";
     #import "authorization_native"
     session :: #import "delegate_session_native";
+    codec :: #import "codec";
     telegram :: #import "delegate_telegram_native";
     access :: #import "account_access_native";
     auth :: #import "http_auth_native";
@@ -259,7 +260,7 @@ QUERY_END, args[:]) == sqlite.SQLITE_OK && sqlite.SqliteChanges(database) == 1
         encryption := TextView(values[3])
         initData := TextView(values[4])
         entry := TextView(values[5])
-        if !authorization.HexID(id, 32) || !authorization.HexID(client, 64) || !authorization.HexID(key, 64) ||
+        if !authorization.HexID(id, 32) || !authorization.HexID(client, 64) || !authorization.ClientKey(key, context.environment.now) ||
             !authorization.HexID(encryption, 2368) || (entry != "" && (!authorization.HexID(entry, 32) || initData != "")) {
             return Error(context, 400, "invalid delegate claim")
         }
@@ -297,12 +298,12 @@ QUERY_END, args[:]) == sqlite.SQLITE_OK && sqlite.SqliteChanges(database) == 1
         if !authorization.AppendLines(*message, parts[:]) {
             return Error(context, 401, "delegate claim proof rejected")
         }
-        verified := session.VerifyKeyProof(key, VecSlice(message, 0, message.count), TextView(values[6]))
-        if !verified && now <= 1826928000 {
+        verified := session.VerifyKeyProof(key, VecSlice(message, 0, message.count), TextView(values[6]), now)
+        if !verified && now <= codec.ClientCompatibilityThrough {
             VecClear(message)
             parts[0] = "daochi-rendezvous-claim-v1"
             verified = authorization.AppendLines(*message, parts[:]) &&
-                session.VerifyKeyProof(key, VecSlice(message, 0, message.count), TextView(values[6]))
+                session.VerifyKeyProof(key, VecSlice(message, 0, message.count), TextView(values[6]), now)
         }
         if !verified {
             return Error(context, 401, "delegate claim proof rejected")
@@ -430,7 +431,7 @@ QUERY_END, args[:]) == sqlite.SQLITE_OK && sqlite.SqliteChanges(database) == 1
         if action == .Requests { return 8192 }
         if action == .Claim { return 24576 }
         if action == .Approve { return 262144 }
-        if action == .Session { return 2048 }
+        if action == .Session { return 6144 }
         return ifx action == .Unknown then 0 else 1024
     }
 

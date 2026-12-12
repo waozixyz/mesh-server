@@ -1,7 +1,7 @@
 // Released protocol bounds are shared by API metadata and request validation.
 MinSupportedProtocol :: 1;
 LatestProtocol :: 6;
-CompatibilityDeadline :: "2027-09-01";
+CompatibilityDeadline :: "2027-12-12";
 PreviousVersionGraceDays :: 365;
 
 MinimumVersion :: () -> isize { return MinSupportedProtocol }

@@ -4,6 +4,7 @@
     accountKeys :: #import "account_keys_native";
     signatures :: #import "account_signature_native";
     binary :: #import "binary_codec";
+    codec :: #import "codec";
     identity :: #import "identity";
     wire :: #import "wire_text";
     scopeRules :: #import "scope";
@@ -95,6 +96,10 @@
 
     PutBool :: (document: *json.JsonDocument, root: s32, name: string, value: bool) -> bool {
         return json.JsonSet(document, root, name, json.JsonNewBool(document, value))
+    }
+
+    ClientKey :: (value: string, now: s64) -> bool {
+        return codec.ClientKeyHex(value, now) && HexID(value, value.count)
     }
 
     HexID :: (value: string, length: s64) -> bool {
@@ -244,7 +249,7 @@
         if !grant.valid || grant.version != 1 || !identity.ValidUserID(account) || account != TextView(grant.account) ||
             !HexID(TextView(grant.id), 32) || !HexID(TextView(grant.request), 32) || !identity.ValidNamespace(app) ||
             !HexID(TextView(grant.client), 64) || !HexID(node, 64) || node != TextView(grant.node) ||
-            audience == "" || audience != TextView(grant.audience) || !HexID(TextView(grant.signingKey), 64) ||
+            audience == "" || audience != TextView(grant.audience) || !ClientKey(TextView(grant.signingKey), now) ||
             !HexID(TextView(grant.encryptionKey), 2368) || !HexID(TextView(grant.nonce), 32) ||
             grant.issuedAt < now - 300 || grant.issuedAt > now || grant.notBefore < grant.issuedAt || grant.notBefore > now ||
             grant.expiresAt <= now || grant.expiresAt > grant.issuedAt + 2592000 ||
@@ -265,7 +270,7 @@
         }
         sigBytes := VecSlice(proof.value, 0, proof.value.count)
         verified := verify(owner.bytes[:], VecSlice(message, 0, message.count), sigBytes)
-        if !verified && now <= 1826928000 {
+        if !verified && now <= codec.ClientCompatibilityThrough {
             VecClear(message)
             verified = GrantMessageWithDomain("daochi-authorization-v1", grant, *message) &&
                 verify(owner.bytes[:], VecSlice(message, 0, message.count), sigBytes)

@@ -15,7 +15,7 @@ http :: #import "std/http_go";
 url :: #import "std/url_go";
 text :: #import "std/text_go";
 json :: #import "std/json_go";
-keys :: #import "std/ed25519_go";
+client :: #import "client_signature";
 clock :: #import "std/time_go";
 errors :: #import "std/errors_go";
 go_sql :: #system_library "go:database/sql";
@@ -23,7 +23,7 @@ go_strings :: #system_library "go:strings";
 
 TransactionContext :: "mesh-tx-v1";
 LegacyTransactionContext :: "daochi-tx-v1";
-LegacyDaochiSignedDomainValidThrough :: 1826928000; // 2027-11-22T23:59:59Z
+LegacyDaochiSignedDomainValidThrough :: codec.ClientCompatibilityThrough;
 MaxFutureSkew :: 900000000000;
 SignedHeaderResult :: struct {
     value: SignedTxEnvelope
@@ -130,7 +130,7 @@ Verify :: (database: *sql.Database, context: ctx.Context, request: *http.Request
             return auth.Failure(cast(isize)401, "signed transaction rejected")
         }
     }
-    device := VerifyDevice(database, context, tx, message)
+    device := VerifyDevice(database, context, tx, message, nowUnix)
     if device.status != 0 || device.error != null {
         return device
     }
@@ -144,7 +144,7 @@ Verify :: (database: *sql.Database, context: ctx.Context, request: *http.Request
     return auth.NativeFailure(devices.Touch(database, context, tx.accountID, tx.appID, tx.deviceKeyID))
 }
 
-VerifyDevice :: (database: *sql.Database, context: ctx.Context, tx: SignedTxEnvelope, message: []u8) -> auth.AuthenticationResult {
+VerifyDevice :: (database: *sql.Database, context: ctx.Context, tx: SignedTxEnvelope, message: []u8, now: s64) -> auth.AuthenticationResult {
     if !identity.ValidClientID(tx.deviceKeyID) {
         return auth.Failure(cast(isize)400, "invalid device key id")
     }
@@ -156,14 +156,14 @@ VerifyDevice :: (database: *sql.Database, context: ctx.Context, tx: SignedTxEnve
         return auth.Failure(cast(isize)401, "device key not registered")
     }
     publicKey := codec.DecodeBinaryField(device.value.PublicKey)
-    if publicKey.error != "" || publicKey.value.count != 32 {
+    if publicKey.error != "" || !codec.ClientKeySize(publicKey.value.count, now) {
         return auth.Failure(cast(isize)401, "invalid app public key")
     }
     signature := codec.DecodeBinaryField(tx.deviceSignature)
-    if signature.error != "" || signature.value.count != 64 {
+    if signature.error != "" || !codec.ClientProofSize(publicKey.value.count, signature.value.count, now) {
         return auth.Failure(cast(isize)400, "invalid device signature")
     }
-    if !keys.Verify(cast(keys.PublicKey)text.ToBytes(publicKey.value), message, text.ToBytes(signature.value)) {
+    if !client.Verify(text.ToBytes(publicKey.value), message, text.ToBytes(signature.value), now) {
         return auth.Failure(cast(isize)401, "device signature rejected")
     }
     return auth.NativeFailure(null)

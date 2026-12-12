@@ -23,7 +23,7 @@
     #scope_file
     SignatureContext :: "mesh-tx-v1";
     LegacySignatureContext :: "daochi-tx-v1";
-    LegacyDaochiSignedDomainValidThrough :: 1826928000; // 2027-11-22T23:59:59Z
+    LegacyDaochiSignedDomainValidThrough :: codec.ClientCompatibilityThrough;
     #scope_export
     Envelope :: struct {
         version: s64
@@ -122,7 +122,7 @@
         return true
     }
 
-    VerifyDevice :: (database: *void, arguments: []sql.Argument, proof: string, message: []u8) -> Authorization {
+    VerifyDevice :: (database: *void, arguments: []sql.Argument, proof: string, message: []u8, now: s64) -> Authorization {
         key := sql.Prepare(database, queries.ReadDeviceVerifyKeySQL, arguments)
         if key.status != sqlite.SQLITE_OK { return .{databaseError = key.status} }
         defer sqlite.SqliteFinalize(key.value)
@@ -130,10 +130,10 @@
         if step == sqlite.SQLITE_DONE { return .{status = 401, message = "device key not registered"} }
         if step != sqlite.SQLITE_ROW { return .{databaseError = step} }
         publicKey := binary.DecodeBinaryField(sql.ColumnText(key.value, 0))
-        if publicKey.error != "" || publicKey.value.count != 32 { return .{status = 401, message = "invalid app public key"} }
+        if publicKey.error != "" || !codec.ClientKeySize(publicKey.value.count, now) { return .{status = 401, message = "invalid app public key"} }
         signature := binary.DecodeBinaryField(proof)
-        if signature.error != "" || signature.value.count != 64 { return .{status = 400, message = "invalid device signature"} }
-        if !device_signatures.Verify(VecSlice(publicKey.value, 0, publicKey.value.count), message,
+        if signature.error != "" || !codec.ClientProofSize(publicKey.value.count, signature.value.count, now) { return .{status = 400, message = "invalid device signature"} }
+        if !device_signatures.VerifyAny(VecSlice(publicKey.value, 0, publicKey.value.count), message,
             VecSlice(signature.value, 0, signature.value.count)) { return .{status = 401, message = "device signature rejected"} }
         return .{}
     }
@@ -207,7 +207,7 @@
         device := wire.TrimSpace(TextView(transaction.device))
         if !identity.ValidClientID(device) { return .{status = 400, message = "invalid device key id"} }
         deviceArgs: [4]sql.Argument = .[sql.TextArg(account), sql.TextArg(app), sql.TextArg(device), sql.TextArg(auditTime)]
-        authorized := VerifyDevice(database, deviceArgs[:3], wire.TrimSpace(TextView(transaction.deviceSignature)), VecSlice(message, 0, message.count))
+        authorized := VerifyDevice(database, deviceArgs[:3], wire.TrimSpace(TextView(transaction.deviceSignature)), VecSlice(message, 0, message.count), now)
         if authorized.status != 0 || authorized.databaseError != sqlite.SQLITE_OK { return authorized }
         expired: [1]sql.Argument = .[sql.IntArg(now)]
         status := sql.Execute(database, queries.DeleteExpiredSignedTransactionsSQL, expired[:])

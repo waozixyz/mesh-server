@@ -154,12 +154,13 @@ def main():
     parser.add_argument("oracle")
     parser.add_argument("--server", action="store_true")
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory() as directory:
-        database = Path(directory) / "delegation.db"
-        listener = pairing_node(args.binary, database, MESH_LUMI_BOT_TOKEN=BOT_TOKEN) if args.server else fixture(args.binary, database)
-        with listener as port:
-            verify(port, database, args.oracle, check_socket=check_socket)
-            rate_limit(port)
+    for post_quantum in (False, True):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "delegation.db"
+            listener = pairing_node(args.binary, database, MESH_LUMI_BOT_TOKEN=BOT_TOKEN) if args.server else fixture(args.binary, database)
+            with listener as port:
+                verify(port, database, args.oracle, check_socket=check_socket, post_quantum=post_quantum)
+                rate_limit(port)
     print("Native delegated WebSocket sync loopback passed")
 
 

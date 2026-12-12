@@ -89,7 +89,7 @@ a{color:#0b625d}
 <section class="security" aria-label="Security posture">
 <p><strong>Key creation starts offline.</strong> A device can create its account key before the first network request; first login registers the public key, and later logins prove control with fresh signatures.</p>
 <p><strong>Private records stay client encrypted.</strong> Mesh validates metadata and versions ciphertext, but plaintext and record encryption choices remain with clients and apps.</p>
-<p><strong>The post-quantum proof is account authority.</strong> Mesh uses ML-DSA-44 signatures for identity and account authorization; app manifest keys and token issuer keys are separate Ed25519 authorities.</p>
+<p><strong>Mesh uses ML-DSA-44 for account and device signatures.</strong> Older device and delegate signatures remain valid through 2027-12-12 UTC. App manifests and token issuers have separate signing keys.</p>
 </section>
 <h2 class="section-title">Implementation guides</h2>
 <section class="grid" aria-label="Mesh implementation guides">
@@ -98,7 +98,7 @@ a{color:#0b625d}
 <article class="card"><h2>Small node operations</h2><p>Low-resource deployment targets, trust inspection checklist, and rollout checks for home or modest nodes.</p></article>
 </section>
 <h2 class="section-title">API surface</h2>
-<p>Protocol v5 makes encrypted records the primary private-data surface while legacy typed rows remain available for compatibility. Protocol v1 through v5 remain valid through 2027-09-01.</p>
+<p>Protocol v5 makes encrypted records the primary private-data surface while legacy typed rows remain available for compatibility. Protocol v1 through v5 remain valid through 2027-12-12.</p>
 <section class="endpoint"><span class="method">GET</span><code>/api/v1/apps</code><p>Lists registered apps, collection prefixes, visibility classes, and capabilities.</p></section>
 <section class="endpoint"><span class="method">POST</span><code>/api/v1/apps</code><p>Registers or updates an app when the admin token is set and <code>X-Mesh-Admin</code> matches it. <code>X-Ksync-Admin</code> remains accepted for compatibility.</p></section>
 <section class="endpoint"><span class="method">GET</span><code>/api/v1/sync/challenge?user_id=&lt;sha256-public-key-hex&gt;</code><p>Issues a single-use 32-byte challenge nonce encoded as lowercase hex.</p></section>
@@ -172,7 +172,7 @@ func baselineOpenAPISpec() map[string]any {
 		"info": map[string]any{
 			"title":       "Mesh API",
 			"version":     "1.0.0",
-			"description": "Mesh-native sync API for app-owned data. Protocol v1 through v5 remain valid through 2027-09-01; after any future deprecation, the immediately previous version stays valid for at least one additional year.",
+			"description": "Mesh-native sync API for app-owned data. Protocol v1 through v5 remain valid through 2027-12-12; after any future deprecation, the immediately previous version stays valid for at least one additional year.",
 			"x-mesh-protocol-policy": map[string]any{
 				"min_supported_protocol":          MinSupportedProtocol,
 				"latest_protocol":                 LatestProtocol,
@@ -752,7 +752,7 @@ func baselineOpenAPISpec() map[string]any {
 			"/api/v1/account/devices": map[string]any{
 				"get": map[string]any{
 					"summary":     "List account device keys",
-					"description": "Lists per-installation Ed25519 keys registered by the authenticated account.",
+					"description": "Lists installation keys registered by the authenticated account.",
 					"parameters":  baselineBearerHeaderParameters(),
 					"responses": map[string]any{
 						"200": map[string]any{"description": "Registered device keys"},
@@ -761,7 +761,7 @@ func baselineOpenAPISpec() map[string]any {
 				},
 				"post": map[string]any{
 					"summary":     "Register an account device key",
-					"description": "Registers a revocable Ed25519 installation key authorized by an ML-DSA account signature.",
+					"description": "Registers an ML-DSA-44 installation key with an ML-DSA-44 account signature. Older Ed25519 keys are accepted through 2027-12-12 UTC.",
 					"parameters":  baselineBearerHeaderParameters(),
 					"requestBody": map[string]any{
 						"required": true,
@@ -778,7 +778,7 @@ func baselineOpenAPISpec() map[string]any {
 				},
 				"delete": map[string]any{
 					"summary":     "Revoke an account device key",
-					"description": "Revokes an Ed25519 installation key using a fresh ML-DSA account-signed request.",
+					"description": "Revokes an installation key using a fresh ML-DSA-44 account signature.",
 					"parameters":  baselineBearerHeaderParameters(),
 					"requestBody": map[string]any{
 						"required": true,

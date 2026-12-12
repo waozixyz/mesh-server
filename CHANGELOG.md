@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Accept ML-DSA-44 device registrations, sync transactions and delegated proofs.
+  Older Inbe and Breeze clients can use Ed25519 through December 12, 2027 UTC.
+
 - Separate native node startup, request handling and routing. Group Go routes
   by feature and keep generated Go files under `build/go/`.
 

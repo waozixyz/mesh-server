@@ -93,7 +93,7 @@ GO_METRIC_FAMILIES = (
 NODE_CAPABILITIES = [
     "aliases", "friends", "v3-typed-sync", "v4-encrypted-records", "v4-dual-write-transition",
     "v5-encrypted-primary", "v5-private-hierarchy", "v5-dual-read", "v5-legacy-encrypted-collections",
-    "protocol-v1-v5-valid-through-2027-09-01", "protocol-previous-version-grace-days-365",
+    "protocol-v1-v5-valid-through-2027-12-12", "protocol-previous-version-grace-days-365",
     "v6-signed-transactions", "v6-signed-app-manifests", "profile-stats", "pub-relay",
     "node-mesh-encrypted-records", "node-identity-v1", "node-pairing-v1", "trust-space-names-v1",
     "monero-account-addresses", "monero-gifts", "record-pages-metadata-v1", "http-gzip-v1",
@@ -380,6 +380,56 @@ def check_signed_records(request, database, oracle, keys, user, auth, device_aut
     if notification:
         check_blobs(request, database, user, auth, proof)
 
+    # A second installation upgrades without replacing the older device.
+    current = sign_with_oracle(oracle, "keypair")
+    raw_key = base64.b64decode(current["PublicKey"])
+    current_id = hashlib.sha256(raw_key).hexdigest()
+    expires = int(time.time()) + 60
+
+    def sign_current(pair, fields):
+        message = ("\n".join(fields) + "\n").encode()
+        signed = sign_with_oracle(oracle, "sign", PrivateKey=pair["PrivateKey"],
+                                  Message=base64.b64encode(message).decode())
+        return base64.b64decode(signed["Signature"])
+
+    fields = ["mesh-device-registration-v1", user, app, current_id, client_id,
+              raw_key.hex(), "upgrade-nonce", str(expires)]
+    registration = {"app_id": app, "device_key_id": current_id, "client_id": client_id,
+                    "public_key": raw_key.hex().upper(), "nonce": "upgrade-nonce", "expires_at": expires,
+                    "signature": sign_current(keys, fields).hex()}
+    encoded = json.dumps(registration, separators=(",", ":")).encode()
+    status, answer = request("POST", devices_path, encoded, auth)
+    assert status == 200 and answer["public_key"] == raw_key.hex(), (status, answer.get("error"))
+    assert request("POST", devices_path, encoded, auth)[0] == 409
+    current_body = json.dumps(scope).encode()
+    digest = hashlib.sha256(current_body).hexdigest()
+
+    def current_proof(sequence, expiry):
+        nonce = f"upgrade-nonce-{sequence}"
+        tx_id = f"upgrade-tx-{sequence}"
+        lines = ["mesh-tx-v1", "6", tx_id, user, app, current_id, "POST", path, digest, nonce, str(expiry)]
+        return {"protocol_version": 6, "signature_context": lines[0], "tx_id": tx_id, "account_id": user,
+                "app_id": app, "device_key_id": current_id, "method": "POST", "path": path,
+                "body_sha256": digest, "nonce": nonce, "expires_at": expiry,
+                "signature": base64.urlsafe_b64encode(sign_current(keys, lines)).decode(),
+                "device_signature": base64.urlsafe_b64encode(sign_current(current, lines)).decode()}
+
+    def sync_current(transaction):
+        header = json.dumps(transaction, separators=(",", ":"))
+        assert len(header) < 8192
+        return request("POST", path, current_body, {**auth, "X-Mesh-User": user, "X-Mesh-Tx": header})
+
+    tx = current_proof(1, expires)
+    assert sync_current(dict(tx, device_signature=tx["signature"]))[0] == 401
+    assert sync_current(dict(tx, device_signature="00" * 64))[0] == 400
+    assert sync_current(current_proof(2, int(time.time()) - 1))[0] == 401
+    status, result = sync_current(tx)
+    assert status == 200, (status, result.get("error"))
+    # A reconnect with a lost reply must not apply the transaction twice.
+    assert sync_current(tx)[0] == 409
+    assert sync_current(current_proof(3, expires))[0] == 200
+    assert request("POST", path, current_body, proof("older-client", current_body))[0] == 200
+
     revocation = json.dumps(device_change("revocation", revoke=True)).encode()
     assert request("DELETE", devices_path, revocation, auth) == (200, {"status": "revoked"})
     assert request("GET", devices_path, headers=device_auth) == (401, {"error": "invalid bearer token"})
@@ -389,7 +439,7 @@ def check_signed_records(request, database, oracle, keys, user, auth, device_aut
     assert request("POST", devices_path, json.dumps(device_change("enrollment-after-revoke")).encode(), auth) == (409, {"error": "device key revoked"})
     status, listed = request("GET", devices_path, headers=auth)
     assert status == 200
-    assert next(device for device in listed["devices"] if device["app_id"] == app)["revoked_at"]
+    assert next(device for device in listed["devices"] if device["app_id"] == app and device["device_key_id"] == device_id)["revoked_at"]
     assert request("POST", path, payload, proof("revoked", payload)) == (401, {"error": "device key not registered"})
 
 

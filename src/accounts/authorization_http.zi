@@ -337,7 +337,7 @@ Claim :: (service: Authorizations, writer: http.ResponseWriter, request: *http.R
     input: RendezvousClaim
     if raw.error != null || strict.Decode(raw.value, *input) != null ||
         !authorization.HexID(input.requestID, 32) || !authorization.HexID(input.clientID, 64) ||
-        !authorization.HexID(input.signingKey, 64) || !authorization.HexID(input.encryptionKey, 2368) ||
+        !authorization.ClientKey(input.signingKey, clock.Unix(clock.Now())) || !authorization.HexID(input.encryptionKey, 2368) ||
         input.signingKey == input.encryptionKey ||
         (input.entryID != "" && (!authorization.HexID(input.entryID, 32) || input.initData != "")) {
         Failure(service, writer, 400, "invalid delegate claim")
@@ -634,7 +634,7 @@ IssueSession :: (service: Authorizations, writer: http.ResponseWriter, request: 
     if !Guard(service, writer, request) {
         return
     }
-    raw := body.ReadJSON(writer, request, 2048)
+    raw := body.ReadJSON(writer, request, 6144)
     input: session.SessionRequest
     if raw.error != null || strict.Decode(raw.value, *input) != null ||
         !authorization.HexID(input.grantID, 32) || !authorization.HexID(input.challenge, 32) {

@@ -1,0 +1,15 @@
+// Verification only. The wire type is fixed by the enrolled key and never
+// selected by a request flag or by retrying a different signature algorithm.
+codec :: #import "codec";
+ml :: #import "ml_dsa44";
+classical :: #import "std/ed25519_go";
+
+Verify :: (key: []u8, message: []u8, proof: []u8, now: s64) -> bool {
+    if !codec.ClientProofSize(key.count, proof.count, now) {
+        return false
+    }
+    if key.count == codec.mlDSA44PublicKeySize {
+        return ml.Verify(key, message, proof)
+    }
+    return classical.Verify(cast(classical.PublicKey)key, message, proof)
+}

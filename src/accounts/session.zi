@@ -1,5 +1,5 @@
 wire :: #import "wire_headers";
-// Five-minute issuing-node-only sessions require an Ed25519 request proof.
+// Five-minute issuing-node-only sessions require a proof by the registered delegate.
 // This custom protocol uses sender-constrained proof/replay principles; it is
 // not an implementation of OAuth DPoP and is never accepted by BearerUser.
 #import "std/go_types"
@@ -7,7 +7,7 @@ authorization :: #import "authorization";
 auth :: #import "authentication";
 codec :: #import "codec";
 signing :: #import "signing";
-keys :: #import "std/ed25519_go";
+client :: #import "client_signature";
 ctx :: #import "std/context_go";
 sql :: #import "std/sql_go";
 json :: #import "std/json_go";
@@ -96,14 +96,16 @@ ProofMessage :: (proof: RequestProof) -> string {
 }
 
 VerifyKeyProof :: (publicKey: string, message: string, signatureText: string) -> bool {
-    if !authorization.HexID(publicKey, 64) || !authorization.HexID(signatureText, 128) {
+    now := clock.Unix(clock.Now())
+    if !authorization.ClientKey(publicKey, now) || signatureText.count % 2 != 0 ||
+        !codec.ClientProofSize(publicKey.count / 2, signatureText.count / 2, now) ||
+        !authorization.HexID(signatureText, signatureText.count) {
         return false
     }
     key := codec.DecodeBinaryField(publicKey)
     signature := codec.DecodeBinaryField(signatureText)
     return key.error == "" && signature.error == "" &&
-        keys.Verify(cast(keys.PublicKey)text.ToBytes(key.value), text.ToBytes(message),
-            text.ToBytes(signature.value))
+        client.Verify(text.ToBytes(key.value), text.ToBytes(message), text.ToBytes(signature.value), now)
 }
 
 ValidQuery :: (request: *http.Request, query: string) -> bool {
@@ -135,7 +137,7 @@ SocketHeaders :: (request: *http.Request) -> bool {
         fields := Split(wire_text.TrimSpace(protocol), ".")
         if fields.count == 3 && (fields[0] == "mesh" || fields[0] == "daochi") && fields[1] == "delegate" {
             decoded := codec.DecodeBase64(fields[2], true, false)
-            if decoded.error != "" || proof != "" || decoded.value.count > 4096 {
+            if decoded.error != "" || proof != "" || decoded.value.count > 8192 {
                 return false
             }
             proof = decoded.value
@@ -161,7 +163,7 @@ AuthenticateTx :: (transaction: *sql.Transaction, context: ctx.Context,
     header := wire.Value(headers, "X-Mesh-Delegate")
     proof: RequestProof
     now := clock.Unix(clock.Now())
-    if header.count == 0 || header.count > 4096 ||
+    if header.count == 0 || header.count > 8192 ||
         strict.Decode(text.ToBytes(header), *proof) != null || proof.version != 1 ||
         !authorization.HexID(proof.sessionID, 32) ||
         !authorization.HexID(proof.grantID, 32) ||

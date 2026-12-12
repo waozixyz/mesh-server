@@ -14,7 +14,7 @@
     #import "std/constant_time"
     #import "std/vec"
 
-    LegacyDaochiSignedDomainValidThrough :: 1826928000; // 2027-11-22T23:59:59Z
+    LegacyDaochiSignedDomainValidThrough :: codec.ClientCompatibilityThrough;
 
     VerifySignature :: #type (publicKey: []u8, message: []u8, signature: []u8) -> bool;
 

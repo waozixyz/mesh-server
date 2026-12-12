@@ -9,6 +9,19 @@ Start with the [native router](src/server/routes_native.zi) or the
 [Go route groups](src/server/routes/). The [development guide](docs/development.md)
 traces a request from the listener to the feature code.
 
+## Client signing keys
+
+New installations register a separate ML-DSA-44 key for each device. The account
+signs the registration. Sync transactions carry two 2,420-byte signatures in
+padded Base64URL. Collection key envelopes continue to use ML-KEM-768.
+
+Older Inbe and Breeze clients can register and use Ed25519 device and delegate
+keys through December 12, 2027 at 23:59:59 UTC. The server clock controls this
+window. Each stored public key selects exactly one verifier. Upgraded clients
+register a new device ID and keep the older installation key separate. Existing
+keys can still be revoked after the cutoff. Deploy server support before
+updating clients.
+
 ## Philosophy
 
 Mesh is built for imperfect networks, older devices, and changing servers.
@@ -41,7 +54,7 @@ Clients that encrypt the whole sync payload may post an encrypted envelope to `P
 
 Mesh keeps an app registry so data ownership is app-neutral and no product behavior is hard-coded into the service. Inbe is a built-in registration because its released sync formats are a compatibility contract. The other built-in registration is `entity`, the account's own data (see [Entity data](docs/entity-data.md)). Every other app installs and maintains its own signed manifest, keys, collection scopes, and token policy. Registered apps can send `app_id` in v5 compatibility mode only when their manifest explicitly allows that protocol. Older shipped Inbe clients without `app_id` continue to sync during the compatibility window. A sync request may write only its own app's collections, and a request without `app_id` counts as Inbe, so a bearer token alone cannot reach another app's records. Protocol v6 requests must include a registered `app_id`, a signed transaction envelope, and encrypted record collections declared by that app.
 
-Protocol compatibility policy: protocol v1 through v5 are valid through **2027-09-01** for legacy clients covered by app policy. When a future protocol version is deprecated, the immediately previous version must remain valid for at least one additional year, and the current protocol version must always stay valid. App manifests declare their own compatibility windows through `compatibility_until` and `legacy_protocols`.
+Protocol compatibility policy: protocol v1 through v5 are valid through **2027-12-12** for legacy clients covered by app policy. When a future protocol version is deprecated, the immediately previous version must remain valid for at least one additional year, and the current protocol version must always stay valid. App manifests declare their own compatibility windows through `compatibility_until` and `legacy_protocols`.
 
 API access is scoped by account, with explicit shared surfaces:
 
@@ -172,21 +185,21 @@ Protocol v6 `POST /api/v1/sync` requests must also include `X-Mesh-Tx`. The head
 - `tx_id` and `nonce`, both replay-protected per account
 - `account_id`, matching the bearer account
 - `app_id`, matching the request body app ID
-- `app_key_id`, matching an active key in the app manifest
+- `device_key_id`, matching an active installation key for the account and app
 - `method`, `path`, and `body_sha256` for the exact HTTP request
 - `expires_at`, no more than 15 minutes in the future
 - `signature`, an ML-DSA-44 account signature over the canonical transaction message
-- `app_signature`, an Ed25519 app-key signature over the same canonical transaction message
+- `device_signature`, a signature from the registered device over the same message
 
-The canonical transaction message is:
+Current clients set `signature_context` to `mesh-tx-v1` and sign the following lines with a final LF.
 
 ```text
-daochi-tx-v1
+mesh-tx-v1
 <protocol_version>
 <tx_id>
 <account_id>
 <app_id>
-<app_key_id>
+<device_key_id>
 <HTTP_METHOD>
 <HTTP_PATH>
 <sha256 hex of exact raw request body bytes>

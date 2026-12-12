@@ -1,6 +1,7 @@
 #if TARGET == .C && OS == .LINUX {
     authorization :: #import "authorization_native";
     keys :: #import "device_signature_native";
+    codec :: #import "codec";
     binary :: #import "binary_codec";
     sql :: #import "sqlite_statement_native";
     sqlite :: #import "sqlite/SQLite";
@@ -40,11 +41,15 @@
         failure: authorization.Failure
     }
 
-    VerifyKeyProof :: (publicKey: string, message: []u8, signature: string) -> bool {
-        if !authorization.HexID(publicKey, 64) || !authorization.HexID(signature, 128) { return false }
+    VerifyKeyProof :: (publicKey: string, message: []u8, signature: string, now: s64) -> bool {
+        if !authorization.ClientKey(publicKey, now) || signature.count % 2 != 0 ||
+            !codec.ClientProofSize(publicKey.count / 2, signature.count / 2, now) ||
+            !authorization.HexID(signature, signature.count) {
+            return false
+        }
         key := binary.DecodeBinaryField(publicKey)
         proof := binary.DecodeBinaryField(signature)
-        return key.error == "" && proof.error == "" && keys.Verify(VecSlice(key.value, 0, key.value.count),
+        return key.error == "" && proof.error == "" && keys.VerifyAny(VecSlice(key.value, 0, key.value.count),
             message, VecSlice(proof.value, 0, proof.value.count))
     }
 
@@ -73,7 +78,7 @@
     // Called in the same write transaction as the authorized read or mutation.
     AuthenticateTx :: (environment: Environment, request: Request) -> Principal {
         invalid: authorization.Failure = .{status = 401, message = "invalid delegate request proof"}
-        if request.proof.count == 0 || request.proof.count > 4096 { return .{failure = invalid} }
+        if request.proof.count == 0 || request.proof.count > 8192 { return .{failure = invalid} }
         database := environment.database
         if sqlite.SqliteGetAutocommit(database) { return .{failure = .{status = 500, message = "authentication failed"}} }
         document: json.JsonDocument
@@ -129,12 +134,12 @@
             !BuilderAppend(message, "mesh-delegate-request-v1\n") || !authorization.AppendLines(*message, actual[:15]) {
             return .{failure = .{status = 401, message = "delegate signature rejected"}}
         }
-        verified := VerifyKeyProof(TextView(grant.signingKey), VecSlice(message, 0, message.count), actual[15])
-        if !verified && now <= 1826928000 {
+        verified := VerifyKeyProof(TextView(grant.signingKey), VecSlice(message, 0, message.count), actual[15], now)
+        if !verified && now <= codec.ClientCompatibilityThrough {
             VecClear(message)
             verified = BuilderAppend(message, "daochi-delegate-request-v1\n") &&
                 authorization.AppendLines(*message, actual[:15]) &&
-                VerifyKeyProof(TextView(grant.signingKey), VecSlice(message, 0, message.count), actual[15])
+                VerifyKeyProof(TextView(grant.signingKey), VecSlice(message, 0, message.count), actual[15], now)
         }
         if !verified {
             return .{failure = .{status = 401, message = "delegate signature rejected"}}
@@ -194,12 +199,12 @@
         if expires.status != sqlite.SQLITE_OK || !expires.found || !authorization.AppendLines(*message, fields[:]) {
             return .{failure = .{status = 401, message = "session key proof rejected"}}
         }
-        verified := VerifyKeyProof(TextView(active.grant.signingKey), VecSlice(message, 0, message.count), signature)
-        if !verified && environment.now <= 1826928000 {
+        verified := VerifyKeyProof(TextView(active.grant.signingKey), VecSlice(message, 0, message.count), signature, environment.now)
+        if !verified && environment.now <= codec.ClientCompatibilityThrough {
             VecClear(message)
             fields[0] = "daochi-session-v1"
             verified = authorization.AppendLines(*message, fields[:]) &&
-                VerifyKeyProof(TextView(active.grant.signingKey), VecSlice(message, 0, message.count), signature)
+                VerifyKeyProof(TextView(active.grant.signingKey), VecSlice(message, 0, message.count), signature, environment.now)
         }
         if !verified {
             return .{failure = .{status = 401, message = "session key proof rejected"}}

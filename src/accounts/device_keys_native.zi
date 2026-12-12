@@ -152,13 +152,20 @@
         id := wire.TrimSpace(TextView(idText))
         client := wire.TrimSpace(TextView(clientText))
         nonce := wire.TrimSpace(TextView(nonceText))
-        deviceKey: [64]u8
+        encoded := wire.TrimSpace(TextView(keyText))
+        deviceKey: [codec.mlDSA44PublicKeySize * 2]u8
         if !identity.ValidNamespace(app) || !identity.ValidClientID(id) || !identity.ValidClientID(nonce) ||
             expires <= now.seconds || expires - now.seconds > 900 ||
-            (!revoke && (!identity.ValidClientID(client) || !identity.NormalizeUserID(wire.TrimSpace(TextView(keyText)), deviceKey[:]))) {
+            (!revoke && (!identity.ValidClientID(client) || !codec.ClientKeyHex(encoded, now.seconds))) {
             return Invalid(revoke)
         }
-        publicKey := TextView(deviceKey[:])
+        publicKey := ""
+        if !revoke {
+            for byte, index: encoded {
+                deviceKey[index] = ifx byte >= #char "A" && byte <= #char "F" then byte + 32 else byte
+            }
+            publicKey = TextView(deviceKey[:encoded.count])
+        }
         accountKey := keys.Read(database, account)
         if accountKey.status != sqlite.SQLITE_OK {
             return .{status = 500, message = "authentication failed"}
@@ -180,7 +187,7 @@
         sigBytes := VecSlice(signature.value, 0, signature.value.count)
         verified := accountKey.count == codec.mlDSA44PublicKeySize &&
             verify(accountKey.bytes[:], VecSlice(message, 0, message.count), sigBytes)
-        if !verified && accountKey.count == codec.mlDSA44PublicKeySize && now.seconds <= 1826928000 {
+        if !verified && accountKey.count == codec.mlDSA44PublicKeySize && now.seconds <= codec.ClientCompatibilityThrough {
             VecClear(message)
             legacy := ifx revoke then "daochi-device-revocation-v1" else "daochi-device-registration-v1"
             if !AppendLine(*message, legacy) || !AppendLine(*message, account) || !AppendLine(*message, app) || !AppendLine(*message, id) ||

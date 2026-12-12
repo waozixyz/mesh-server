@@ -17,7 +17,7 @@ const (
 	appStatusActive          = "active"
 	appStatusSuspended       = "suspended"
 	appGrantRead             = "read"
-	appCompatibilityDeadline = "2027-09-01"
+	appCompatibilityDeadline = "2027-12-12"
 )
 
 func (s *Server) baselineHandleAppList(w http.ResponseWriter, r *http.Request) {

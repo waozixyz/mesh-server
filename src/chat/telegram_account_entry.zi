@@ -112,7 +112,7 @@ Join :: (values: []string, separator: string) -> string #foreign strings;
 FormatInteger :: (value: s64, base: isize) -> string #foreign numbers "FormatInt";
 
 ValidKeys :: (clientID: string, signingKey: string, encryptionKey: string) -> bool {
-    return authorization.HexID(clientID, 64) && authorization.HexID(signingKey, 64) &&
+    return authorization.HexID(clientID, 64) && authorization.ClientKey(signingKey, clock.Unix(clock.Now())) &&
         authorization.HexID(encryptionKey, 2368)
 }
 
@@ -422,7 +422,7 @@ ActionRead :: struct {
 }
 ReadAction :: (writer: http.ResponseWriter, request: *http.Request) -> ActionRead {
     result: ActionRead
-    read := body.ReadJSON(writer, request, 8192)
+    read := body.ReadJSON(writer, request, 12288)
     if read.error != null || strict.Decode(read.value, *result.input) != null ||
         !authorization.HexID(result.input.entryID, 32) ||
         !ValidKeys(result.input.clientID, result.input.signingKey, result.input.encryptionKey) {

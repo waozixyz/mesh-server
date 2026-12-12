@@ -10,6 +10,25 @@ mlDSA44PublicKeySize :: 1312;
 mlDSA44PrivateKeySize :: 2560;
 mlDSA44SignatureSize :: 2420;
 
+// Server UTC, inclusive through 2027-12-12. Only released client proofs
+// can use the shorter key format. The stored public key selects the verifier.
+ClientCompatibilityThrough :: 1828655999;
+
+ClientKeySize :: (size: s64, now: s64) -> bool {
+    return size == mlDSA44PublicKeySize || (size == 32 && now >= 0 && now <= ClientCompatibilityThrough)
+}
+
+ClientProofSize :: (keySize: s64, proofSize: s64, now: s64) -> bool {
+    if keySize == mlDSA44PublicKeySize {
+        return proofSize == mlDSA44SignatureSize
+    }
+    return ClientKeySize(keySize, now) && proofSize == 64
+}
+
+ClientKeyHex :: (value: string, now: s64) -> bool {
+    return value.count % 2 == 0 && ClientKeySize(value.count / 2, now) && binary.IsHex(value)
+}
+
 #scope_file
 // The existing Go ABI uses strings for arbitrary binary data. Native callers
 // use binary_codec to keep ownership of the bytes in the returned Vec.

@@ -10,7 +10,7 @@ Inbe :: #string INBE_END
   "app_schema_version": 1,
   "min_supported_client_version": "0.0.0",
   "current_client_version": "next",
-  "compatibility_until": "2027-09-01",
+  "compatibility_until": "2027-12-12",
   "collections": [
     {"collection_prefix":"inbe.habits","visibility":"private","schema_version":4,"description":"Released v4 encrypted habit records."},
     {"collection_prefix":"inbe.habit_days","visibility":"private","schema_version":4,"description":"Released v4 encrypted habit-day records."},
@@ -31,8 +31,8 @@ Inbe :: #string INBE_END
     {"id":"profile.stats"}
   ],
   "legacy_protocols": [
-    {"name":"inbe-typed-sync","version":5,"status":"compatibility","valid_until":"2027-09-01"},
-    {"name":"ksync-headers","version":5,"status":"compatibility","valid_until":"2027-09-01"}
+    {"name":"inbe-typed-sync","version":5,"status":"compatibility","valid_until":"2027-12-12"},
+    {"name":"ksync-headers","version":5,"status":"compatibility","valid_until":"2027-12-12"}
   ],
   "token_policies": [
     {"asset_id":"waozi:token","permission":"spend","status":"active","legacy_unsigned_until":1819756800},

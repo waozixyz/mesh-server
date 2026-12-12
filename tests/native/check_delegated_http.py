@@ -52,12 +52,12 @@ def fixture(binary, database):
             assert process.returncode == 0, errors
 
 
-def verify(port, database, oracle, check_socket=None):
+def verify(port, database, oracle, check_socket=None, *, post_quantum=False):
     owner = sign_with_oracle(oracle, "keypair")
     public = base64.b64decode(owner["PublicKey"])
     account = digest(public)
     device = sign_with_oracle(oracle, "device-keypair")
-    delegate = sign_with_oracle(oracle, "device-keypair")
+    delegate = sign_with_oracle(oracle, "keypair" if post_quantum else "device-keypair")
     device_id = "owner-device"
     client = "c" * 64
     signing_key = base64.b64decode(delegate["PublicKey"]).hex()
@@ -72,7 +72,7 @@ def verify(port, database, oracle, check_socket=None):
                                 Message=base64.b64encode(message).decode())["Signature"]
 
     def delegate_sign(message):
-        return base64.b64decode(sign(delegate, message, "device-sign")).hex()
+        return base64.b64decode(sign(delegate, message, "sign" if post_quantum else "device-sign")).hex()
 
     with closing(sqlite3.connect(database)) as writer, writer:
         writer.execute("INSERT INTO server_users(user_id_hash,public_key) VALUES (?,?)", (account, public))

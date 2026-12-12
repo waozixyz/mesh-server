@@ -5,6 +5,7 @@
     authorization :: #import "authorization_native";
     calendar :: #import "std/date_time_linux";
     clock :: #import "std/timer";
+    codec :: #import "codec";
     coding :: #import "encoding_preferences";
     entries :: #import "telegram_account_store_native";
     format :: #import "timestamp_format";
@@ -83,7 +84,7 @@
             limiting.Allow(*access.limiter, TextView(VecSlice(key, 0, key.count)), 120, 60000, clock.MonotonicMilliseconds())
     }
 
-    Parse :: (route: string, source: []u8) -> Input {
+    Parse :: (route: string, source: []u8, now: s64) -> Input {
         document: json.JsonDocument
         if !json.JsonRead(*document, TextView(source)) {
             return .{}
@@ -111,7 +112,7 @@
             result.signingKey = json.JsonString(*document, found[2])
             result.encryptionKey = json.JsonString(*document, found[3])
             result.proof = json.JsonString(*document, found[4])
-            if !authorization.HexID(TextView(result.client), 64) || !authorization.HexID(TextView(result.signingKey), 64) ||
+            if !authorization.HexID(TextView(result.client), 64) || !authorization.ClientKey(TextView(result.signingKey), now) ||
                 !authorization.HexID(TextView(result.encryptionKey), 2368) {
                 return .{}
             }
@@ -204,14 +205,14 @@
             TextView(input.encryptionKey), digest]
         message: Vec(u8)
         if authorization.AppendLines(*message, values[:]) &&
-            session.VerifyKeyProof(TextView(input.signingKey), VecSlice(message, 0, message.count), TextView(input.proof)) {
+            session.VerifyKeyProof(TextView(input.signingKey), VecSlice(message, 0, message.count), TextView(input.proof), now) {
             return true
         }
-        if now > 1826928000 { return false }
+        if now > codec.ClientCompatibilityThrough { return false }
         VecClear(message)
         values[0] = "daochi-telegram-entry-verify-v1"
         return authorization.AppendLines(*message, values[:]) &&
-            session.VerifyKeyProof(TextView(input.signingKey), VecSlice(message, 0, message.count), TextView(input.proof))
+            session.VerifyKeyProof(TextView(input.signingKey), VecSlice(message, 0, message.count), TextView(input.proof), now)
     }
 
     Verify :: (request: Request, entry: *entries.Entry, input: *Input) -> s32 {
@@ -285,10 +286,10 @@ QUERY, arguments[:]) != sqlite.SQLITE_OK {
                 return false
             }
         }
-        if session.VerifyKeyProof(TextView(entry.signingKey), VecSlice(message, 0, message.count), TextView(input.proof)) {
+        if session.VerifyKeyProof(TextView(entry.signingKey), VecSlice(message, 0, message.count), TextView(input.proof), now) {
             return true
         }
-        if now > 1826928000 { return false }
+        if now > codec.ClientCompatibilityThrough { return false }
         VecClear(message)
         values[0] = "daochi-telegram-entry-action-v1"
         if !authorization.AppendLines(*message, values[:]) {
@@ -300,7 +301,7 @@ QUERY, arguments[:]) != sqlite.SQLITE_OK {
                 return false
             }
         }
-        return session.VerifyKeyProof(TextView(entry.signingKey), VecSlice(message, 0, message.count), TextView(input.proof))
+        return session.VerifyKeyProof(TextView(entry.signingKey), VecSlice(message, 0, message.count), TextView(input.proof), now)
     }
 
     ClaimNonce :: (database: *void, input: *Input, now: s64) -> bool {
@@ -551,7 +552,7 @@ QUERY, arguments[:]) != sqlite.SQLITE_OK {
         if route == VerifyRoute {
             return 24576
         }
-        return ifx ReadsBody(route, "POST") then 8192 else 0
+        return ifx ReadsBody(route, "POST") then 12288 else 0
     }
 
     Handle :: (access: *accounts.AccountAccess, connection: *void, verb: string, route: string, raw: []u8, overflow: bool,
@@ -597,7 +598,7 @@ QUERY, arguments[:]) != sqlite.SQLITE_OK {
             return Error(request, 400, invalid)
         }
         source := ifx read.decoded then VecSlice(decoded.scratch, 0, read.length) else raw
-        input := Parse(route, source)
+        input := Parse(route, source, request.now)
         if !input.valid {
             return Error(request, 400, invalid)
         }

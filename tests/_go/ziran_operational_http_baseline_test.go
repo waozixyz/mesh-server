@@ -23,7 +23,7 @@ var baselineOpsCapabilities = []string{
 	"v5-private-hierarchy",
 	"v5-dual-read",
 	"v5-legacy-encrypted-collections",
-	"protocol-v1-v5-valid-through-2027-09-01",
+	"protocol-v1-v5-valid-through-2027-12-12",
 	"protocol-previous-version-grace-days-365",
 	"v6-signed-transactions",
 	"v6-signed-app-manifests",

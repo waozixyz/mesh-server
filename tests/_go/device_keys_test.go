@@ -164,3 +164,34 @@ func TestRevokedDeviceKeyCannotBeRegisteredAgain(t *testing.T) {
 		t.Fatalf("revoked key is active again: %#v", active)
 	}
 }
+
+func TestClientSignatureCompatibilityDeadline(t *testing.T) {
+	last := time.Date(2027, time.December, 12, 23, 59, 59, 0, time.UTC).Unix()
+	message := []byte("mesh-tx-v1\n")
+	oldKey, oldPrivate, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldProof := ed25519.Sign(oldPrivate, message)
+	key, private, err := generateMLDSA44Keypair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	proof := MlDsa44_Sign(message, private)
+	if proof.Error != nil {
+		t.Fatal(proof.Error)
+	}
+	for _, now := range []int64{last - 1, last, last + 1} {
+		if Codec_ClientKeyHex(hex.EncodeToString(oldKey), now) != (now <= last) ||
+			ClientSignature_Verify(oldKey, message, oldProof, now) != (now <= last) {
+			t.Fatalf("incorrect Ed25519 policy at %d", now)
+		}
+		if !Codec_ClientKeyHex(hex.EncodeToString(key), now) || !ClientSignature_Verify(key, message, proof.Value, now) {
+			t.Fatalf("ML-DSA-44 rejected at %d", now)
+		}
+		if ClientSignature_Verify(key, message, oldProof, now) || ClientSignature_Verify(oldKey, message, proof.Value, now) ||
+			ClientSignature_Verify(key, message, proof.Value[1:], now) || ClientSignature_Verify(key, []byte("changed"), proof.Value, now) {
+			t.Fatal("accepted mismatched or malformed proof")
+		}
+	}
+}
