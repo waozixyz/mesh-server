@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Build the server and container with Go 1.26.12 and update `golang.org/x/net`
+  to v0.64.0 for the latest HTTP fixes.
+
 - Organize the Go server by responsibility under `internal/`. Keep the command
   and embedded host at the root. Register HTTP handlers directly and use Go
   channels for compression and worker shutdown.
