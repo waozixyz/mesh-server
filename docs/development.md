@@ -1,8 +1,26 @@
 # Development
 
-Mesh's server application is written in Ziran. The server build uses Ziran's
-Go backend and links the Go runtime. It generates `.zi.go` and `.zi_test.go`
-files in the root Go package as ignored build outputs.
+Mesh implements the node HTTP API in Ziran. [The deployment configuration](../deploy/runtime)
+selects the native Linux server. `make build` builds the Go version.
+
+## Following a request
+
+1. [server_native.zi](../src/server/server_native.zi) starts the services and listener.
+   [config_native.zi](../src/server/config_native.zi) reads settings and
+   [server_state_native.zi](../src/server/server_state_native.zi) holds the shared services.
+2. [request_native.zi](../src/server/request_native.zi) handles the HTTP callbacks
+   for both standalone and embedded nodes. `Dispatch` validates headers and
+   collects upload chunks. `Completed` records metrics and releases the request.
+3. [routes_native.zi](../src/server/routes_native.zi) chooses the upload limit
+   in `BodyLimit` and the feature handler in `Handle`. For example, follow
+   pairing requests to [pairing_http_native.zi](../src/node/pairing_http_native.zi).
+
+For the Go backend, [server.zi](../src/server/server.zi) wires services and
+registers each feature in `Routes`. Each file in [routes/](../src/server/routes/)
+keeps the HTTP methods and paths beside their handlers. Start with
+[node.zi](../src/server/routes/node.zi) for pairing, peer lists and replication.
+
+## Source layout
 
 | Path | Contents |
 | --- | --- |
@@ -17,14 +35,14 @@ files in the root Go package as ignored build outputs.
 | `tests/native` | Shared Ziran code tested with the native C backend |
 | `tests/_go` | Go regression tests and independent behavior baselines |
 | `testdata` | Shared protocol fixtures and standalone reference programs |
-| `native`, `embedded_host.go` | Go network and file-lock adapters, and C entry points |
+| `native/`, `native/_go/embedded_host.go` | Network and file-lock adapters, C entry points and the opt-in Go host |
 | `bench/compression` | Ziran compression benchmarks and native codec comparisons |
 
 ## Requirements and build
 
-Use Go 1.26, a C compiler, CMake and the Ziran launcher. The package lock selects
-the exact Ziran toolchain. The Makefile builds the required liboqs implementation
-and sets the cgo flags for Go, liboqs and SQLite.
+Use Python 3.11 or newer, Go 1.26, a C compiler, CMake and the Ziran launcher.
+The package lock selects the exact Ziran toolchain. The Makefile builds the
+required liboqs implementation and sets the cgo flags for Go, liboqs and SQLite.
 
 ```sh
 make generate
@@ -32,9 +50,10 @@ make build
 make test-ziran
 ```
 
-Generation checks canonical `.zi` sources and creates the native executable
-entry through the compiler. `make build` regenerates when source or toolchain
-inputs change. CI generates from the locked toolchain before testing and
+`make generate` compiles the modules listed in `ziran.toml` into the ignored
+Go package in `build/go/`. The compiler reads the files in `src/server/routes/`
+through `#load` directives in `server.zi`. `make build` regenerates when source
+or toolchain inputs change. CI generates from the locked toolchain before testing and
 deployment. `ZIRAN` overrides the launcher when validating a local toolchain.
 
 For development against the canonical local Ziran checkout, an ignored
@@ -167,7 +186,8 @@ application tests.
 `make test-ziran-native-account-auth` exercises signed login with SQLite and
 liboqs, including concurrent challenge use, session rollback and revocation.
 
-The test runner adds `tests/_go` to the server package with a Go overlay.
+The test runner adds `tests/_go` to `build/go/` with a Go overlay. Server
+tests run from the repository root so they can use shared fixtures.
 Independent fixtures cover native types, signatures, SQL behavior, protocol
 bytes, cancellation, replay prevention and resource cleanup.
 

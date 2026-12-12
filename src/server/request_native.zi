@@ -1,0 +1,91 @@
+#if TARGET == .C && OS == .LINUX {
+    network :: #import "network_scope_native";
+    sockets :: #import "sync_ws_native";
+    http :: #import "http_server_native";
+    http_metrics :: #import "http_metrics_native";
+    http_policy :: #import "http_policy_native";
+    uploads :: #import "http_upload_native";
+    strings :: #import "std/byte_text_linux";
+    services :: #import "server_state_native";
+    routes :: #import "routes_native";
+    #import "std/vec"
+
+    #scope_file
+    c :: #system_library "c";
+    Allocate :: (count: usize, size: usize) -> *void #foreign c "calloc";
+    Free :: (pointer: *void) #foreign c "free";
+
+    Request :: struct {
+        upload: uploads.Upload
+        socket: sockets.UpgradeRequest
+        counters: http_metrics.Request
+    }
+
+    #scope_export
+    Completed :: (context: *void, connection: *void, request: **void, reason: s32) {
+        completed := cast(*Request)(<<request)
+        if completed == null {
+            return
+        }
+        state := cast(*services.State)context
+        http_metrics.Finish(*state.counters, completed.counters, http.ResponseStatus(connection))
+        sockets.Complete(*completed.socket)
+        VecFree(completed.upload.bytes)
+        Free(cast(*void)completed)
+        <<request = null
+    }
+
+    // libmicrohttpd calls once to initialize, once per upload chunk, then with
+    // size zero to dispatch. Completed releases resources even on disconnect.
+    Dispatch :: (context: *void, connection: *void, path: *u8, method: *u8,
+        version: *u8, upload: *u8, size: *usize, request: **void) -> s32 {
+        if <<request == null {
+            created := cast(*Request)Allocate(1, size_of(Request))
+            if created == null {
+                return 0
+            }
+            created.counters = http_metrics.Begin(strings.TextFromCString(method), strings.TextFromCString(path))
+            <<request = cast(*void)created
+            return 1
+        }
+        state := cast(*services.State)context
+        empty: [0]u8
+        if state.networkScope.lanOnly {
+            peer := http.RemoteAddress(connection)
+            if !network.AllowsIP(*state.networkScope, peer.bytes[:peer.count]) {
+                <<size = 0
+                return http.Write(connection, 403, "", empty[:])
+            }
+        }
+        route := strings.TextFromCString(path)
+        verb := strings.TextFromCString(method)
+        if http.HeaderTooLarge(connection) {
+            <<size = 0
+            return http.Write(connection, 431, "", empty[:])
+        }
+        if http_policy.IsPreflight(verb) {
+            if <<size > 0 {
+                <<size = 0
+                return 1
+            }
+            return http.Write(connection, http_policy.PreflightStatus, "", empty[:])
+        }
+        current := cast(*Request)(<<request)
+        body := *current.upload
+        if <<size > 0 {
+            limit := routes.BodyLimit(route, verb, state.accounts.configuration.maximumBodyBytes)
+            if limit >= 0 {
+                uploads.Append(body, upload, <<size, limit)
+            }
+            <<size = 0
+            return 1
+        }
+        // Allocation failure is a transport error. Each endpoint still decides
+        // how to report a body that exceeded its own limit.
+        if body.unavailable {
+            return http.Write(connection, 503, "", empty[:])
+        }
+        return routes.Handle(state, connection, verb, route, *current.socket,
+            VecSlice(body.bytes, 0, body.bytes.count), body.overflow)
+    }
+}

@@ -29,7 +29,7 @@ def main():
                         "-o", str(ir), *sources], cwd=repo, env=env, check=True)
         entries = [str(ir / Path(source).with_suffix(".zir").name) for source in sources]
         generate_go(ziran, repo, entries, generated, env, source_root=ir)
-        replacement = {str(repo / repo_name(path.name)): str(path)
+        replacement = {str(repo / "build/go" / repo_name(path.name)): str(path)
                        for path in generated.glob("*.go")}
         run_tests(repo, ["-count=1"], env, replacement)
     print("Server tests against saved Ziran IR: passed")

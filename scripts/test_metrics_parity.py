@@ -18,7 +18,7 @@ REPOSITORY = Path(__file__).resolve().parents[1]
 GO = REPOSITORY / "src/server/metrics.zi"
 NATIVE = REPOSITORY / "src/server/metrics_native.zi"
 NATIVE_HTTP = REPOSITORY / "src/http/http_metrics_native.zi"
-SERVER = REPOSITORY / "src/server/server.zi"
+ROUTES = REPOSITORY / "src/server/routes"
 
 # Go writes these outside WriteMaps; the native Apps() and Report() do the same.
 EXTRA = {
@@ -87,7 +87,7 @@ def native_families():
 
 def go_routes():
     """The series-route labels Go's Route() can label a request with."""
-    source = SERVER.read_text()
+    source = "\n".join(path.read_text() for path in sorted(ROUTES.glob("*.zi")))
     registered = sorted({match.group(2) for match in re.finditer(r'"([A-Z]+) (/\S*)"', source)})
 
     def normalized(path):

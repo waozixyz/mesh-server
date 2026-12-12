@@ -29,6 +29,17 @@ import (
 var MinSupportedProtocol, LatestProtocol = Protocol_MinimumVersion(), Protocol_CurrentVersion()
 var IssuerID, AssetID = TokenReceipt_IssuerIdentifier(), TokenReceipt_AssetIdentifier()
 
+// The package is under build/go, but fixtures and child processes use repository paths.
+func TestMain(m *testing.M) {
+	// Startup subprocesses inherit the working directory with a clean environment.
+	if root, ok := os.LookupEnv("MESH_TEST_ROOT"); ok {
+		if err := os.Chdir(root); err != nil {
+			panic(err)
+		}
+	}
+	os.Exit(m.Run())
+}
+
 type recordingVerifier struct {
 	message []byte
 }

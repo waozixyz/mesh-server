@@ -1,0 +1,145 @@
+#scope_module
+account_google :: #import "account_google";
+account_passkeys :: #import "account_passkey";
+account_backups :: #import "account_backup";
+aliases :: #import "alias_http";
+
+RegisterAccounts :: (mux: *Mux, server: *Server) {
+    Route(mux, "POST /api/v1/account-backup/salt", server, HandleAccountBackupSalt)
+    Route(mux, "POST /api/v1/account-backup/open", server, HandleAccountBackupOpen)
+    Route(mux, "POST /api/v1/account-backup/passkey/open", server, HandleAccountPasskeyOpen)
+    Route(mux, "GET /api/v1/account-backup/methods", server, HandleAccountGoogleMethods)
+    Route(mux, "POST /api/v1/account-backup/google", server, HandleAccountGoogleLookup)
+    Route(mux, "POST /api/v1/account/alias", server, HandleAccountHttpAlias)
+    Route(mux, "GET /api/v1/account/alias", server, HandleAliasQuoteOrPurchase)
+    Route(mux, "POST /api/v1/account/alias/purchase", server, HandleAliasQuoteOrPurchase)
+    Route(mux, "POST /api/v1/account/profile-icon", server, HandleAccountHttpProfileIcon)
+    Route(mux, "GET /api/v1/account/export", server, HandleAccountHttpExport)
+    Route(mux, "POST /api/v1/account/backup", server, HandleAccountBackupPut)
+    Route(mux, "GET /api/v1/account/backup", server, HandleAccountBackupReport)
+    Route(mux, "DELETE /api/v1/account/backup", server, HandleAccountBackupDelete)
+    Route(mux, "POST /api/v1/account/passkeys", server, HandleAccountPasskeyPut)
+    Route(mux, "GET /api/v1/account/passkeys", server, HandleAccountPasskeyList)
+    Route(mux, "POST /api/v1/account/passkeys/remove", server, HandleAccountPasskeyRemove)
+    Route(mux, "POST /api/v1/account/google", server, HandleAccountGoogleLink)
+    Route(mux, "GET /api/v1/account/google", server, HandleAccountGoogleReport)
+    Route(mux, "POST /api/v1/account/google/remove", server, HandleAccountGoogleUnlink)
+    Route(mux, "GET /api/v1/account/devices", server, HandleDeviceHttpRoute)
+    Route(mux, "POST /api/v1/account/devices", server, HandleDeviceHttpRoute)
+    Route(mux, "DELETE /api/v1/account/devices", server, HandleDeviceHttpRoute)
+    Route(mux, "DELETE /api/v1/account", server, HandleDeleteAccount)
+    Route(mux, "POST /api/v1/account/delete", server, HandleDeleteAccount)
+    Route(mux, "POST /api/v1/account/delete-with-key", server, HandleDeleteAccountWithKey)
+}
+
+HandleAccountHttpAlias :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    accounts.Alias(Accounts(server), writer, request)
+}
+
+HandleAliasQuoteOrPurchase :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    aliases.Handle(Accounts(server), writer, request)
+}
+
+HandleAccountHttpProfileIcon :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    accounts.ProfileIcon(Accounts(server), writer, request)
+}
+
+HandleAccountHttpExport :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    accounts.Export(Accounts(server), writer, request)
+}
+
+HandleDeviceHttpRoute :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    devices.Route(Devices(server), writer, request)
+}
+
+#scope_export
+HandleDeleteAccount :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) #go_method "handleDeleteAccount" {
+    access.Delete(Access(server), writer, request)
+}
+
+HandleDeleteAccountWithKey :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) #go_method "handleDeleteAccountWithKey" {
+    access.DeleteWithKey(Access(server), writer, request)
+}
+
+AccountBackups :: (server: *Server) -> account_backups.AccountBackups {
+    result: account_backups.AccountBackups
+    result.database = server.store.database
+    result.configuration = *server.cfg
+    result.counters = server.metrics
+    result.limiter = server.limiter
+    return result
+}
+
+HandleAccountBackupSalt :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_backups.Salt(AccountBackups(server), writer, request)
+}
+
+HandleAccountBackupOpen :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_backups.Open(AccountBackups(server), writer, request)
+}
+
+HandleAccountBackupPut :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_backups.Put(AccountBackups(server), writer, request)
+}
+
+HandleAccountBackupReport :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_backups.Report(AccountBackups(server), writer, request)
+}
+
+HandleAccountBackupDelete :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_backups.Delete(AccountBackups(server), writer, request)
+}
+
+AccountPasskeys :: (server: *Server) -> account_passkeys.AccountPasskeys {
+    result: account_passkeys.AccountPasskeys
+    result.database = server.store.database
+    result.configuration = *server.cfg
+    result.counters = server.metrics
+    result.limiter = server.limiter
+    return result
+}
+
+HandleAccountPasskeyOpen :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_passkeys.Open(AccountPasskeys(server), writer, request)
+}
+
+HandleAccountPasskeyPut :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_passkeys.Put(AccountPasskeys(server), writer, request)
+}
+
+HandleAccountPasskeyList :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_passkeys.List(AccountPasskeys(server), writer, request)
+}
+
+HandleAccountPasskeyRemove :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_passkeys.Remove(AccountPasskeys(server), writer, request)
+}
+
+AccountGoogle :: (server: *Server) -> account_google.AccountGoogle {
+    result: account_google.AccountGoogle
+    result.database = server.store.database
+    result.configuration = *server.cfg
+    result.counters = server.metrics
+    result.limiter = server.limiter
+    return result
+}
+
+HandleAccountGoogleMethods :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_google.Methods(AccountGoogle(server), writer, request)
+}
+
+HandleAccountGoogleLookup :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_google.Lookup(AccountGoogle(server), writer, request)
+}
+
+HandleAccountGoogleLink :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_google.Link(AccountGoogle(server), writer, request)
+}
+
+HandleAccountGoogleReport :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_google.Report(AccountGoogle(server), writer, request)
+}
+
+HandleAccountGoogleUnlink :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    account_google.Unlink(AccountGoogle(server), writer, request)
+}

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Separate native node startup, request handling and routing. Group Go routes
+  by feature and keep generated Go files under `build/go/`.
+
 - Offer signed ZX02 revision 2 packages through filtered release-v2 latest and
   history requests. Keep previously released ZX images available to their hosts.
 

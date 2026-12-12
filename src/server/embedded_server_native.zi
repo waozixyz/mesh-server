@@ -1,5 +1,6 @@
 #if TARGET == .C && OS == .LINUX {
-    server :: #import "server_native";
+    services :: #import "server_state_native";
+    requests :: #import "request_native";
     routes :: #import "embedded_routes";
     profile :: #import "embedded_profile_native";
     accounts :: #import "account_access_native";
@@ -27,7 +28,7 @@
     #import "std/vec"
 
     EmbeddedServer :: struct {
-        state: server.State
+        state: services.State
         operator: *void
         peer: *void
         admission: mutex.Mutex
@@ -65,7 +66,7 @@
             return http.Write(connection, 404, "text/plain; charset=utf-8", VecSlice(body.bytes, 0, body.bytes.count))
         }
         node := cast(*EmbeddedServer)context
-        return server.Dispatch(cast(*void)(*node.state), connection, path, method, version, upload, size, request)
+        return requests.Dispatch(cast(*void)(*node.state), connection, path, method, version, upload, size, request)
     }
 
     PeerDispatch :: (context: *void, connection: *void, path: *u8, method: *u8, version: *u8,
@@ -81,7 +82,7 @@
     Completed :: (context: *void, connection: *void, request: **void, reason: s32) {
         if <<request == context { return }
         node := cast(*EmbeddedServer)context
-        server.Completed(cast(*void)(*node.state), connection, request, reason)
+        requests.Completed(cast(*void)(*node.state), connection, request, reason)
     }
 
     SetEndpoint :: (node: *EmbeddedServer, peer: *void) -> bool {

@@ -1,0 +1,79 @@
+#scope_module
+RegisterNode :: (mux: *Mux, server: *Server) {
+    Route(mux, "GET /", server, HandleDocs)
+    Route(mux, "GET /openapi.json", server, HandleOpenAPI)
+    Route(mux, "GET /healthz", server, HandleHealth)
+    Route(mux, "GET /readyz", server, HandleReady)
+    Route(mux, "GET /api/v1/node", server, HandleNodeInfo)
+    Route(mux, "POST /api/v1/node/pairing/invites", server, HandleTrustHttpCreateInvite)
+    Route(mux, "POST /api/v1/node/pairing/accept", server, HandleTrustHttpAcceptInvite)
+    Route(mux, "POST /api/v1/node/pairing/complete", server, HandleTrustHttpCompletePairing)
+    Route(mux, "GET /api/v1/node/peers", server, HandleTrustHttpListPeers)
+    Route(mux, "POST /api/v1/namespaces", server, HandleTrustHttpCreateSpace)
+    Route(mux, "POST /api/v1/namespaces/claims", server, HandleTrustHttpRegisterName)
+    Route(mux, "GET /api/v1/namespaces/resolve", server, HandleTrustHttpResolveName)
+    Route(mux, "POST /api/v1/node/mesh/export", server, HandleMeshExport)
+    Route(mux, "POST /api/v1/node/mesh/import", server, HandleMeshImport)
+    Route(mux, "GET /metrics", server, HandleMetrics)
+}
+
+HandleDocs :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    docs.Handle(writer, request, server.cfg.DBPath, BindStats(PublicStats, server))
+}
+
+HandleOpenAPI :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    docs.OpenAPI(writer, request)
+}
+
+HandleTrustHttpCreateInvite :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    trust.CreateInvite(Trust(server), writer, request)
+}
+
+HandleTrustHttpAcceptInvite :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    trust.AcceptInvite(Trust(server), writer, request)
+}
+
+HandleTrustHttpCompletePairing :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    trust.CompletePairing(Trust(server), writer, request)
+}
+
+HandleTrustHttpListPeers :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    trust.ListPeers(Trust(server), writer, request)
+}
+
+HandleTrustHttpCreateSpace :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    trust.CreateSpace(Trust(server), writer, request)
+}
+
+HandleTrustHttpRegisterName :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    trust.RegisterName(Trust(server), writer, request)
+}
+
+HandleTrustHttpResolveName :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    trust.ResolveName(Trust(server), writer, request)
+}
+
+HandleMeshExport :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    mesh.Export(Mesh(server), writer, request)
+}
+
+HandleMeshImport :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    mesh.Import(Mesh(server), writer, request)
+}
+
+#scope_export
+HandleHealth :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) #go_method "handleHealth" {
+    operations.Health(writer, request)
+}
+
+HandleReady :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) #go_method "handleReady" {
+    operations.Ready(Operations(server), writer, request)
+}
+
+HandleNodeInfo :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) #go_method "handleNodeInfo" {
+    operations.Node(Operations(server), writer, request)
+}
+
+HandleMetrics :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) #go_method "handleMetrics" {
+    operations.Metrics(Operations(server), writer, request)
+}

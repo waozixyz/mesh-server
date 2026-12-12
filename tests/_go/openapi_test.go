@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -48,13 +49,21 @@ func TestOpenAPISpecCoversRegisteredRoutes(t *testing.T) {
 	if len(paths) == 0 {
 		t.Fatal("openapi spec has no paths")
 	}
-	source, err := os.ReadFile("src/server/server.zi")
+	files, err := filepath.Glob("src/server/routes/*.zi")
 	if err != nil {
 		t.Fatal(err)
 	}
-	registered := regexp.MustCompile(`(?m)^\s*Route\(mux, "([A-Z]+) (/[^"]*)", server,`).FindAllStringSubmatch(string(source), -1)
+	routePattern := regexp.MustCompile(`(?m)^\s*Route\(mux, "([A-Z]+) (/[^"]*)", server,`)
+	var registered [][]string
+	for _, path := range files {
+		source, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		registered = append(registered, routePattern.FindAllStringSubmatch(string(source), -1)...)
+	}
 	if len(registered) == 0 {
-		t.Fatal("no route registrations found in server.zi")
+		t.Fatal("no route registrations found in src/server/routes")
 	}
 	for _, match := range registered {
 		route := match[2]

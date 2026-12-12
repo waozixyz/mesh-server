@@ -1,6 +1,7 @@
 .git
 .ziran
-build
+build/*
+!build/go/
 backup
 work
 .yue

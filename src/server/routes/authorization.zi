@@ -1,0 +1,70 @@
+#scope_module
+delegated_ws :: #import "delegated_ws";
+delegated_sync :: #import "delegated_sync";
+authorization_http :: #import "authorization_http";
+
+RegisterAuthorization :: (mux: *Mux, server: *Server) {
+    Route(mux, "POST /api/v1/authorization/requests", server, HandleAuthorizationRequest)
+    Route(mux, "POST /api/v1/authorization/rendezvous", server, HandleAuthorizationStatus)
+    Route(mux, "POST /api/v1/authorization/cancel", server, HandleAuthorizationCancel)
+    Route(mux, "POST /api/v1/authorization/claim", server, HandleAuthorizationClaim)
+    Route(mux, "POST /api/v1/authorization/approve", server, HandleAuthorizationApprove)
+    Route(mux, "POST /api/v1/authorization/revoke", server, HandleAuthorizationRevoke)
+    Route(mux, "POST /api/v1/authorization/challenge", server, HandleAuthorizationChallenge)
+    Route(mux, "POST /api/v1/authorization/session", server, HandleAuthorizationSession)
+    Route(mux, "POST /api/v1/delegated/sync", server, HandleDelegatedSync)
+    Route(mux, "GET /api/v1/delegated/ws", server, HandleDelegatedSocket)
+}
+
+#scope_export
+Authorizations :: (server: *Server) -> authorization_http.Authorizations {
+    result: authorization_http.Authorizations
+    result.database = server.store.database
+    result.configuration = *server.cfg
+    result.counters = server.metrics
+    result.verify = BindVerifier(Verify, server)
+    result.replay = errSignedTxReplay
+    result.nodeID = RetainPath(server.node.ID)
+    result.limiter = server.limiter
+    return result
+}
+
+HandleAuthorizationRequest :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    authorization_http.CreateRequest(Authorizations(server), writer, request)
+}
+
+HandleAuthorizationStatus :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    authorization_http.RendezvousStatus(Authorizations(server), writer, request, false)
+}
+
+HandleAuthorizationCancel :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    authorization_http.RendezvousStatus(Authorizations(server), writer, request, true)
+}
+
+HandleAuthorizationClaim :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    authorization_http.Claim(Authorizations(server), writer, request)
+}
+
+HandleAuthorizationApprove :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    authorization_http.Approve(Authorizations(server), writer, request)
+}
+
+HandleAuthorizationRevoke :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    authorization_http.Revoke(Authorizations(server), writer, request)
+}
+
+HandleAuthorizationChallenge :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    authorization_http.Challenge(Authorizations(server), writer, request)
+}
+
+HandleAuthorizationSession :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    authorization_http.IssueSession(Authorizations(server), writer, request)
+}
+
+HandleDelegatedSync :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    delegated_sync.Handle(Authorizations(server), writer, request)
+}
+
+HandleDelegatedSocket :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    delegated_ws.Handle(Authorizations(server), writer, request)
+}

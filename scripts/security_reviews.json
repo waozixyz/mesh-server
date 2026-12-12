@@ -1,7 +1,7 @@
 [
   {
     "rule_id": "go/weak-sensitive-data-hashing",
-    "artifact": "monero_wallet.zi.go",
+    "artifact": "build/go/monero_wallet.zi.go",
     "function": "MoneroWallet_RPCDigest",
     "source_function": "MoneroWallet_DigestAuthorization",
     "source": "src/payments/monero_wallet.zi",

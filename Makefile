@@ -34,13 +34,14 @@ all: build
 # deploy generate it with the pinned Ziran before building.
 ZIRAN ?= ziran
 ZIRAN_PROJECT := --project $(if $(wildcard ziran.local.toml),,--locked)
-GENERATED := ziran_entry.zi.go
+GO_PACKAGE := ./$(BUILD_DIR)/go
+GENERATED := $(GO_PACKAGE)/ziran_entry.zi.go
 generate:
 	ZIRAN="$(ZIRAN)" python3 scripts/generate_go.py
 
 ZI_SOURCES := $(shell find src tests/ziran -type f -name '*.zi')
 
-$(GENERATED): $(ZI_SOURCES) ziran.toml ziran.lock scripts/generate_go.py
+$(GENERATED): $(ZI_SOURCES) native/_go/embedded_host.go ziran.toml ziran.lock scripts/generate_go.py
 	ZIRAN="$(ZIRAN)" python3 scripts/generate_go.py
 
 test-ziran: test test-ziran-ir test-ziran-native
@@ -266,7 +267,7 @@ build-native: liboqs $(NATIVE_RELEASE_OBJECTS) $(NATIVE_RELEASE_DIR)/sqlite3.o
 		--native-metadata "$(LIBOQS_BUILD_DIR)/.mesh-native-build.json" \
 		--toolchain c --sources "$(NATIVE_RELEASE_DIR)"
 
-# Load generated protocol types before SQL macros with matching field names.
+# Let protocol.c set its implementation guard before it includes protocol.h.
 build-ziran-native-embedded: liboqs
 	mkdir -p "$(NATIVE_EMBEDDED_BUILD_DIR)"
 	@set -eu; \
@@ -278,8 +279,7 @@ build-ziran-native-embedded: liboqs
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -ffunction-sections -fdata-sections \
 		-Wl,--no-undefined,--gc-sections \
 		-Wl,--version-script=native/mesh_embedded.map -Wl,-soname,libmesh_embedded.so \
-		-I"$$generation" -include "$$generation/protocol.h" \
-		"$$generation"/*.c native/embedded/allocation.c \
+		-I"$$generation" "$$generation"/*.c native/embedded/allocation.c \
 		$(LDFLAGS) -shared -L$(abspath $(LIBOQS_PREFIX))/lib -L$(SQLITE_NATIVE_DIR) \
 		$(if $(MICROHTTPD_NATIVE_DIR),-L$(MICROHTTPD_NATIVE_DIR)) $(NATIVE_SERVER_LIBS) \
 		-o "$$generation/libmesh_embedded.so"; \
@@ -361,7 +361,7 @@ liboqs:
 	fi
 
 build: liboqs $(GENERATED)
-	$(CGO_ENV) $(GO) build -ldflags "-X main.BuildVersion=$(VERSION)" -o mesh .
+	$(CGO_ENV) $(GO) build -ldflags "-X main.BuildVersion=$(VERSION)" -o mesh $(GO_PACKAGE)
 	$(CGO_ENV) python3 -B scripts/verify_deployment_inputs.py record-artifact-manifest \
 		--output mesh --manifest "$(DEPLOYMENT_MANIFEST)" \
 		--source-commit "$(SOURCE_COMMIT)" --liboqs-commit "$(LIBOQS_COMMIT)" \
@@ -371,7 +371,7 @@ test: liboqs $(GENERATED)
 	$(CGO_ENV) GO="$(GO)" GOCACHE=$(abspath $(BUILD_DIR)/gocache) python3 scripts/test_go.py $(TEST_FLAGS)
 
 run: liboqs $(GENERATED)
-	$(CGO_ENV) $(GO) run .
+	$(CGO_ENV) $(GO) run $(GO_PACKAGE)
 
 clean:
-	rm -rf $(BUILD_DIR) mesh ksync *.zi.go *.zi_test.go
+	rm -rf $(BUILD_DIR) mesh ksync

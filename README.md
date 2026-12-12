@@ -4,6 +4,11 @@
 
 Mesh is a mesh-native sync network for app-owned data. It stores public keys and mirrored app data, but never stores client private keys. New clients should use the `X-Mesh-*` wire headers. The server still accepts shipped `X-Daochi-*`, `X-Ksync-*` and `X-Inbe-*` compatibility headers.
 
+This repository implements the **Mesh node HTTP API** and the embedded node.
+Start with the [native router](src/server/routes_native.zi) or the
+[Go route groups](src/server/routes/). The [development guide](docs/development.md)
+traces a request from the listener to the feature code.
+
 ## Philosophy
 
 Mesh is built for imperfect networks, older devices, and changing servers.
@@ -249,12 +254,12 @@ of ciphertext. Clients must verify `encrypted_records_only` in the response;
 older nodes do not implement this mode. Full replacements, legacy writes,
 operations and state-hash reconciliation must use the existing sync mode.
 
-Mesh's server implementation is authored in Ziran. Go is generated from the
-canonical `.zi` modules under `src/` and `tests/ziran/` and is not committed. Use Go 1.26. Run `make generate`
-after changing Ziran source and
-`make test-ziran` to check generated files and run the server suite against both
-source and saved Ziran IR. The default launcher is `ziran`, which resolves
-the pinned project toolchain; `ZIRAN` overrides the launcher. Local compiler
+Edit the Ziran modules under `src/` and `tests/ziran/`. The native Linux
+server builds with `make build-ziran-native-server`. For the Go backend,
+use Go 1.26 and Python 3.11 or newer. `make generate` refreshes the ignored
+package in `build/go/`. `make test-ziran` runs the server suite against both
+source and saved Ziran IR. The default launcher `ziran` resolves the pinned
+project toolchain. `ZIRAN` overrides the launcher. Local compiler
 checkouts belong in the ignored `ziran.local.toml` package overrides.
 See the [development guide](docs/development.md) for source ownership and the build and verification workflow.
 
@@ -271,7 +276,7 @@ Without Nix, install liboqs headers and library on the host, then:
 
 ```sh
 make generate
-CGO_ENABLED=1 go build -mod=mod -o mesh .
+CGO_ENABLED=1 go build -mod=mod -o mesh ./build/go
 ```
 
 Runtime configuration:

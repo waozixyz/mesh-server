@@ -10,12 +10,12 @@ import tempfile
 
 
 def run_tests(repo, arguments, env, generated=None):
-    # Keep the original package and working directory for native fixtures.
-    # Go skips the _go directory in ordinary package discovery.
+    # Handwritten tests join the generated package only for this invocation.
+    package = repo / "build/go"
     replacement = dict(generated or {})
     for test in sorted((repo / "tests/_go").glob("*_test.go")):
-        replacement[str(repo / test.name)] = str(test)
-    packages = ["."]
+        replacement[str(package / test.name)] = str(test)
+    packages = ["./build/go"]
     for directory in (repo / "native", *(repo / "testdata").iterdir()):
         if directory.is_dir() and any(directory.glob("*.go")):
             packages.append("./" + directory.relative_to(repo).as_posix())
@@ -26,7 +26,8 @@ def run_tests(repo, arguments, env, generated=None):
         overlay.write_text(json.dumps({"Replace": replacement}))
         subprocess.run(
             [env.get("GO", "go"), "test", "-overlay", str(overlay), *arguments, *sorted(packages)],
-            cwd=repo, env={**env, "MESH_GO_TEST_OVERLAY": str(overlay)}, check=True,
+            cwd=repo, env={**env, "MESH_GO_TEST_OVERLAY": str(overlay),
+                           "MESH_TEST_ROOT": str(repo)}, check=True,
         )
 
 

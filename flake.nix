@@ -23,6 +23,7 @@
               pkgs.gnumake
               pkgs.ninja
               pkgs.pkg-config
+              pkgs.python3
             ];
           };
         });

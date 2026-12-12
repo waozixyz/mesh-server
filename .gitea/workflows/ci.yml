@@ -274,9 +274,9 @@ jobs:
           CGO_ENABLED: '0'
           GOFLAGS: "-mod=mod"
         run: |
-          test -s server.zi.go
-          test -s google_play_reconciliation.zi.go
-          govulncheck -scan=package . ./native
+          test -s build/go/server.zi.go
+          test -s build/go/google_play_reconciliation.zi.go
+          govulncheck -scan=package ./build/go ./native
 
       - name: Scan the generated application packages with native cryptography
         if: steps.inputs.outputs.unchanged != 'true'
@@ -285,7 +285,7 @@ jobs:
           GOFLAGS: "-mod=mod"
           CGO_CFLAGS: "-I${{ github.workspace }}/build/liboqs/install/include"
           CGO_LDFLAGS: "-L${{ github.workspace }}/build/liboqs/install/lib -loqs"
-        run: govulncheck -scan=package . ./native
+        run: govulncheck -scan=package ./build/go ./native
 
       - name: Scan generated Go and check dependency licenses
         if: steps.inputs.outputs.unchanged != 'true'
@@ -295,8 +295,8 @@ jobs:
           CGO_CFLAGS: '-I${{ github.workspace }}/build/liboqs/install/include'
           CGO_LDFLAGS: '-L${{ github.workspace }}/build/liboqs/install/lib -loqs'
         run: |
-          gosec -severity high -confidence high -fmt=sarif -out gosec.sarif . ./native
-          GOROOT="$(go env GOROOT)" go-licenses check --ignore mesh . ./native
+          gosec -severity high -confidence high -fmt=sarif -out gosec.sarif ./build/go ./native
+          GOROOT="$(go env GOROOT)" go-licenses check --ignore mesh ./build/go ./native
       - name: Preserve the source scan report
         if: always() && steps.inputs.outputs.unchanged != 'true'
         uses: https://github.com/actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

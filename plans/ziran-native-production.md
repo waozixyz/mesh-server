@@ -89,7 +89,7 @@ native suites already cover.
 
 Port `rescale-dew` and `dew-ratio` to the native binary first: they run only
 on the Go binary, which the deploy keeps installed for them
-(`deploy/apply-dew-ratio.sh`). Remove `embedded_host.go`, `native/*.go` and
+(`deploy/apply-dew-ratio.sh`). Remove `native/_go/embedded_host.go`, `native/*.go` and
 the Go-only oracles once nothing uses them. Remove the Go build path after the native server has run in
 production without problems.
 

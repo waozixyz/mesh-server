@@ -140,6 +140,10 @@
 
     ReadsBody :: (route: string, verb: string) -> bool { return verb == "POST" && Handles(route) }
 
+    BodyLimit :: (route: string, maximum: s64) -> s64 {
+        return ifx route == PurchaseRoute && maximum > PurchaseLimit then PurchaseLimit else maximum
+    }
+
     Handle :: (access: *accounts.AccountAccess, signer: *issuer.Issuer, enabled: bool, connection: *void,
         verb: string, route: string, body: []u8, overflow: bool) -> s32 {
         legacy := verb == "POST" && route == AliasRoute
@@ -186,7 +190,7 @@
             return Respond(access, connection, verb, true, result, *output)
         }
         if buying {
-            maximum := ifx settings.maximumBodyBytes < PurchaseLimit then settings.maximumBodyBytes else PurchaseLimit
+            maximum := BodyLimit(route, settings.maximumBodyBytes)
             problem := ReadBody(connection, settings, body, overflow, maximum, *scratch, *input)
             if problem != "" || !PurchaseCommand(*input, *command) {
                 return Respond(access, connection, verb, true, rules.Failure(400, "invalid alias purchase"), *output)

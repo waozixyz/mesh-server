@@ -1,0 +1,135 @@
+#scope_module
+google :: #import "google_play_http";
+invoices :: #import "monero_invoices";
+exchange_rates :: #import "exchange_rate";
+gifts :: #import "token_gift_http";
+
+RegisterTokens :: (mux: *Mux, server: *Server) {
+    Route(mux, "GET /api/v1/tokens/assets", server, HandleTokenHttpAssets)
+    Route(mux, "GET /api/v1/tokens/products", server, HandleTokenHttpProducts)
+    Route(mux, "GET /api/v1/tokens/issuer", server, HandleTokenHttpIssuer)
+    Route(mux, "GET /api/v1/rates", server, HandleExchangeRate)
+    Route(mux, "GET /api/v1/tokens/balance", server, HandleTokenHttpBalance)
+    Route(mux, "GET /api/v1/tokens/ledger", server, HandleTokenHttpLedger)
+    Route(mux, "GET /api/v1/tokens/activity", server, HandleTokenHttpActivity)
+    Route(mux, "POST /api/v1/tokens/spend", server, HandleTokenHttpSpend)
+    Route(mux, "POST /api/v1/tokens/gifts", server, HandleTokenGift)
+    Route(mux, "POST /api/v1/tokens/purchases/google/verify", server, HandleGooglePlayHttpVerify)
+    Route(mux, "GET /api/v1/tokens/purchases/telegram/catalog", server, HandleTelegramStarsCatalog)
+    Route(mux, "GET /api/v1/tokens/purchases/telegram/balance", server, HandleTelegramStarsBalance)
+    Route(mux, "POST /api/v1/tokens/purchases/telegram/invoices", server, HandleTelegramStarsCreate)
+    Route(mux, "GET /api/v1/tokens/purchases/telegram/invoices/{invoice_id}", server, HandleTelegramStarsInvoice)
+    Route(mux, "POST /api/v1/tokens/purchases/telegram/invoices/{invoice_id}/cancel", server, HandleTelegramStarsCancel)
+    Route(mux, "POST /api/v1/admin/tokens/purchases/telegram/reconcile", server, HandleTelegramStarsReconcile)
+    Route(mux, "POST /api/v1/tokens/purchases/monero/invoices", server, HandleMoneroInvoicesCreate)
+    Route(mux, "GET /api/v1/tokens/purchases/monero/invoices/", server, HandleMoneroInvoicesRead)
+    Route(mux, "GET /api/v1/tokens/purchases/monero/address", server, HandleMoneroDepositsAddress)
+    Route(mux, "GET /api/v1/tokens/purchases/monero/address/", server, HandleMoneroDepositsAddress)
+    Route(mux, "GET /api/v1/tokens/purchases/monero/deposits", server, HandleMoneroDepositsDeposits)
+    Route(mux, "GET /api/v1/tokens/checkpoints/latest", server, HandleTokenHttpLatestCheckpoint)
+    Route(mux, "GET /api/v1/tokens/receipts/", server, HandleTokenHttpReceipt)
+    Route(mux, "POST /api/v1/admin/tokens/manual-credit", server, HandleTokenHttpManualCredit)
+    Route(mux, "POST /api/v1/admin/tokens/checkpoint", server, HandleTokenHttpCreateCheckpoint)
+}
+
+HandleTokenHttpAssets :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    tokens.Assets(Tokens(server), writer, request)
+}
+
+HandleTokenHttpProducts :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    tokens.Products(Tokens(server), writer, request)
+}
+
+HandleTokenHttpIssuer :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    tokens.Issuer(Tokens(server), writer, request)
+}
+
+HandleTokenHttpBalance :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    tokens.Balance(Tokens(server), writer, request)
+}
+
+HandleTokenHttpLedger :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    tokens.Ledger(Tokens(server), writer, request)
+}
+
+HandleTokenHttpActivity :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    tokens.Activity(Tokens(server), writer, request)
+}
+
+HandleTokenHttpSpend :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    tokens.Spend(Tokens(server), writer, request)
+}
+
+HandleGooglePlayHttpVerify :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    google.Verify(Tokens(server), writer, request)
+}
+
+HandleMoneroInvoicesCreate :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    invoices.Create(Monero(server), writer, request)
+}
+
+HandleMoneroInvoicesRead :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    invoices.Read(Monero(server), writer, request)
+}
+
+HandleMoneroDepositsAddress :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    monero.Address(Monero(server), writer, request)
+}
+
+HandleMoneroDepositsDeposits :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    monero.Deposits(Monero(server), writer, request)
+}
+
+HandleTokenHttpLatestCheckpoint :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    tokens.LatestCheckpoint(Tokens(server), writer, request)
+}
+
+HandleTokenHttpReceipt :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    tokens.Receipt(Tokens(server), writer, request)
+}
+
+HandleTokenHttpManualCredit :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    tokens.ManualCredit(Tokens(server), writer, request)
+}
+
+HandleTokenHttpCreateCheckpoint :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    tokens.CreateCheckpoint(Tokens(server), writer, request)
+}
+
+#scope_export
+TelegramStars :: (server: *Server) -> telegram_stars.Service {
+    return telegram_stars.Service.{database = server.store.database, configuration = *server.cfg,
+        counters = server.metrics, limiter = server.limiter, node = RetainPath(server.node.ID)}
+}
+
+HandleTelegramStarsCatalog :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    telegram_stars.Catalog(TelegramStars(server), writer, request)
+}
+
+HandleTelegramStarsBalance :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    telegram_stars.Balance(TelegramStars(server), writer, request)
+}
+
+HandleTelegramStarsCreate :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    telegram_stars.Create(TelegramStars(server), writer, request)
+}
+
+HandleTelegramStarsInvoice :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    telegram_stars.Invoice(TelegramStars(server), writer, request, false)
+}
+
+HandleTelegramStarsCancel :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    telegram_stars.Invoice(TelegramStars(server), writer, request, true)
+}
+
+HandleTelegramStarsReconcile :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    telegram_stars.Reconcile(TelegramStars(server), writer, request)
+}
+
+HandleTokenGift :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    gifts.Handle(Accounts(server), writer, request)
+}
+
+HandleExchangeRate :: (server: *Server, writer: http.ResponseWriter, request: *http.Request) {
+    exchange_rates.Handle(server.cfg, writer, request)
+}

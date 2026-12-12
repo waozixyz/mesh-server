@@ -150,7 +150,12 @@ func TestZiranProtocolRecordsKeepReleasedLayout(t *testing.T) {
 			for index, expected := range fields {
 				field := original[index]
 				actualType := strings.ReplaceAll(field.Type.String(), "main.", "")
-				if field.Name != expected.Name || actualType != expected.Type || string(field.Tag) != expected.Tag {
+				typeMatches := actualType == expected.Type
+				if expected.Type == "json.RawMessage" {
+					// With jsonv2, reflection prints the alias target jsontext.Value.
+					typeMatches = field.Type == reflect.TypeFor[json.RawMessage]()
+				}
+				if field.Name != expected.Name || !typeMatches || string(field.Tag) != expected.Tag {
 					t.Fatalf("field %d = %s %s %q; want %s %s %q", index,
 						field.Name, actualType, field.Tag, expected.Name, expected.Type, expected.Tag)
 				}

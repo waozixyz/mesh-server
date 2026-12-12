@@ -270,7 +270,7 @@ func buildCryptoProcess(t *testing.T, extraEnvironment ...string) string {
 	if overlay := os.Getenv("MESH_GO_TEST_OVERLAY"); overlay != "" {
 		arguments = append(arguments, "-overlay", overlay)
 	}
-	command := exec.Command("go", append(arguments, ".")...)
+	command := exec.Command("go", append(arguments, "./build/go")...)
 	command.Env = append(cryptoEnvironment(t), "GOFLAGS=-mod=mod")
 	command.Env = append(command.Env, extraEnvironment...)
 	if output, err := command.CombinedOutput(); err != nil {

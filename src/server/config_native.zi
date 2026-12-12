@@ -1,0 +1,79 @@
+#if TARGET == .C && OS == .LINUX {
+    wire :: #import "wire_text";
+    config_env :: #import "config_environment_native";
+    files :: #import "std/file_linux";
+    file_tree :: #import "std/file_tree_linux";
+    numbers :: #import "std/number_text";
+    stdio :: #import "std/stdio_linux";
+    #import "std/vec"
+
+    IntegerSetting :: struct {
+        value: s64
+        valid: bool
+    }
+
+    Integer :: (key: string, fallback: s64, allowNonpositive: bool = false) -> IntegerSetting {
+        raw := config_env.Text(key)
+        if raw == "" {
+            return .{value = fallback, valid = true}
+        }
+        value, count := numbers.IntegerPrefix(raw)
+        if count == 0 || count != raw.count {
+            return .{}
+        }
+        return .{value = ifx value > 0 || allowNonpositive then value else fallback, valid = true}
+    }
+
+    // Unrecognized values keep the configured default.
+    Enabled :: (key: string, fallback: bool) -> bool {
+        value := config_env.Text(key)
+        if value == "1" || wire.MatchesToken(value, "true") {
+            return true
+        }
+        if value == "0" || wire.MatchesToken(value, "false") {
+            return false
+        }
+        return fallback
+    }
+
+    // Feature flags also accept yes/on. Other nonempty values disable the feature.
+    Flag :: (key: string, fallback: bool) -> bool {
+        value := wire.TrimSpace(config_env.Text(key))
+        if value == "" {
+            return fallback
+        }
+        return value == "1" || wire.MatchesToken(value, "true") || wire.MatchesToken(value, "yes") || wire.MatchesToken(value, "on")
+    }
+
+    Text :: (key: string, fallback: string) -> string {
+        value := config_env.Text(key)
+        return ifx value != "" then value else fallback
+    }
+
+    Secret :: (key: string, fileKey: string, scratch: []u8) -> string {
+        value := config_env.Text(key)
+        if value != "" {
+            return value
+        }
+        path := wire.TrimSpace(config_env.Text(fileKey))
+        if path == "" {
+            return ""
+        }
+        if file_tree.PathStatus(path).kind != .File {
+            unused stdio.PrintError("could not read Mesh token file\n")
+            return ""
+        }
+        opened := files.OpenRead(path)
+        if !opened.valid {
+            unused stdio.PrintError("could not read Mesh token file\n")
+            return ""
+        }
+        defer files.CloseFile(opened)
+        size := files.FileSize(opened)
+        if size < 0 || size > scratch.count || files.ReadAt(opened, scratch[:size], 0) != size {
+            unused stdio.PrintError("could not read Mesh token file\n")
+            return ""
+        }
+        return wire.TrimSpace(TextView(scratch[:size]))
+    }
+}
