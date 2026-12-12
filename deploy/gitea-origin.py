@@ -122,16 +122,15 @@ def run(*args, cwd=None, data=None, timeout=60):
                    env={'PATH': '/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': '/root', 'LANG': 'C.UTF-8'})
 
 
-# CI builds both servers on the origin's Debian release and ships them in the
-# artifact, so the origin only checks each one against its manifest.
-RELEASES = (('mesh', 'build/mesh.manifest.json'), ('mesh-native', 'build/mesh-native.manifest.json'))
+# CI ships the Go binary built on the origin's Debian release and its manifest.
+RELEASES = (('mesh', 'build/mesh.manifest.json'),)
 
 
 def release_checks(stage, revision, native_revision):
     commands = []
     for output, manifest in RELEASES:
         if not ((stage / output).is_file() and (stage / manifest).is_file()):
-            raise DeployError('The Mesh artifact lacks the release binaries CI built')
+            raise DeployError('The Mesh artifact lacks the server binary or manifest')
         commands.append(('/usr/bin/python3', '-B', 'scripts/verify_deployment_inputs.py', 'verify-artifact-manifest',
                          '--output', output, '--manifest', manifest,
                          '--expected-source-commit', revision, '--expected-liboqs-commit', native_revision))

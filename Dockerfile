@@ -14,7 +14,7 @@ COPY --from=liboqs /usr/local /usr/local
 WORKDIR /src
 COPY . .
 ENV CGO_ENABLED=1
-RUN go build -mod=mod -ldflags "-X main.BuildVersion=${VERSION}" -o /out/mesh ./build/go && mkdir -p /out/data
+RUN go build -mod=mod -ldflags "-X main.BuildVersion=${VERSION}" -o /out/mesh . && mkdir -p /out/data
 
 FROM gcr.io/distroless/base-nossl-debian13:nonroot@sha256:6a2a3346335b94d3be0732472245f42ca3ce3cc1135a9521a2bda4b677f2ef0d
 COPY --from=build --chown=65532:65532 /out/data /data

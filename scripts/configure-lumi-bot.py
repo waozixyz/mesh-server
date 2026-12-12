@@ -24,10 +24,7 @@ SHORT_DESCRIPTION = "Your Inner Breeze companion for journaling, habits, tasks a
 
 
 def catalogue(source):
-    match = re.search(r"Document :: #string JSON\n(.*?)\nJSON;", source, re.S)
-    if not match:
-        raise ValueError("Lumi command catalogue is missing")
-    commands = json.loads(match[1])
+    commands = json.loads(source)
     validate(commands)
     return commands
 
@@ -141,7 +138,7 @@ def main():
     args = parser.parse_args()
     try:
         commands = (json.load(sys.stdin) if args.from_stdin else catalogue(
-            (Path(__file__).resolve().parent.parent / "src" / "chat" / "lumi_commands.zi").read_text()))
+            (Path(__file__).resolve().parent.parent / "lumi_commands.json").read_text()))
         if args.host:
             arguments = ["python3", "-c", Path(__file__).read_text(), "--from-stdin",
                          "--env-file", str(args.env_file or "/etc/mesh/mesh.env")]

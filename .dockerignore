@@ -1,7 +1,6 @@
 .git
-.ziran
-build/*
-!build/go/
+build
+mesh
 backup
 work
 .yue

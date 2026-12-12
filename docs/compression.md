@@ -58,24 +58,21 @@ Changing compression must not raise a node's managed CPU or memory budgets.
 
 ## Build and verification
 
-The Go build baseline is 1.26. Canonical implementation remains Ziran:
-`src/http/` owns compression negotiation, request limits and response coding.
-Node capabilities live in `src/node/node_info.zi`, and the public handler is in
-`src/server/operational_http.zi`. Generic Zstandard bindings belong upstream
-in Ziran's `std/zstd_go.zi`; the consuming Go module pins the external provider.
-Generated `.zi.go` files are build outputs and are not hand-edited or committed.
+The root Go module pins the Zstandard provider. `encoding_preferences.go`,
+`http_body.go` and `content_coding.go` handle negotiation, bounded request
+reads and response coding. `node_info.go` and `operational_http.go` report
+node capabilities.
 
-`tests/_go/content_coding_zstd_test.go` covers negotiation, malformed/oversized bodies,
+`content_coding_zstd_test.go` covers negotiation, malformed/oversized bodies,
 literal entropy, reuse, bounded capacity, cancellation, write errors, native
 panic cleanup, concurrent ownership, signed sync and native curl decoding.
-Upstream tests verify source/saved IR and independent libzstd interoperability.
-The benchmark in the same test file measures the actual generated response path
+The benchmark in the same test file measures the actual Go response path
 against a fresh gzip writer and includes allocation measurements.
 
 ## Performance and deployment
 
 The [benchmark report](benchmarks/2026-10-26-compression.html) compares codec
-speed, wire size, decoder cost and memory. Measurements of the actual generated
+speed, wire size, decoder cost and memory. Measurements of the actual Go
 response path are in [implementation results](benchmarks/2026-10-26-implementation.json).
 On the measured desktop, Zstandard reduced response processing time by about
 32–39% compared with a fresh gzip writer. Allocated bytes per response fell by

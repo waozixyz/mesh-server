@@ -1,4 +1,4 @@
-// Released token oracle extracted from ziran_port_test.go before test migration.
+// Independent reference for the released token format.
 package token_oracle
 
 import (

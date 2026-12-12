@@ -60,9 +60,9 @@ class SarifSecurityGateTests(unittest.TestCase):
     def test_review_requires_exact_source_function_and_origin(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "wire.zi"
+            source = root / "wire_source.go"
             source.write_text("reviewed protocol source")
-            artifact = root / "wire.zi.go"
+            artifact = root / "wire.go"
             artifact.write_text("func WireDigest(value string) string {\nreturn sha256(value)\n}\nfunc WireAuth(password string) {\nWireDigest(password)\n}\n")
             physical = {"artifactLocation": {"uri": artifact.name}, "region": {"startLine": 2}}
             origin = {"artifactLocation": {"uri": artifact.name}, "region": {"startLine": 4}}

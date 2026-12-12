@@ -5,23 +5,18 @@
 - Accept ML-DSA-44 device registrations, sync transactions and delegated proofs.
   Older Inbe and Breeze clients can use Ed25519 through December 12, 2027 UTC.
 
-- Separate native node startup, request handling and routing. Group Go routes
-  by feature and keep generated Go files under `build/go/`.
+- Maintain the Mesh HTTP server, CLI, embedded node and compression benchmark
+  directly in Go. Build and deploy one server binary. Preserve TOTP enrollment,
+  recovery codes, signed peer imports and the embedded host ABI.
 
 - Offer signed ZX02 revision 2 packages through filtered release-v2 latest and
   history requests. Keep previously released ZX images available to their hosts.
-
-- Resolve the Shovey evidence rules from the immutable Gitea dependency using
-  Ziran `52aa4063`. Share the same Crypto revision with Shovey and its
-  dependencies.
 
 - Support encrypted account key exports and client-signed account deletion, with compatibility for existing plaintext exports.
 
 - Allow signed sync requests from Jungle at dejungle.si and jungle.waozi.xyz.
 
-- Prove the native pull client's legacy peer headers with a fixture that accepts only `X-Daochi-Node-*` and verifies the request signature.
-
-- Keep the native `/metrics` families and route labels equal to the Go server, with a parity test that fails on any name, type or label mismatch.
+- Prove the pull client's legacy peer headers with a fixture that accepts only `X-Daochi-Node-*` and verifies the request signature.
 
 - Run `mesh.service` as a dedicated non-root `mesh` account with `NoNewPrivileges`, `ProtectSystem=strict`, `ReadWritePaths` and `PrivateTmp`, restoring ownership on a failed deploy.
 
@@ -31,11 +26,9 @@
 
 - Refuse startup when an explicitly configured Ed25519 node identity is invalid or unreadable, preserving the persisted fallback identity.
 
-- Pin a Ziran toolchain that can generate Go from the multiline OpenAPI strings.
-
 - Verify Telegram Mini App launches and settle Telegram Stars Dew purchases and refunds in the existing account wallet.
 
-- Organize server sources and tests by responsibility, move embedded node behavior, filesystem component validation and compression benchmarks into Ziran, and parse HTTP compression preferences in one pass.
+- Parse HTTP compression preferences in one pass.
 
 - Return linked Lumi replies to the exact originating private Telegram message, with a replay-safe delivery receipt.
 

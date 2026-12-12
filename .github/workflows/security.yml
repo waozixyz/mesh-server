@@ -27,9 +27,6 @@ jobs:
           go-version: "1.26"
           cache: true
 
-      - name: Generate the Go from the Zi sources
-        uses: ./.github/actions/generate
-
       - name: Build native cryptography for the production scan
         if: matrix.cgo == '1'
         uses: ./.github/actions/liboqs
@@ -40,15 +37,15 @@ jobs:
           GOFLAGS: '-mod=mod'
         run: go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
 
-      - name: Scan the generated application packages
+      - name: Scan the application packages
         env:
           CGO_ENABLED: ${{ matrix.cgo }}
           GOFLAGS: "-mod=mod"
           CGO_CFLAGS: "-I${{ github.workspace }}/build/liboqs/install/include"
           CGO_LDFLAGS: "-L${{ github.workspace }}/build/liboqs/install/lib -loqs"
         run: |
-          test -s build/go/server.zi.go
-          test -s build/go/google_play_reconciliation.zi.go
+          test -s server.go
+          test -s google_play_reconciliation.go
           govulncheck ./...
 
   dependency-review:
@@ -80,9 +77,6 @@ jobs:
         with:
           go-version: "1.26"
           cache: true
-
-      - name: Generate the Go from the Zi sources
-        uses: ./.github/actions/generate
 
       - name: Build the vendored liboqs
         uses: ./.github/actions/liboqs
@@ -116,9 +110,6 @@ jobs:
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: "1.26"
-
-      - name: Generate the Go from the Zi sources
-        uses: ./.github/actions/generate
 
       - name: Build image
         run: docker build --pull -t mesh:security .

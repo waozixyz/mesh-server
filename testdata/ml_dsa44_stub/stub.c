@@ -1,16 +1,16 @@
-/* Separate failure-injection library for original-provider/Ziran comparisons. */
+/* Failure injection for the ML-DSA provider contract tests. */
 #include <oqs/oqs.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 static int mode_is(const char *name) {
-    const char *mode = getenv("ZIRAN_OQS_MODE");
+    const char *mode = getenv("MESH_OQS_MODE");
     return mode && strcmp(mode, name) == 0;
 }
 
 static void trace(const char *operation) {
-    const char *path = getenv("ZIRAN_OQS_TRACE");
+    const char *path = getenv("MESH_OQS_TRACE");
     if (!path) {
         return;
     }

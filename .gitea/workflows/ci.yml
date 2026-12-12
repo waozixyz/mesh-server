@@ -21,8 +21,6 @@ defaults:
     shell: bash
 
 jobs:
-  # The Go gates and the Go release. checks, native and scans run side by side
-  # on Build's slots; deploy ships the binaries checks and native built.
   checks:
     runs-on: build-native
     steps:
@@ -53,7 +51,6 @@ jobs:
           python3 -B scripts/test_check_sarif.py
           python3 -B scripts/test_deployment_inputs.py
           python3 -B scripts/test_deploy_install.py
-          python3 -B scripts/test_metrics_parity.py
 
       # The host runner keeps the Go build and module caches. Its job cache
       # server is unreachable, and a restore waits out a timeout of minutes.
@@ -70,16 +67,13 @@ jobs:
           echo "GOROOT=$root" >> "$GITHUB_ENV"
           GOROOT=$root go version
 
-      - name: Generate the Go from the Zi sources
-        uses: ./.gitea/actions/generate
-
       - name: Build the vendored liboqs
         uses: ./.gitea/actions/liboqs
 
       - name: Check formatting
         run: test -z "$(git ls-files -z '*.go' | xargs -0 gofmt -l)"
 
-      - name: Check generated diff hygiene
+      - name: Check diff hygiene
         run: git diff --check
 
       - name: Install golangci-lint
@@ -96,7 +90,7 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
       - name: Lint
-        run: golangci-lint run --timeout=5m
+        run: golangci-lint run --build-tags mesh_embedded --timeout=5m
         env:
           CGO_ENABLED: "1"
           GOFLAGS: "-mod=mod"
@@ -146,7 +140,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # The native server links the SQLite and libmicrohttpd production uses.
+  # Exercise the shared library ABI and the standalone Go server.
   native:
     runs-on: build-native
     steps:
@@ -166,50 +160,13 @@ jobs:
           echo "GOROOT=$root" >> "$GITHUB_ENV"
           GOROOT=$root go version
 
-      - name: Set up the pinned Ziran
-        uses: ./.gitea/actions/ziran
-
       - name: Build the vendored liboqs
         uses: ./.gitea/actions/liboqs
 
-      - name: Build the native libraries
-        uses: ./.gitea/actions/native-libraries
+      - name: Test the embedded host and standalone server
+        run: make test-embedded test-integration compression-bench
 
-      - name: Native server suite
-        run: |
-          make test-ziran-native-server SQLITE_NATIVE_DIR="$PWD/build/sqlite-native" \
-            MICROHTTPD_NATIVE_DIR="$PWD/build/microhttpd/root/usr/lib/x86_64-linux-gnu"
-
-      - name: Verify the pinned native source
-        id: liboqs
-        run: python3 -B scripts/verify_deployment_inputs.py pinned-source
-
-      # The origin runs Debian 13 with glibc 2.41; a newer symbol would not load there.
-      - name: Build the native release
-        if: github.event_name != 'schedule'
-        env:
-          LIBOQS_COMMIT: ${{ steps.liboqs.outputs.liboqs_commit }}
-          ORIGIN_GLIBC: '2.41'
-        run: |
-          make native-release VERSION="$GITHUB_SHA"
-          make -j"$(nproc)" build-native VERSION="$GITHUB_SHA" SOURCE_COMMIT="$GITHUB_SHA" \
-            LIBOQS_COMMIT="$LIBOQS_COMMIT" \
-            MICROHTTPD_NATIVE_DIR="$PWD/build/microhttpd/root/usr/lib/x86_64-linux-gnu"
-          newest=$(objdump -T mesh-native | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -uV | tail -1)
-          test "$(printf '%s\n%s\n' "$newest" "$ORIGIN_GLIBC" | sort -V | tail -1)" = "$ORIGIN_GLIBC"
-
-      - name: Keep the native release for the deploy
-        if: github.event_name != 'schedule'
-        uses: https://github.com/actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: mesh-native-release
-          path: |
-            mesh-native
-            build/mesh-native.manifest.json
-          if-no-files-found: error
-          retention-days: 1
-
-  # Vulnerability, source and license scans of the generated Go. A push whose
+  # Vulnerability, source and license scans of the Go source. A push whose
   # scanned inputs this runner already passed skips them; the weekly run
   # always scans against the current vulnerability database.
   scans:
@@ -226,7 +183,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          key=$(git ls-files -s -- src native go.mod go.sum ziran.lock Makefile '*.go' \
+          key=$(git ls-files -s -- native go.mod go.sum openapi_paths.json lumi_commands.json Makefile '*.go' \
             .gitea/workflows/ci.yml .gitea/actions | sha256sum | cut -c1-64)
           marker="${XDG_CACHE_HOME:-$HOME/.cache}/mesh-ci/scans/$key"
           echo "marker=$marker" >> "$GITHUB_OUTPUT"
@@ -248,10 +205,6 @@ jobs:
           echo "GOROOT=$root" >> "$GITHUB_ENV"
           GOROOT=$root go version
 
-      - name: Generate the Go from the Zi sources
-        if: steps.inputs.outputs.unchanged != 'true'
-        uses: ./.gitea/actions/generate
-
       - name: Build the vendored liboqs
         if: steps.inputs.outputs.unchanged != 'true'
         uses: ./.gitea/actions/liboqs
@@ -268,26 +221,26 @@ jobs:
           go install github.com/google/go-licenses/v2@v2.0.1
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
-      - name: Scan the generated application packages without cgo
+      - name: Scan the application packages without cgo
         if: steps.inputs.outputs.unchanged != 'true'
         env:
           CGO_ENABLED: '0'
           GOFLAGS: "-mod=mod"
         run: |
-          test -s build/go/server.zi.go
-          test -s build/go/google_play_reconciliation.zi.go
-          govulncheck -scan=package ./build/go ./native
+          test -s server.go
+          test -s google_play_reconciliation.go
+          govulncheck -scan=package . ./native
 
-      - name: Scan the generated application packages with native cryptography
+      - name: Scan the application packages with native cryptography
         if: steps.inputs.outputs.unchanged != 'true'
         env:
           CGO_ENABLED: '1'
           GOFLAGS: "-mod=mod"
           CGO_CFLAGS: "-I${{ github.workspace }}/build/liboqs/install/include"
           CGO_LDFLAGS: "-L${{ github.workspace }}/build/liboqs/install/lib -loqs"
-        run: govulncheck -scan=package ./build/go ./native
+        run: govulncheck -scan=package . ./native
 
-      - name: Scan generated Go and check dependency licenses
+      - name: Scan Go and check dependency licenses
         if: steps.inputs.outputs.unchanged != 'true'
         env:
           CGO_ENABLED: '1'
@@ -295,8 +248,8 @@ jobs:
           CGO_CFLAGS: '-I${{ github.workspace }}/build/liboqs/install/include'
           CGO_LDFLAGS: '-L${{ github.workspace }}/build/liboqs/install/lib -loqs'
         run: |
-          gosec -severity high -confidence high -fmt=sarif -out gosec.sarif ./build/go ./native
-          GOROOT="$(go env GOROOT)" go-licenses check --ignore mesh ./build/go ./native
+          gosec -severity high -confidence high -fmt=sarif -out gosec.sarif . ./native
+          GOROOT="$(go env GOROOT)" go-licenses check --ignore mesh . ./native
       - name: Preserve the source scan report
         if: always() && steps.inputs.outputs.unchanged != 'true'
         uses: https://github.com/actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -348,19 +301,13 @@ jobs:
           name: mesh-go-release
           path: .
 
-      - name: Fetch the native release
-        uses: https://github.com/actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: mesh-native-release
-          path: .
-
       - name: Package the exact canonical revision
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git ls-remote --exit-code origin refs/heads/master | cut -f1)" = "$GITHUB_SHA"
-          chmod 755 mesh mesh-native
+          chmod 755 mesh
           git ls-files -z --recurse-submodules > "$RUNNER_TEMP/mesh-source-files"
-          printf '%s\0' mesh build/mesh.manifest.json mesh-native build/mesh-native.manifest.json \
+          printf '%s\0' mesh build/mesh.manifest.json \
             >> "$RUNNER_TEMP/mesh-source-files"
           tar --null --no-recursion --files-from="$RUNNER_TEMP/mesh-source-files" \
             --create --gzip --file="$RUNNER_TEMP/mesh-source.tar.gz"

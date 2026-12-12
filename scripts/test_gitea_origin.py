@@ -76,7 +76,7 @@ class OriginPolicyTest(unittest.TestCase):
                 (stage / output).write_bytes(b'binary')
                 (stage / manifest).write_text('{}')
             checks = origin.release_checks(stage, self.revision, '4' * 40)
-            self.assertEqual([command[command.index('--output') + 1] for command in checks], ['mesh', 'mesh-native'])
+            self.assertEqual([command[command.index('--output') + 1] for command in checks], ['mesh'])
             for command in checks:
                 self.assertIn('verify-artifact-manifest', command)
                 self.assertIn(self.revision, command)
@@ -89,7 +89,7 @@ class OriginPolicyTest(unittest.TestCase):
             self.assertIsNone(origin.COMMAND.fullmatch(invalid))
 
     def test_archive_requires_only_unique_regular_paths(self):
-        for names, kind, expected in ((['src/main.zi'], tarfile.REGTYPE, True),
+        for names, kind, expected in ((['main.go'], tarfile.REGTYPE, True),
                                       (['../elsewhere'], tarfile.REGTYPE, False),
                                       (['/elsewhere'], tarfile.REGTYPE, False),
                                       (['a', './a'], tarfile.REGTYPE, False),

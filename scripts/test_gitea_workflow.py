@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".gitea/workflows/ci.yml"
 ACTION_REF = re.compile(r"^https://(?:github\.com|git\.waozi\.xyz)/[\w./-]+@[a-f0-9]{40}$")
 REQUIRED_JOBS = {"checks", "native", "scans"}
-SHARED_SLOT_SETUP = ("./.gitea/actions/generate", "./.gitea/actions/liboqs")
+SHARED_SLOT_SETUP = ("./.gitea/actions/liboqs",)
 PUSH = "github.event_name != 'schedule'"
 WEEKLY = "github.event_name == 'schedule'"
 
@@ -94,18 +94,12 @@ class GiteaWorkflowTest(unittest.TestCase):
             self.assertEqual(root, job_steps.index(setup_go) + 1)
             self.assertIn('echo "GOROOT=$root" >> "$GITHUB_ENV"', job_steps[root]["run"])
 
-    def test_native_suite_reuses_the_kept_libraries(self):
+    def test_embedded_and_standalone_server_use_the_same_go_module(self):
         steps = self.jobs["native"]["steps"]
-        uses = [step.get("uses") for step in steps]
-        self.assertLess(uses.index("./.gitea/actions/ziran"), uses.index("./.gitea/actions/native-libraries"))
-        native = next(step for step in steps if step.get("name") == "Native server suite")
-        self.assertIn("make test-ziran-native-server", native["run"])
-        self.assertLess(uses.index("./.gitea/actions/native-libraries"), steps.index(native))
-        # The release links the same library the suite built; without the path
-        # the linker cannot find libmicrohttpd.so.12 and deploy never runs.
-        release = next(step for step in steps if step.get("name") == "Build the native release")
-        self.assertIn("MICROHTTPD_NATIVE_DIR=", release["run"])
-        self.assertIn("build-native", release["run"])
+        build = next(step for step in steps if step.get("uses") == "./.gitea/actions/liboqs")
+        suite = next(step for step in steps if "make test-embedded" in step.get("run", ""))
+        self.assertIn("test-integration", suite["run"])
+        self.assertLess(steps.index(build), steps.index(suite))
 
     def test_scans_run_once_per_set_of_inputs(self):
         steps = self.jobs["scans"]["steps"]
@@ -114,9 +108,9 @@ class GiteaWorkflowTest(unittest.TestCase):
         for step in steps[steps.index(inputs) + 1:]:
             self.assertIn("steps.inputs.outputs.unchanged != 'true'", step["if"])
         runs = [step.get("run", "") for step in steps]
-        self.assertEqual(sum("govulncheck -scan=package ./build/go ./native" in run for run in runs), 2)
+        self.assertEqual(sum("govulncheck -scan=package . ./native" in run for run in runs), 2)
         # gosec with -quiet writes no report when it finds nothing, and the upload requires one.
-        scan = next(step for step in steps if step.get("name") == "Scan generated Go and check dependency licenses")
+        scan = next(step for step in steps if step.get("name") == "Scan Go and check dependency licenses")
         self.assertIn("-fmt=sarif -out gosec.sarif", scan["run"])
         self.assertNotIn("-quiet", scan["run"])
         self.assertEqual(steps[-1]["name"], "Record the scanned inputs")
@@ -127,41 +121,26 @@ class GiteaWorkflowTest(unittest.TestCase):
         runs = "\n".join(step.get("run", "") for job in self.jobs.values() for step in job["steps"])
         targets = set(re.findall(r"\bmake ((?:[a-z][\w-]*(?: |$))+)", runs, re.MULTILINE))
         wanted = {word for group in targets for word in group.split() if "=" not in word}
-        wanted |= {"build", "build-native"}
+        wanted |= {"build"}
         self.assertLessEqual(wanted, forwarded | {"all"})
 
-    def test_deploy_ships_the_binaries_ci_built(self):
+    def test_deploy_ships_the_binary_ci_built(self):
         uploads = {}
         for job in ("checks", "native"):
             for step in self.jobs[job]["steps"]:
                 if "actions/upload-artifact@" in (step.get("uses") or ""):
                     self.assertEqual(step["if"], PUSH)
                     uploads[step["with"]["name"]] = step["with"]["path"].split()
-        self.assertEqual(uploads, {"mesh-go-release": ["mesh", "build/mesh.manifest.json"],
-                                   "mesh-native-release": ["mesh-native", "build/mesh-native.manifest.json"]})
+        self.assertEqual(uploads, {"mesh-go-release": ["mesh", "build/mesh.manifest.json"]})
         steps = self.jobs["deploy"]["steps"]
         downloads = [step["with"]["name"] for step in steps if "actions/download-artifact@" in (step.get("uses") or "")]
         self.assertEqual(set(downloads), set(uploads))
-        # Nothing builds in the deploy: it packages what checks and native built.
+        # Nothing builds in the deploy: it packages the verified Go build.
         self.assertFalse(any("actions/setup-go@" in (step.get("uses") or "") for step in steps))
         self.assertFalse(any("make " in step.get("run", "") for step in steps))
         package = next(step for step in steps if step.get("name") == "Package the exact canonical revision")
         for path in (path for paths in uploads.values() for path in paths):
             self.assertIn(path, package["run"])
-
-    def test_generated_go_reuses_the_runner_package_cache(self):
-        steps = read_yaml(ROOT / ".gitea/actions/generate/action.yml")["runs"]["steps"]
-        generate = next(step for step in steps if step.get("name") == "Generate the Go")
-        self.assertNotIn("XDG_CACHE_HOME", generate.get("env", {}))
-        self.assertNotIn("runner.temp", str(generate))
-        env = generate["env"]
-        rewrites = {env[f"GIT_CONFIG_VALUE_{index}"]: env[f"GIT_CONFIG_KEY_{index}"]
-                    for index in range(int(env["GIT_CONFIG_COUNT"]))}
-        for organization in ("ziranlang", "kryonlabs"):
-            self.assertEqual(rewrites[f"https://github.com/{organization}/"],
-                             f"url.https://git.waozi.xyz/{organization}/.insteadOf")
-        self.assertEqual(rewrites["https://github.com/open-quantum-safe/liboqs.git"],
-                         "url.https://git.waozi.xyz/vendor/open-quantum-safe-liboqs.git.insteadOf")
 
     def test_pinned_actions_and_job_shell_syntax(self):
         step_groups = [job["steps"] for job in self.jobs.values()]

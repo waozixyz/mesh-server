@@ -3,7 +3,6 @@
 import argparse
 from contextlib import closing, contextmanager
 from http.client import HTTPConnection
-import ipaddress
 import json
 import os
 from pathlib import Path
@@ -24,7 +23,6 @@ MDNS4 = "224.0.0.251"
 MDNS6 = "ff02::fb"
 MDNS_PORT = 5353
 PORT = 38080
-NODE = "abcdef0123456789" * 4
 SERVICE = (b"_daochi", b"_tcp", b"local")
 TXID = 0x4D53
 
@@ -96,7 +94,7 @@ def query(name=SERVICE, identifier=TXID):
             b"".join(bytes([len(label)]) + label for label in name) + b"\0\0\x0c\0\x01")
 
 
-def expected(instance, port=PORT, node_id=NODE):
+def expected(instance, *, node_id, port=PORT):
     target = (HOST.encode(), b"local")
     name = (instance.encode(),) + SERVICE
     return {
@@ -174,98 +172,24 @@ def setup_network():
         subprocess.run(command, check=True)
 
 
-def read(process):
-    ready, _, _ = select.select([process.stdout], [], [], 5)
-    assert ready, "discovery test process did not report its state"
-    return process.stdout.readline().decode().strip()
-
-
-def send(process, command):
-    process.stdin.write(command)
-
-
-@contextmanager
-def worker(binary, *, name="Home", node=NODE, enabled=True, port=PORT):
-    env = dict(os.environ, MESH_NODE_NAME=name, MESH_DISCOVERY_FIXTURE_ID=node,
-               MESH_LAN_DISCOVERY="1" if enabled else "0", MESH_DISCOVERY_FIXTURE_PORT=str(port))
-    with subprocess.Popen([binary], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                          bufsize=0) as process:
-        try:
-            yield process
-        finally:
-            process.stdin.close()
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait()
-                raise
-            assert process.returncode == 0, process.stderr.read(4096)
-
-
-def check_advertisement(binary):
-    with closing(player(socket.AF_INET)) as ipv4, closing(player(socket.AF_INET6)) as ipv6:
-        with worker(binary, name=" \t\u2003Café.Home\n") as process:
-            assert read(process) == "ready"
-            wanted = expected(f"Café.Home {NODE[:12]}")
-            wait_records(ipv4, wanted)
-            wait_records(ipv6, wanted)
-            target = (HOST.encode(), b"local")
-            with closing(player(socket.AF_INET, listen=False)) as browser:
-                browser.sendto(query(), (MDNS4, MDNS_PORT))
-                wait_records(browser, wanted | {(target, 1, ipaddress.ip_address(IPV4).packed)}, txid=TXID)
-
-            send(process, b"r\n")
-            assert read(process) == "stopped"
-            # The PTR goodbye removes the instance from active browsers.
-            goodbye = {entry for entry in wanted if entry[1] == 12}
-            wait_records(ipv4, goodbye, ttl_zero=True)
-            wait_records(ipv6, goodbye, ttl_zero=True)
-            assert read(process) == "ready"
-            wait_records(ipv4, wanted)
-            send(process, b"q\n")
-            assert read(process) == "stopped"
-            wait_records(ipv4, goodbye, ttl_zero=True)
-            assert_no_service(ipv4)
-
-        with worker(binary, name="\u2003 ", port=PORT + 1) as process:
-            assert read(process) == "ready"
-            wait_records(ipv4, expected(f"Mesh Node {NODE[:12]}", PORT + 1))
-        # Drain any goodbye from the previous valid instance before checking the disabled setting.
-        wait_records(ipv4, {(SERVICE, 12, (f"Mesh Node {NODE[:12]}".encode(),) + SERVICE)}, ttl_zero=True)
-        with worker(binary, enabled=False) as process:
-            assert read(process) == "ready"
-            ipv4.sendto(query(identifier=0), (MDNS4, MDNS_PORT))
-            assert_no_service(ipv4)
-
-
-def check_errors(binary):
-    for settings, expected_error in (
-        ({"port": 0}, "requires a fixed TCP port"),
-        ({"node": "bad"}, "requires a valid node identity"),
-        ({"name": "é" * 26}, "invalid LAN discovery instance name"),
-    ):
-        with worker(binary, **settings) as process:
-            assert expected_error in read(process)
-    with closing(socket.socket(socket.AF_INET, socket.SOCK_DGRAM)) as exclusive4, \
-            closing(socket.socket(socket.AF_INET6, socket.SOCK_DGRAM)) as exclusive6:
-        exclusive4.bind(("", MDNS_PORT))
-        exclusive6.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
-        exclusive6.bind(("::", MDNS_PORT))
-        with worker(binary) as process:
-            assert "could not open multicast DNS sockets" in read(process)
-
-
 @contextmanager
 def server_node(binary, database, setting=None):
     settings = {key: value for key, value in os.environ.items() if not key.startswith("MESH_")}
     settings.update(MESH_ADDR=f"{IPV4}:{PORT}", MESH_DB=str(database), MESH_NODE_NAME="Discovery Node",
-                    MESH_TOKEN_SECRET_HEX="00" * 32)
+                    MESH_TOKEN_SECRET_HEX="00" * 32, MESH_XMR_RATE_REFRESH_ENABLED="false")
     if setting is not None:
         settings["MESH_LAN_DISCOVERY"] = setting
     with subprocess.Popen([binary], env=settings, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as server:
         try:
-            assert read(server) == str(PORT), "Mesh did not report the configured listener port"
+            deadline = time.monotonic() + 5
+            while True:
+                try:
+                    with socket.create_connection((IPV4, PORT), timeout=1):
+                        break
+                except ConnectionRefusedError:
+                    if server.poll() is not None or time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.05)
             with closing(HTTPConnection(IPV4, PORT, timeout=5)) as connection:
                 connection.request("GET", "/api/v1/node")
                 response = connection.getresponse()
@@ -309,8 +233,7 @@ def check_server(binary):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("fixture")
-    parser.add_argument("--server", help="also check the canonical native server")
+    parser.add_argument("server", help="path to the Mesh server")
     parser.add_argument("--outside-namespaces", nargs=2, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.outside_namespaces is None:
@@ -321,14 +244,9 @@ def main():
     for kind, outside in zip(("net", "uts"), args.outside_namespaces):
         if os.stat(f"/proc/self/ns/{kind}").st_ino == int(outside):
             raise SystemExit(f"private {kind} namespace required")
-    binary = str(Path(args.fixture).resolve())
     setup_network()
-    check_advertisement(binary)
-    check_errors(binary)
-    print("native private-network mDNS discovery passed")
-    if args.server:
-        check_server(str(Path(args.server).resolve()))
-        print("canonical native server mDNS discovery passed")
+    check_server(str(Path(args.server).resolve()))
+    print("Mesh private-network mDNS discovery passed")
 
 
 if __name__ == "__main__":

@@ -25,7 +25,7 @@ reserved forever for accounts that once used them.
 
 ## Catalog
 
-`alias_catalog.zi` is the reviewed, deterministic catalog; the node does not
+`alias_catalog.go` is the reviewed, deterministic catalog; the node does not
 fetch a changing list during a claim. Its initial selection uses the first
 50 male and female given names in the US Social Security Administration's
 [1926–2025 names](https://www.ssa.gov/OACT/babynames/decades/century.html),

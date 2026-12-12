@@ -25,9 +25,12 @@ for name in mesh daochi; do
   fi
 done
 if [ -f "/var/lib/mesh/backups/mesh-native.pre-upgrade.$STAMP" ]; then
-  cp "/var/lib/mesh/backups/mesh-native.pre-upgrade.$STAMP" /opt/mesh/mesh-native
+  install -m 755 "/var/lib/mesh/backups/mesh-native.pre-upgrade.$STAMP" /opt/mesh/mesh-native
 elif [ -f "/var/lib/mesh/backups/mesh-native-absent.$STAMP" ]; then
   rm -f /opt/mesh/mesh-native /opt/mesh/mesh-native.manifest.json
+fi
+if [ -f "/var/lib/mesh/backups/mesh-native.manifest.$STAMP" ]; then
+  install -m 644 "/var/lib/mesh/backups/mesh-native.manifest.$STAMP" /opt/mesh/mesh-native.manifest.json
 fi
 if [ -f "/var/lib/mesh/backups/mesh.runtime.$STAMP" ]; then
   install -m 644 "/var/lib/mesh/backups/mesh.runtime.$STAMP" /etc/systemd/system/mesh.service.d/30-runtime.conf

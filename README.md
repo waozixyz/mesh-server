@@ -5,8 +5,8 @@
 Mesh is a mesh-native sync network for app-owned data. It stores public keys and mirrored app data, but never stores client private keys. New clients should use the `X-Mesh-*` wire headers. The server still accepts shipped `X-Daochi-*`, `X-Ksync-*` and `X-Inbe-*` compatibility headers.
 
 This repository implements the **Mesh node HTTP API** and the embedded node.
-Start with the [native router](src/server/routes_native.zi) or the
-[Go route groups](src/server/routes/). The [development guide](docs/development.md)
+Start with [serverRoutes](server.go) and the feature routes in files such as
+[routes_accounts.go](routes_accounts.go). The [development guide](docs/development.md)
 traces a request from the listener to the feature code.
 
 ## Client signing keys
@@ -248,9 +248,10 @@ Existing plaintext exports (`ksync-account-key-v1`, `lyra-account-key-v1`, `acco
 
 ## Build
 
-From this project directory, build with:
+Initialize the pinned dependency and build the Go module from the project root.
 
 ```sh
+git submodule update --init vendor/liboqs
 make build
 ```
 
@@ -267,16 +268,11 @@ of ciphertext. Clients must verify `encrypted_records_only` in the response;
 older nodes do not implement this mode. Full replacements, legacy writes,
 operations and state-hash reconciliation must use the existing sync mode.
 
-Edit the Ziran modules under `src/` and `tests/ziran/`. The native Linux
-server builds with `make build-ziran-native-server`. For the Go backend,
-use Go 1.26 and Python 3.11 or newer. `make generate` refreshes the ignored
-package in `build/go/`. `make test-ziran` runs the server suite against both
-source and saved Ziran IR. The default launcher `ziran` resolves the pinned
-project toolchain. `ZIRAN` overrides the launcher. Local compiler
-checkouts belong in the ignored `ziran.local.toml` package overrides.
-See the [development guide](docs/development.md) for source ownership and the build and verification workflow.
+The server, CLI, embedded node and regression tests are maintained directly in
+Go. See the [development guide](docs/development.md) for requirements, build
+commands and the verification workflow.
 
-Inspect a production database offline with:
+The `inspect` command opens the database read-only. It needs neither a server token secret nor a node identity. For an offline copy of the database, run
 
 ```sh
 ./mesh inspect --db /var/lib/mesh/mesh.db summary
@@ -284,13 +280,6 @@ Inspect a production database offline with:
 ```
 
 `inspect doctor` prints redacted account status, sync versions, table counts, recent client protocol hints, and recent sync audit metadata. Use `--full` only when you intentionally need unredacted IDs.
-
-Without Nix, install liboqs headers and library on the host, then:
-
-```sh
-make generate
-CGO_ENABLED=1 go build -mod=mod -o mesh ./build/go
-```
 
 Runtime configuration:
 
@@ -577,9 +566,9 @@ Generate a token secret once and keep it stable across restarts and every deploy
 openssl rand -hex 32
 ```
 
-If `MESH_TOKEN_SECRET_HEX` is missing, Mesh generates a random in-memory secret at startup. That is only suitable for single-process local development: existing bearer tokens become invalid after restart, and multi-instance deployments will reject tokens issued by another instance.
+The server refuses to start without a stable token secret unless you explicitly set `MESH_ALLOW_EPHEMERAL_TOKEN_SECRET=1`. Use this setting only for single-process local development. The in-memory secret changes on every restart, invalidating existing bearer tokens.
 
-Malformed environment values abort startup with the offending key name instead of silently falling back. `GET /metrics` is public only while no admin token is configured; once `MESH_ADMIN_TOKEN` is set, scrape it with `X-Mesh-Admin: <token>`. The exposition includes a `mesh_build_info{version=...}` gauge identifying the running build when the binary was stamped via `make build VERSION=<...>` or the Docker/CI build args.
+You can supply the admin token through `MESH_ADMIN_TOKEN_FILE`. A nonempty `MESH_ADMIN_TOKEN` takes precedence. `GET /metrics` is public only while no admin token is configured; once `MESH_ADMIN_TOKEN` is set, scrape it with `X-Mesh-Admin: <token>`. The exposition includes a `mesh_build_info{version=...}` gauge identifying the running build when the binary was stamped via `make build VERSION=<...>` or the Docker/CI build args.
 
 Encrypted envelope limits are disabled by default to avoid surprising existing clients. Set `MESH_ENCRYPTED_PAYLOAD_MAX_RETURN` to cap each envelope response, `MESH_ENCRYPTED_PAYLOAD_MAX_ACCOUNT_BYTES` to reject writes that would exceed an account quota, and `MESH_ENCRYPTED_PAYLOAD_RETENTION_DAYS` only after clients can tolerate older envelope pruning.
 

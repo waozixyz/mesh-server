@@ -7,13 +7,13 @@ workloads, codecs and modeled bandwidth. JSON, CSV and a PNG plot are adjacent.
 
 These files are benchmark tooling, not production implementation. The nested
 Go module isolates experimental codec dependencies from Mesh's parent module.
-Production changes remain authored in Ziran. The experiment uses generated
+The experiment uses generated
 structured JSON and pseudorandom simulated ciphertext, never private databases.
 
 ## Reproduce
 
 From the canonical Mesh checkout, execute through Harmony `desktop_run` with
-project `ziranlang/mesh`. Keep commands supervised; poll the returned command
+project `mesh-server`. Keep commands supervised; poll the returned command
 ID rather than detaching a process. The run used one worker, a managed two-CPU
 quota, a 6 GiB process-scope memory ceiling, and no display access. Do not raise
 the managed limits or run the stages concurrently.
@@ -22,8 +22,7 @@ the managed limits or run the stages concurrently.
 python3 bench/compression/benchmark.py --output build/scratch/compression-2026-10-26
 ```
 
-Then build and run the Ziran driver from the repository root. It uses the Go
-backend with the same gzip, Zstandard and Brotli libraries as the recorded run.
+Then build and run the Go driver from the repository root. It uses the same gzip, Zstandard and Brotli libraries as the recorded run.
 
 ```sh
 GOTOOLCHAIN=go1.26.10 GOFLAGS=-p=1 make compression-bench

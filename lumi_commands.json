@@ -1,0 +1,20 @@
+[
+  {"command":"start","description":"Connect your Inner Breeze account"},
+  {"command":"help","description":"Show commands and examples"},
+  {"command":"app","description":"Open Inner Breeze"},
+  {"command":"history","description":"Open your full Lumi conversation in Inner Breeze"},
+  {"command":"todo","description":"Add a task: /todo <title>"},
+  {"command":"done","description":"Complete a task: /done <title>"},
+  {"command":"reopen","description":"Reopen a completed task: /reopen <title>"},
+  {"command":"lists","description":"Show your open tasks"},
+  {"command":"habit","description":"Complete a habit: /habit <title>"},
+  {"command":"habits","description":"Show today's habits"},
+  {"command":"journal","description":"Write to today's diary: /journal <text>"},
+  {"command":"diary","description":"Open your diary"},
+  {"command":"meditate","description":"Start meditation in Inner Breeze"},
+  {"command":"whm","description":"Start Wim Hof breathing in Inner Breeze"},
+  {"command":"practices","description":"Open your practices"},
+  {"command":"progress","description":"Show a chart: /progress <sessions|meditation|retention|habits> [1–31 days]"},
+  {"command":"feedback","description":"Draft feedback for your approval: /feedback <text>"},
+  {"command":"cancel","description":"Cancel a pending diary or habit choice"}
+]
