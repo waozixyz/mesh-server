@@ -1,0 +1,365 @@
+package authn
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strconv"
+	"strings"
+	"time"
+
+	"mesh/internal/date"
+	"mesh/internal/dbutil"
+	"mesh/internal/wire"
+)
+
+type DeviceKey struct {
+	AccountID  string `json:"account_id,omitempty"`
+	AppID      string `json:"app_id"`
+	KeyID      string `json:"device_key_id"`
+	ClientID   string `json:"client_id"`
+	PublicKey  string `json:"public_key"`
+	CreatedAt  string `json:"created_at,omitempty"`
+	LastUsedAt string `json:"last_used_at,omitempty"`
+	RevokedAt  string `json:"revoked_at,omitempty"`
+}
+
+type DeviceRegistrationRequest struct {
+	AppID     string `json:"app_id"`
+	KeyID     string `json:"device_key_id"`
+	ClientID  string `json:"client_id"`
+	PublicKey string `json:"public_key"`
+	Nonce     string `json:"nonce"`
+	ExpiresAt int64  `json:"expires_at"`
+	Signature string `json:"signature"`
+}
+
+type DeviceRevocationRequest struct {
+	AppID     string `json:"app_id"`
+	KeyID     string `json:"device_key_id"`
+	Nonce     string `json:"nonce"`
+	ExpiresAt int64  `json:"expires_at"`
+	Signature string `json:"signature"`
+}
+
+type DeviceKeyResult struct {
+	Value DeviceKey
+	Found bool
+	Error error
+}
+
+type DeviceListResult struct {
+	Value []DeviceKey
+	Error error
+}
+
+type deviceKeysTransactionResult struct {
+	Value *sql.Tx
+	Error error
+}
+
+type deviceKeysExecResult struct {
+	Value sql.Result
+	Error error
+}
+
+type deviceKeysRowsResult struct {
+	Value *sql.Rows
+	Error error
+}
+
+type KeyResult struct {
+	Value []byte
+	Error error
+}
+
+func deviceKeysBegin(database *sql.DB, ctx context.Context, options *sql.TxOptions) deviceKeysTransactionResult {
+	var result deviceKeysTransactionResult
+	result.Value, result.Error = database.BeginTx(ctx, options)
+	return result
+}
+
+func deviceKeysDeleteNonces(transaction *sql.Tx, ctx context.Context, query string, cutoff string) deviceKeysExecResult {
+	var result deviceKeysExecResult
+	result.Value, result.Error = transaction.ExecContext(ctx, query, cutoff)
+	return result
+}
+
+func deviceKeysInsertNonce(transaction *sql.Tx, ctx context.Context, query string, accountID string, nonce string, created string) deviceKeysExecResult {
+	var result deviceKeysExecResult
+	result.Value, result.Error = transaction.ExecContext(ctx, query, accountID, nonce, created)
+	return result
+}
+
+func deviceKeysInsertDevice(transaction *sql.Tx, ctx context.Context, query string, accountID string, appID string, keyID string, clientID string, key string, created string) deviceKeysExecResult {
+	var result deviceKeysExecResult
+	result.Value, result.Error = transaction.ExecContext(ctx, query, accountID, appID, keyID, clientID, key, created)
+	return result
+}
+
+func deviceKeysRevokeDevice(transaction *sql.Tx, ctx context.Context, query string, accountID string, appID string, keyID string, revoked string) deviceKeysExecResult {
+	var result deviceKeysExecResult
+	result.Value, result.Error = transaction.ExecContext(ctx, query, accountID, appID, keyID, revoked)
+	return result
+}
+
+func deviceKeysTouchDevice(database *sql.DB, ctx context.Context, query string, accountID string, appID string, keyID string, used string) deviceKeysExecResult {
+	var result deviceKeysExecResult
+	result.Value, result.Error = database.ExecContext(ctx, query, accountID, appID, keyID, used)
+	return result
+}
+
+func deviceKeysQueryDevices(database *sql.DB, ctx context.Context, query string, accountID string) deviceKeysRowsResult {
+	var result deviceKeysRowsResult
+	result.Value, result.Error = database.QueryContext(ctx, query, accountID)
+	return result
+}
+
+var ErrDeviceKeyRevoked error
+
+func deviceKeysRecordNonce(transaction *sql.Tx, ctx context.Context, accountID string, nonce string, replay error) error {
+	cutoff := date.CanonicalTimestamp(time.Now().Add(time.Duration(-1800000000000)))
+	deleted := deviceKeysDeleteNonces(transaction, ctx, "DELETE FROM server_device_registration_nonces WHERE created_at<?1", cutoff)
+	if deleted.Error != nil {
+		return deleted.Error
+	}
+	inserted := deviceKeysInsertNonce(transaction, ctx, "INSERT INTO server_device_registration_nonces(account_id,nonce,created_at) VALUES(?1,?2,?3) ON CONFLICT(account_id,nonce) DO NOTHING", accountID, nonce, date.CanonicalNow())
+	if inserted.Error != nil {
+		return inserted.Error
+	}
+	changed := dbutil.RowsAffected(inserted.Value)
+	if changed.Error != nil {
+		return changed.Error
+	}
+	if changed.Value == 0 {
+		return replay
+	}
+	return nil
+}
+
+func deviceKeysRegistrationMessageWithContext(domain string, accountID string, request DeviceRegistrationRequest) []byte {
+	parts := []string{domain, accountID, request.AppID, request.KeyID, request.ClientID, request.PublicKey, request.Nonce, strconv.FormatInt(int64(request.ExpiresAt), 10), ""}
+	return []byte(strings.Join(parts, "\n"))
+}
+
+func deviceKeysRevocationMessageWithContext(domain string, accountID string, request DeviceRevocationRequest) []byte {
+	parts := []string{domain, accountID, request.AppID, request.KeyID, request.Nonce, strconv.FormatInt(int64(request.ExpiresAt), 10), ""}
+	return []byte(strings.Join(parts, "\n"))
+}
+
+func DeviceKeysRegistrationMessage(accountID string, request DeviceRegistrationRequest) []byte {
+	return deviceKeysRegistrationMessageWithContext("mesh-device-registration-v1", accountID, request)
+}
+
+func DeviceKeysRevocationMessage(accountID string, request DeviceRevocationRequest) []byte {
+	return deviceKeysRevocationMessageWithContext("mesh-device-revocation-v1", accountID, request)
+}
+
+func DeviceKeysNormalizeRegistration(request *DeviceRegistrationRequest) {
+	request.AppID = wire.TrimSpace(request.AppID)
+	request.KeyID = wire.TrimSpace(request.KeyID)
+	request.ClientID = wire.TrimSpace(request.ClientID)
+	request.PublicKey = strings.ToLower(wire.TrimSpace(request.PublicKey))
+	request.Nonce = wire.TrimSpace(request.Nonce)
+	request.Signature = wire.TrimSpace(request.Signature)
+
+}
+
+func DeviceKeysNormalizeRevocation(request *DeviceRevocationRequest) {
+	request.AppID = wire.TrimSpace(request.AppID)
+	request.KeyID = wire.TrimSpace(request.KeyID)
+	request.Nonce = wire.TrimSpace(request.Nonce)
+	request.Signature = wire.TrimSpace(request.Signature)
+
+}
+
+func DeviceKeysValidExpiry(expiresAt int64) bool {
+	now := time.Now()
+	return expiresAt > now.Unix() && !time.Unix(int64(expiresAt), int64(0)).After(now.Add(15*time.Minute))
+}
+
+func DeviceKeysValidRegistration(request DeviceRegistrationRequest) bool {
+	if !wire.ValidNamespace(request.AppID) || !wire.ValidClientID(request.KeyID) || !wire.ValidClientID(request.ClientID) || !wire.ValidClientID(request.Nonce) {
+		return false
+	}
+	if !wire.ClientKeyHex(request.PublicKey, time.Now().Unix()) {
+		return false
+	}
+	return DeviceKeysValidExpiry(request.ExpiresAt)
+}
+
+func DeviceKeysVerifyRegistration(database *sql.DB, ctx context.Context, accountID string, request DeviceRegistrationRequest, verifySignature VerifySignature) AuthenticationResult {
+	if !DeviceKeysValidRegistration(request) {
+		return AuthenticationFailure(400, "invalid device registration")
+	}
+	account := AccountKeysPublicKey(database, ctx, accountID)
+	if account.Error != nil {
+		return AuthenticationNativeFailure(account.Error)
+	}
+	if !account.Found {
+		return AuthenticationFailure(401, "sync account not found")
+	}
+	signature := wire.DecodeBinaryField(request.Signature)
+	if signature.Error != "" || len(signature.Value) != 2420 {
+		return AuthenticationFailure(400, "invalid device registration signature")
+	}
+	sigBytes := []byte(signature.Value)
+	if !verifySignature(account.Value, DeviceKeysRegistrationMessage(accountID, request), sigBytes) && (time.Now().Unix() > 1828655999 || !verifySignature(account.Value, deviceKeysRegistrationMessageWithContext("daochi-device-registration-v1", accountID, request), sigBytes)) {
+		return AuthenticationFailure(401, "device registration rejected")
+	}
+	return AuthenticationNativeFailure(nil)
+}
+
+func DeviceKeysVerifyRevocation(database *sql.DB, ctx context.Context, accountID string, request DeviceRevocationRequest, verifySignature VerifySignature) AuthenticationResult {
+	if !wire.ValidNamespace(request.AppID) || !wire.ValidClientID(request.KeyID) || !wire.ValidClientID(request.Nonce) || !DeviceKeysValidExpiry(request.ExpiresAt) {
+		return AuthenticationFailure(400, "invalid device revocation")
+	}
+	account := AccountKeysPublicKey(database, ctx, accountID)
+	if account.Error != nil {
+		return AuthenticationNativeFailure(account.Error)
+	}
+	if !account.Found {
+		return AuthenticationFailure(401, "sync account not found")
+	}
+	signature := wire.DecodeBinaryField(request.Signature)
+	if signature.Error != "" || len(signature.Value) != 2420 {
+		return AuthenticationFailure(400, "invalid device revocation signature")
+	}
+	sigBytes := []byte(signature.Value)
+	if !verifySignature(account.Value, DeviceKeysRevocationMessage(accountID, request), sigBytes) && (time.Now().Unix() > 1828655999 || !verifySignature(account.Value, deviceKeysRevocationMessageWithContext("daochi-device-revocation-v1", accountID, request), sigBytes)) {
+		return AuthenticationFailure(401, "device revocation rejected")
+	}
+	return AuthenticationNativeFailure(nil)
+}
+
+func DeviceKeysRegister(database *sql.DB, ctx context.Context, device DeviceKey, nonce string, replay error) error {
+	begun := deviceKeysBegin(database, ctx, nil)
+	if begun.Error != nil {
+		return begun.Error
+	}
+	transaction := begun.Value
+	defer dbutil.IgnoreCleanupError(transaction.Rollback)
+	err := deviceKeysRecordNonce(transaction, ctx, device.AccountID, nonce, replay)
+	if err != nil {
+		return err
+	}
+	inserted := deviceKeysInsertDevice(transaction, ctx, `
+INSERT INTO server_device_keys(account_id,app_id,device_key_id,client_id,public_key,created_at,last_used_at,revoked_at)
+VALUES(?1,?2,?3,?4,?5,?6,?6,'')
+ON CONFLICT(account_id,app_id,device_key_id) DO UPDATE SET
+ client_id=excluded.client_id,
+ public_key=excluded.public_key,
+ last_used_at=excluded.last_used_at
+WHERE server_device_keys.revoked_at=''
+`, device.AccountID, device.AppID, device.KeyID, device.ClientID, device.PublicKey, date.CanonicalNow())
+	if inserted.Error != nil {
+		return inserted.Error
+	}
+	changed := dbutil.RowsAffected(inserted.Value)
+	if changed.Error != nil {
+		return changed.Error
+	}
+	if changed.Value == 0 {
+		return ErrDeviceKeyRevoked
+	}
+	return transaction.Commit()
+}
+
+func DeviceKeysRevoke(database *sql.DB, ctx context.Context, accountID string, request DeviceRevocationRequest, replay error) error {
+	begun := deviceKeysBegin(database, ctx, nil)
+	if begun.Error != nil {
+		return begun.Error
+	}
+	transaction := begun.Value
+	defer dbutil.IgnoreCleanupError(transaction.Rollback)
+	err := deviceKeysRecordNonce(transaction, ctx, accountID, request.Nonce, replay)
+	if err != nil {
+		return err
+	}
+	revoked := deviceKeysRevokeDevice(transaction, ctx, `
+UPDATE server_device_keys SET revoked_at=?4
+WHERE account_id=?1 AND app_id=?2 AND device_key_id=?3 AND revoked_at=''
+`, accountID, request.AppID, request.KeyID, date.CanonicalNow())
+	if revoked.Error != nil {
+		return revoked.Error
+	}
+	changed := dbutil.RowsAffected(revoked.Value)
+	if changed.Error != nil {
+		return changed.Error
+	}
+	if changed.Value == 0 {
+		return sql.ErrNoRows
+	}
+	clientArguments := [3]any{accountID, request.AppID, request.KeyID}
+	clientID := ""
+	clientDestinations := [1]any{&clientID}
+	clientError := transaction.QueryRowContext(ctx, "SELECT client_id FROM server_device_keys WHERE account_id=?1 AND app_id=?2 AND device_key_id=?3", clientArguments[:3:3]...).Scan(clientDestinations[:1:1]...)
+	if clientError != nil {
+		return clientError
+	}
+	err = revokeDeviceTx(transaction, ctx, accountID, clientID)
+	if err != nil {
+		return err
+	}
+	err = revokeLegacyTx(transaction, ctx, accountID)
+	if err != nil {
+		return err
+	}
+	return transaction.Commit()
+}
+
+func DeviceKeysActive(database *sql.DB, ctx context.Context, accountID string, appID string, keyID string) DeviceKeyResult {
+	var result DeviceKeyResult
+	var device DeviceKey
+	row := database.QueryRowContext(ctx, `
+SELECT account_id,app_id,device_key_id,client_id,public_key,created_at,last_used_at,revoked_at
+FROM server_device_keys
+WHERE account_id=?1 AND app_id=?2 AND device_key_id=?3 AND revoked_at=''
+`, accountID, appID, keyID)
+	err := row.Scan(&device.AccountID, &device.AppID, &device.KeyID, &device.ClientID, &device.PublicKey, &device.CreatedAt, &device.LastUsedAt, &device.RevokedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return result
+	}
+	result.Value = device
+	result.Found = err == nil
+	result.Error = err
+	return result
+}
+
+func DeviceKeysTouch(database *sql.DB, ctx context.Context, accountID string, appID string, keyID string) error {
+	touched := deviceKeysTouchDevice(database, ctx, `
+UPDATE server_device_keys SET last_used_at=?4
+WHERE account_id=?1 AND app_id=?2 AND device_key_id=?3 AND revoked_at=''
+`, accountID, appID, keyID, date.CanonicalNow())
+	return touched.Error
+}
+
+func DeviceKeysList(database *sql.DB, ctx context.Context, accountID string) DeviceListResult {
+	var result DeviceListResult
+	queried := deviceKeysQueryDevices(database, ctx, `
+SELECT account_id,app_id,device_key_id,client_id,public_key,created_at,last_used_at,revoked_at
+FROM server_device_keys WHERE account_id=?1 ORDER BY app_id,device_key_id
+`, accountID)
+	if queried.Error != nil {
+		result.Error = queried.Error
+		return result
+	}
+	rows := queried.Value
+	defer dbutil.IgnoreCleanupError(rows.Close)
+	var devices []DeviceKey
+	for rows.Next() {
+		var device DeviceKey
+		result.Error = rows.Scan(&device.AccountID, &device.AppID, &device.KeyID, &device.ClientID, &device.PublicKey, &device.CreatedAt, &device.LastUsedAt, &device.RevokedAt)
+		if result.Error != nil {
+			return result
+		}
+		devices = append(devices, device)
+	}
+	result.Value = devices
+	result.Error = rows.Err()
+	return result
+}
+
+func init() {
+	ErrDeviceKeyRevoked = errors.New("device key revoked")
+}

@@ -8,14 +8,18 @@ package main
 */
 import "C"
 
-import "unsafe"
+import (
+	"unsafe"
+
+	"mesh/internal/server"
+)
 
 //export NodeStart
 func NodeStart(root *C.char) C.longlong {
 	if root == nil {
 		return 0
 	}
-	started := embeddedRuntimeStart(C.GoString(root))
+	started := server.EmbeddedStart(C.GoString(root))
 	if started.Error != nil {
 		// ABI failures never expose private key paths or secret values.
 		return 0
@@ -25,7 +29,7 @@ func NodeStart(root *C.char) C.longlong {
 
 //export NodeStop
 func NodeStop(handle C.longlong) C.int {
-	if embeddedRuntimeStop(int64(handle)) {
+	if server.EmbeddedStop(int64(handle)) {
 		return 1
 	}
 	return 0
@@ -33,7 +37,7 @@ func NodeStop(handle C.longlong) C.int {
 
 //export NodeSuspend
 func NodeSuspend(handle C.longlong) C.int {
-	if embeddedRuntimeSuspend(int64(handle)) {
+	if server.EmbeddedSuspend(int64(handle)) {
 		return 1
 	}
 	return 0
@@ -41,7 +45,7 @@ func NodeSuspend(handle C.longlong) C.int {
 
 //export NodeResume
 func NodeResume(handle C.longlong) C.int {
-	if embeddedRuntimeResume(int64(handle)) {
+	if server.EmbeddedResume(int64(handle)) {
 		return 1
 	}
 	return 0
@@ -49,9 +53,9 @@ func NodeResume(handle C.longlong) C.int {
 
 //export NodeRequest
 func NodeRequest(handle C.longlong, method *C.char, path *C.char, body *C.char, output *C.char, capacity C.int) C.int {
-	if method == nil || path == nil || output == nil || !embeddedRuntimeResponseCapacityAllowed(int64(capacity)) {
+	if method == nil || path == nil || output == nil || !server.EmbeddedResponseCapacityAllowed(int64(capacity)) {
 		return 0
 	}
 	buffer := unsafe.Slice((*byte)(unsafe.Pointer(output)), int(capacity))
-	return C.int(embeddedRuntimeWriteRequest(int64(handle), C.GoString(method), C.GoString(path), C.GoString(body), buffer))
+	return C.int(server.EmbeddedWriteRequest(int64(handle), C.GoString(method), C.GoString(path), C.GoString(body), buffer))
 }

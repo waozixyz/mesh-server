@@ -1,11 +1,11 @@
 [
   {
     "rule_id": "go/weak-sensitive-data-hashing",
-    "artifact": "monero_wallet.go",
+    "artifact": "internal/server/monero_wallet.go",
     "function": "moneroWalletRPCDigest",
     "source_function": "moneroWalletDigestAuthorization",
-    "source": "monero_wallet.go",
-    "source_sha256": "1abf5c8869671e304babecd7a2163dafb13ed459fac62dead28b483a2bfbca00",
+    "source": "internal/server/monero_wallet.go",
+    "source_sha256": "90fe88154e2a0d76500f9bf10933bd3bbe4bf2176e25d93e4ac8d52766653cb1",
     "reason": "RFC 7616 SHA-256 HTTP Digest wire authentication, not password storage. MD5 is rejected; non-loopback RPC requires verified HTTPS and redirects are refused. Any source change invalidates this review.",
     "reference": "https://github.com/monero-project/monero/blob/master/contrib/epee/src/http_auth.cpp",
     "reviewed_on": "2026-10-31"

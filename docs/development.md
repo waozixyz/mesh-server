@@ -4,24 +4,51 @@ The root Go module contains the server, CLI and embedded node. Edit the Go
 files directly. The nested module in `bench/compression` isolates experimental
 codecs from the server dependencies.
 
-## Following a request
+## Where code lives
 
-1. [main.go](../main.go) dispatches CLI commands. When serving HTTP,
-   [startup.go](../startup.go) loads the node identity, opens the store and
-   starts background workers.
-2. [server.go](../server.go) registers feature routes on the HTTP mux. For
-   example, [routes_sync.go](../routes_sync.go) connects the sync handlers and
-   [routes_accounts.go](../routes_accounts.go) registers account management.
-3. [middleware.go](../middleware.go) handles shared HTTP policy. Handlers use
-   [http_body.go](../http_body.go) for bounded reads. Keep protocol domains,
-   client header aliases and database keys stable across upgrades.
-4. [embedded_host.go](../embedded_host.go) exports the C entry points in
-   [mesh_embedded.h](../native/mesh_embedded.h). The `mesh_embedded` build tag
-   adds the profile manager and the embedded runtime to the same Go package.
+The two Go files at the repository root expose the command and the embedded C
+API. The implementation lives in [internal](../internal). Packages share one
+Go module and build into the same executable.
 
-The public API description lives in [openapi.go](../openapi.go) and
-[openapi_paths.json](../openapi_paths.json). The server and the Telegram
-configuration tool share [lumi_commands.json](../lumi_commands.json).
+| To change | Start here |
+| --- | --- |
+| Command dispatch, startup and HTTP routes | [server](../internal/server), [settings](../internal/settings) |
+| Request limits, compression, metrics and WebSockets | [transport](../internal/transport), [netutil](../internal/netutil) |
+| Login, device keys, bearer tokens and signatures | [authn](../internal/authn), [signing](../internal/signing) |
+| Messages, scopes, identifiers and encodings | [protocol](../internal/protocol), [wire](../internal/wire) |
+| Tables, migrations and SQL | [schema](../internal/schema), [queries](../internal/queries), [dbutil](../internal/dbutil) |
+| Change tracking, client notifications and peer verification | [records](../internal/records), [peers](../internal/peers) |
+| App registration, releases and payment records | [catalog](../internal/catalog), [ledger](../internal/ledger) |
+| Bot commands and game evidence | [telegram](../internal/telegram), [shovey](../internal/shovey) |
+| Inspection output, timestamps and API documentation | [inspect](../internal/inspect), [date](../internal/date), [docs](../internal/docs) |
+
+## Following a sync request
+
+1. [main.go](../main.go) passes the build version to the server.
+   [cli.go](../internal/server/cli.go) selects a command. For `serve`,
+   [startup.go](../internal/server/startup.go) loads the node identity,
+   opens the database and starts the listener and background workers.
+2. [Server.Routes](../internal/server/server.go) registers the routes and wraps
+   them in [HTTP middleware](../internal/transport/middleware.go). Find
+   `POST /api/v1/sync` in [routes_sync.go](../internal/server/routes_sync.go).
+   Its `handleSync` method calls [syncHTTPHandle](../internal/server/sync_http.go).
+3. The handler reads the request with [transport.ReadJSON](../internal/transport/http_body.go),
+   which limits the body size, decodes compressed input and validates the JSON.
+   For a request with `encrypted_records_only` set to `true`, follow
+   [recordSyncHandle](../internal/server/record_sync.go) to see how the server
+   reads a page of records. For changes to the full sync state, follow
+   [syncApplicationApplyWithinLimit](../internal/server/sync_application.go).
+4. [State history](../internal/records/state_history.go) tracks earlier versions.
+   The [sync hub](../internal/records/sync_hub.go) notifies connected clients.
+
+For an embedded node, start at [embedded_host.go](../embedded_host.go). It
+exports the C functions declared in [mesh_embedded.h](../native/mesh_embedded.h).
+The `mesh_embedded` build tag includes [embedded_runtime.go](../internal/server/embedded_runtime.go),
+which sends in-process requests through the same router.
+
+Keep signature domains, installed client header aliases and database keys stable.
+The [OpenAPI builder](../internal/docs/openapi.go) embeds [the route descriptions](../internal/docs/openapi_paths.json).
+The server and Telegram configuration script share [the command catalogue](../internal/telegram/lumi_commands.json).
 
 ## Build and test
 
@@ -41,8 +68,10 @@ make compression-bench
 ```
 
 `make build` writes `mesh` and `build/mesh.manifest.json`. `make run` starts
-the node with the current environment. `make test` runs the Go suite and
-compiles the independent fixtures under `testdata`. To select Go tests, use
+the node with the current environment. `make test` runs the Go suite and compiles
+the independent fixtures under `testdata`. Package tests live beside the code they
+exercise. Cross-package tests that need a running node or database live in
+`internal/server`. To select Go tests, use
 `make test TEST_FLAGS='-run TestContractHTTPBodiesAgainstBaseline'`.
 `make test-integration` runs the signed loopback API fixtures against `mesh`.
 `make test-embedded` runs the tagged Go tests and links a C host to
@@ -91,6 +120,6 @@ review integrations, with different rules and coverage. The container scan
 retains its high and critical Trivy gate. SARIF reports are Gitea job artifacts.
 
 The existing installer backs up the database and configuration and rolls back on
-readiness or revision failure. Builds stamp `main.BuildVersion` in `version.go`. An unstamped development build reports `dev`. Verify the live
+readiness or revision failure. Builds stamp `main.BuildVersion` in `main.go`. An unstamped development build reports `dev`. Verify the live
 `build_version` through `/api/v1/node` and readiness through `/readyz` over
 public HTTPS and link both observations to the exact Gitea run.

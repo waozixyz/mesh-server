@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Organize the Go server by responsibility under `internal/`. Keep the command
+  and embedded host at the root. Register HTTP handlers directly and use Go
+  channels for compression and worker shutdown.
+
 - Accept ML-DSA-44 device registrations, sync transactions and delegated proofs.
   Older Inbe and Breeze clients can use Ed25519 through December 12, 2027 UTC.
 

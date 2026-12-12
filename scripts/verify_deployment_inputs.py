@@ -250,7 +250,7 @@ def record_artifact_manifest(
     artifact_bytes = output.read_bytes()
     repository = Path(__file__).resolve().parents[1]
     source_inputs = {}
-    for input_name in ("go.mod", "go.sum", "openapi_paths.json", "lumi_commands.json"):
+    for input_name in ("go.mod", "go.sum", "internal/docs/openapi_paths.json", "internal/telegram/lumi_commands.json"):
         input_path = repository / input_name
         if input_path.is_file():
             source_inputs[input_name] = sha256(input_path.read_bytes()).hexdigest()

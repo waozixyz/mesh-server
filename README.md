@@ -1,13 +1,17 @@
 # Mesh
 
-[Upgrading an existing Daochi node](docs/mesh-migration.md) preserves credentials, signed bytes and stored data.
+Mesh lets apps sync data across devices and trusted nodes. The server stores
+public keys and copies of app data. Private keys stay on the client.
 
-Mesh is a mesh-native sync network for app-owned data. It stores public keys and mirrored app data, but never stores client private keys. New clients should use the `X-Mesh-*` wire headers. The server still accepts shipped `X-Daochi-*`, `X-Ksync-*` and `X-Inbe-*` compatibility headers.
+This repository contains the **Go HTTP server**, its command-line tools and the
+embedded node. The [package guide](docs/development.md#where-code-lives) maps
+each feature to its source directory. To follow a request from the router to
+the database, [trace a sync request](docs/development.md#following-a-sync-request).
 
-This repository implements the **Mesh node HTTP API** and the embedded node.
-Start with [serverRoutes](server.go) and the feature routes in files such as
-[routes_accounts.go](routes_accounts.go). The [development guide](docs/development.md)
-traces a request from the listener to the feature code.
+New clients should send `X-Mesh-*` headers. The server also accepts the
+`X-Daochi-*`, `X-Ksync-*` and `X-Inbe-*` headers used by existing clients.
+See [Upgrading an existing Daochi node](docs/mesh-migration.md) to preserve
+credentials, signed bytes and stored data.
 
 ## Client signing keys
 

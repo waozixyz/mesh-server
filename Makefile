@@ -25,14 +25,14 @@ CGO_ENV := CGO_ENABLED=1 \
 
 all: build
 
-TEST_PACKAGES := . ./native ./testdata/binary_field_oracle ./testdata/ml_dsa44 ./testdata/token_oracle
+TEST_PACKAGES := . ./internal/... ./native ./testdata/binary_field_oracle ./testdata/ml_dsa44 ./testdata/token_oracle
 TEST_FLAGS ?= -timeout=30m
 
 embedded: liboqs
 	$(CGO_ENV) $(GO) build -tags mesh_embedded -buildmode=c-shared -ldflags "-extldflags=-Wl,--version-script=$(abspath native/mesh_embedded.map),-soname,libmesh_embedded.so" -o $(BUILD_DIR)/libmesh_embedded.so .
 
 test-embedded: embedded
-	$(CGO_ENV) $(GO) test -tags mesh_embedded -run ^TestEmbedded .
+	$(CGO_ENV) $(GO) test -tags mesh_embedded -run ^TestEmbedded ./internal/server
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c11 -Wall -Wextra -Werror -Inative tests/native/embedded_host.c \
 		$(LDFLAGS) -L$(BUILD_DIR) -lmesh_embedded -o $(BUILD_DIR)/embedded_host
 	LD_LIBRARY_PATH="$(abspath $(BUILD_DIR))$${LD_LIBRARY_PATH:+:$$LD_LIBRARY_PATH}" \

@@ -183,7 +183,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          key=$(git ls-files -s -- native go.mod go.sum openapi_paths.json lumi_commands.json Makefile '*.go' \
+          key=$(git ls-files -s -- native go.mod go.sum internal/docs/openapi_paths.json internal/telegram/lumi_commands.json Makefile '*.go' \
             .gitea/workflows/ci.yml .gitea/actions | sha256sum | cut -c1-64)
           marker="${XDG_CACHE_HOME:-$HOME/.cache}/mesh-ci/scans/$key"
           echo "marker=$marker" >> "$GITHUB_OUTPUT"
@@ -227,9 +227,9 @@ jobs:
           CGO_ENABLED: '0'
           GOFLAGS: "-mod=mod"
         run: |
-          test -s server.go
-          test -s google_play_reconciliation.go
-          govulncheck -scan=package . ./native
+          test -s internal/server/server.go
+          test -s internal/server/google_play_reconciliation.go
+          govulncheck -scan=package . ./internal/... ./native
 
       - name: Scan the application packages with native cryptography
         if: steps.inputs.outputs.unchanged != 'true'
@@ -238,7 +238,7 @@ jobs:
           GOFLAGS: "-mod=mod"
           CGO_CFLAGS: "-I${{ github.workspace }}/build/liboqs/install/include"
           CGO_LDFLAGS: "-L${{ github.workspace }}/build/liboqs/install/lib -loqs"
-        run: govulncheck -scan=package . ./native
+        run: govulncheck -scan=package . ./internal/... ./native
 
       - name: Scan Go and check dependency licenses
         if: steps.inputs.outputs.unchanged != 'true'
@@ -248,8 +248,8 @@ jobs:
           CGO_CFLAGS: '-I${{ github.workspace }}/build/liboqs/install/include'
           CGO_LDFLAGS: '-L${{ github.workspace }}/build/liboqs/install/lib -loqs'
         run: |
-          gosec -severity high -confidence high -fmt=sarif -out gosec.sarif . ./native
-          GOROOT="$(go env GOROOT)" go-licenses check --ignore mesh . ./native
+          gosec -severity high -confidence high -fmt=sarif -out gosec.sarif . ./internal/... ./native
+          GOROOT="$(go env GOROOT)" go-licenses check --ignore mesh . ./internal/... ./native
       - name: Preserve the source scan report
         if: always() && steps.inputs.outputs.unchanged != 'true'
         uses: https://github.com/actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

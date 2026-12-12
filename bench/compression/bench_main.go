@@ -1,19 +1,27 @@
+// Command compression-bench measures codec, loopback HTTP and retained memory costs.
 package main
 
+import (
+	"os"
+	"runtime"
+)
+
+const usage = "usage: compression-bench codecs|http|memory OUTPUT"
+
 func main() {
-	args := benchSupportArgs()
-	if len(args) != 3 {
-		benchSupportFail("usage: compression-bench codecs|http|memory OUTPUT")
-		return
+	if len(os.Args) != 3 {
+		panic(usage)
 	}
-	benchSupportLimitWorkers(1)
-	if args[1] == "codecs" {
-		benchCorpusRun(args[2])
-	} else if args[1] == "http" {
-		benchHttpRun(args[2])
-	} else if args[1] == "memory" {
-		benchMemoryRun(args[2])
-	} else {
-		benchSupportFail("usage: compression-bench codecs|http|memory OUTPUT")
+	runtime.GOMAXPROCS(1)
+	out := os.Args[2]
+	switch os.Args[1] {
+	case "codecs":
+		runCodecs(out)
+	case "http":
+		runHTTP(out)
+	case "memory":
+		runMemory(out)
+	default:
+		panic(usage)
 	}
 }

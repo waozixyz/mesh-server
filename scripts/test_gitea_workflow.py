@@ -108,7 +108,7 @@ class GiteaWorkflowTest(unittest.TestCase):
         for step in steps[steps.index(inputs) + 1:]:
             self.assertIn("steps.inputs.outputs.unchanged != 'true'", step["if"])
         runs = [step.get("run", "") for step in steps]
-        self.assertEqual(sum("govulncheck -scan=package . ./native" in run for run in runs), 2)
+        self.assertEqual(sum("govulncheck -scan=package . ./internal/... ./native" in run for run in runs), 2)
         # gosec with -quiet writes no report when it finds nothing, and the upload requires one.
         scan = next(step for step in steps if step.get("name") == "Scan Go and check dependency licenses")
         self.assertIn("-fmt=sarif -out gosec.sarif", scan["run"])

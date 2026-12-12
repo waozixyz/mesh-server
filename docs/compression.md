@@ -58,12 +58,12 @@ Changing compression must not raise a node's managed CPU or memory budgets.
 
 ## Build and verification
 
-The root Go module pins the Zstandard provider. `encoding_preferences.go`,
-`http_body.go` and `content_coding.go` handle negotiation, bounded request
-reads and response coding. `node_info.go` and `operational_http.go` report
-node capabilities.
+The root Go module pins the Zstandard provider. The [transport package](../internal/transport)
+handles negotiation, bounded request reads and response coding.
+[Peer capabilities](../internal/peers/node_info.go) and the [node information handler](../internal/server/operational_http.go)
+report the supported encodings.
 
-`content_coding_zstd_test.go` covers negotiation, malformed/oversized bodies,
+[The compression suite](../internal/server/content_coding_zstd_test.go) covers negotiation, malformed/oversized bodies,
 literal entropy, reuse, bounded capacity, cancellation, write errors, native
 panic cleanup, concurrent ownership, signed sync and native curl decoding.
 The benchmark in the same test file measures the actual Go response path
