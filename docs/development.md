@@ -87,7 +87,9 @@ transport. The server never receives client private keys.
 
 The [Gitea workflow](../.gitea/workflows/ci.yml) deploys code pushes to
 `ziran/mesh-server` on `master` automatically once three jobs succeed. Changes
-limited to Markdown or `plans/` skip the workflow.
+limited to Markdown or `plans/` skip the workflow. A new push cancels outdated
+validation jobs. Weekly tests run independently. Only one deployment runs at a
+time, and a newer push cannot interrupt an installation or rollback.
 
 - `checks` runs policy checks, lint and the Go suite and builds the server.
   Weekly runs add coverage and race detection.

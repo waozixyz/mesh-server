@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Let new pushes replace outdated validation jobs while an active server
+  deployment finishes safely.
+
 - Move Mesh server development, issue tracking and website publishing to
   [Gitea](https://git.waozi.xyz/ziran/mesh-server). The GitHub archive preserves
   the last mirrored revision.

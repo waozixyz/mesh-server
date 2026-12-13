@@ -49,7 +49,16 @@ class GiteaWorkflowTest(unittest.TestCase):
             self.assertIn(guard, deploy["if"])
         self.assertNotIn("environment", deploy)
         self.assertEqual(deploy["permissions"], {"contents": "read", "actions": "read"})
-        self.assertEqual(self.workflow["concurrency"]["cancel-in-progress"], "false")
+        self.assertNotIn("concurrency", self.workflow)
+        for name in REQUIRED_JOBS:
+            self.assertEqual(self.jobs[name]["concurrency"], {
+                "group": "mesh-" + name + "-${{ github.event_name }}",
+                "cancel-in-progress": "true",
+            })
+        self.assertEqual(deploy["concurrency"], {
+            "group": "mesh-production",
+            "cancel-in-progress": "false",
+        })
         self.assertFalse(any((ROOT / ".github/workflows").glob("*.y*ml")))
         pages = read_yaml(PAGES)
         self.assertEqual(set(pages["on"]), {"push", "workflow_dispatch"})

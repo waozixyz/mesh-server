@@ -12,16 +12,17 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: mesh-production
-  cancel-in-progress: false
-
 defaults:
   run:
     shell: bash
 
 jobs:
+  # A new push replaces obsolete validation work. Keep weekly tests independent
+  # and let an installation that already started finish or roll back.
   checks:
+    concurrency:
+      group: mesh-checks-${{ github.event_name }}
+      cancel-in-progress: true
     runs-on: build-native
     steps:
       - uses: https://github.com/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -142,6 +143,9 @@ jobs:
 
   # Exercise the shared library ABI and the standalone Go server.
   native:
+    concurrency:
+      group: mesh-native-${{ github.event_name }}
+      cancel-in-progress: true
     runs-on: build-native
     steps:
       - uses: https://github.com/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -170,6 +174,9 @@ jobs:
   # scanned inputs this runner already passed skips them; the weekly run
   # always scans against the current vulnerability database.
   scans:
+    concurrency:
+      group: mesh-scans-${{ github.event_name }}
+      cancel-in-progress: true
     runs-on: build-native
     steps:
       - uses: https://github.com/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -269,6 +276,9 @@ jobs:
 
   deploy:
     needs: [checks, native, scans]
+    concurrency:
+      group: mesh-production
+      cancel-in-progress: false
     if: >-
       (github.server_url == 'https://git.waozi.xyz' || github.server_url == 'https://git.waozi.xyz/') &&
       github.repository == 'ziran/mesh-server' && github.ref == 'refs/heads/master' &&
