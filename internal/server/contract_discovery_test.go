@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"log/slog"
 	"math"
 	"math/rand"
@@ -68,6 +69,18 @@ func TestContractDiscoveryListenerPortAgainstBaseline(t *testing.T) {
 	}
 }
 
+func keepDefaultLoggers(t *testing.T) {
+	t.Helper()
+	logger := slog.Default()
+	writer := log.Writer()
+	flags := log.Flags()
+	t.Cleanup(func() {
+		slog.SetDefault(logger)
+		log.SetOutput(writer)
+		log.SetFlags(flags)
+	})
+}
+
 type discoveryLogHandler struct {
 	record func(slog.Record)
 }
@@ -99,8 +112,7 @@ func (value discoveryContext) Done() <-chan struct{} {
 }
 
 func TestContractDiscoveryLifecycleAgainstBaseline(t *testing.T) {
-	logger := slog.Default()
-	t.Cleanup(func() { slog.SetDefault(logger) })
+	keepDefaultLoggers(t)
 	sentinel := errors.New("discovery native failure")
 	for _, mode := range []string{"disabled", "invalid address", "invalid port", "register failure", "register panic", "warning panic", "info panic", "cancelled", "wait then cancel", "context panic", "nil context", "shutdown panic", "updated identity"} {
 		t.Run(mode, func(t *testing.T) {

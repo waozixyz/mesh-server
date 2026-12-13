@@ -55,6 +55,9 @@ jobs:
 
       # The host runner keeps the Go build and module caches. Its job cache
       # server is unreachable, and a restore waits out a timeout of minutes.
+      - name: Keep Go in the runner's shared tool cache
+        run: echo "RUNNER_TOOL_CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/mesh-ci/tool-cache" >> "$GITHUB_ENV"
+
       - uses: https://github.com/actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: go.mod
@@ -102,7 +105,7 @@ jobs:
       # detector; the package takes close to go test's default 10 minute limit.
       - name: Test
         if: github.event_name != 'schedule'
-        run: make test TEST_FLAGS="-timeout=30m"
+        run: make test TEST_SHARDS=4 TEST_FLAGS="-timeout=30m"
 
       - name: Test and report coverage
         if: github.event_name == 'schedule'
@@ -153,6 +156,9 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
+      - name: Keep Go in the runner's shared tool cache
+        run: echo "RUNNER_TOOL_CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/mesh-ci/tool-cache" >> "$GITHUB_ENV"
+
       - uses: https://github.com/actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: go.mod
@@ -198,6 +204,10 @@ jobs:
             echo "unchanged=true" >> "$GITHUB_OUTPUT"
             echo "These inputs passed the scans on this runner before; skipping them."
           fi
+
+      - name: Keep Go in the runner's shared tool cache
+        if: steps.inputs.outputs.unchanged != 'true'
+        run: echo "RUNNER_TOOL_CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/mesh-ci/tool-cache" >> "$GITHUB_ENV"
 
       - uses: https://github.com/actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         if: steps.inputs.outputs.unchanged != 'true'

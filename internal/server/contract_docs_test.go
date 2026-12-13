@@ -143,8 +143,7 @@ func TestContractDocsOpenAPIAgainstBaseline(t *testing.T) {
 }
 
 func TestContractDocsHandlerAgainstBaseline(t *testing.T) {
-	logger := slog.Default()
-	t.Cleanup(func() { slog.SetDefault(logger) })
+	keepDefaultLoggers(t)
 	sentinel := errors.New("documentation dependency failure")
 	stats := []PublicStats{
 		{},

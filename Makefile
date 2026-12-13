@@ -27,6 +27,7 @@ all: build
 
 TEST_PACKAGES := . ./internal/... ./native ./testdata/binary_field_oracle ./testdata/ml_dsa44 ./testdata/token_oracle
 TEST_FLAGS ?= -timeout=30m
+TEST_SHARDS ?= 1
 
 embedded: liboqs
 	$(CGO_ENV) $(GO) build -tags mesh_embedded -buildmode=c-shared -ldflags "-extldflags=-Wl,--version-script=$(abspath native/mesh_embedded.map),-soname,libmesh_embedded.so" -o $(BUILD_DIR)/libmesh_embedded.so .
@@ -76,7 +77,11 @@ build: liboqs
 		--native-metadata "$(LIBOQS_BUILD_DIR)/.mesh-native-build.json"
 
 test: liboqs
+ifeq ($(TEST_SHARDS),1)
 	$(CGO_ENV) $(GO) test $(TEST_FLAGS) $(TEST_PACKAGES)
+else
+	$(CGO_ENV) $(GO) run ./internal/testshards -shards=$(TEST_SHARDS) -split=./internal/server -flags="$(TEST_FLAGS)" $(TEST_PACKAGES)
+endif
 
 run: liboqs
 	$(CGO_ENV) $(GO) run .

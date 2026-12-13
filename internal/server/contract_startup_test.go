@@ -171,8 +171,7 @@ func (value *startupObservedContext) Done() <-chan struct{} {
 }
 
 func TestContractStartupShutdownAgainstBaseline(t *testing.T) {
-	previous := slog.Default()
-	defer slog.SetDefault(previous)
+	keepDefaultLoggers(t)
 	marker := &struct{ code int }{42}
 	nativeError := errors.New("native shutdown error")
 	for _, mode := range []string{"success", "error", "callback panic", "logger panic"} {
@@ -255,8 +254,7 @@ type startupLog struct {
 }
 
 func TestContractStartupServeAgainstBaseline(t *testing.T) {
-	previous := slog.Default()
-	defer slog.SetDefault(previous)
+	keepDefaultLoggers(t)
 	marker := &struct{ code int }{42}
 	nativeError := errors.New("native listen error")
 	wrappedClosed := fmt.Errorf("wrapped: %w", http.ErrServerClosed)

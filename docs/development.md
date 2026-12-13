@@ -73,6 +73,9 @@ the independent fixtures under `testdata`. Package tests live beside the code th
 exercise. Cross-package tests that need a running node or database live in
 `internal/server`. To select Go tests, use
 `make test TEST_FLAGS='-run TestContractHTTPBodiesAgainstBaseline'`.
+`make test TEST_SHARDS=4` builds the `internal/server` tests once and runs them
+in small batches across four processes beside the other packages; CI uses it on
+every push.
 `make test-integration` runs the signed loopback API fixtures against `mesh`.
 `make test-embedded` runs the tagged Go tests and links a C host to
 `build/libmesh_embedded.so`. The [compression benchmark](../bench/compression/README.md)

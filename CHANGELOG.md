@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Run the server tests in four parallel processes on every push and keep Go in
+  the runner's shared tool cache, so CI finishes several minutes sooner. Tests
+  that replace the default logger now also restore the `log` package output.
+
 - Keep a readable, append-only game coin log per account at
   `/api/v1/game-coins`. Replayed events are kept once, each game holds up to
   20000 events, and the log is part of account export and deletion. It is a
