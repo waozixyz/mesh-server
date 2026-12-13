@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Keep a readable, append-only game coin log per account at
+  `/api/v1/game-coins`. Replayed events are kept once, each game holds up to
+  20000 events, and the log is part of account export and deletion. It is a
+  record only and changes no Dew, unlock or balance.
+
 - Let new pushes replace outdated validation jobs while an active server
   deployment finishes safely.
 

@@ -146,7 +146,7 @@ func Ensure(database *sql.DB, ctx context.Context) error {
 	}
 	tableDefinitions := schemaSqlTables()
 	featureDefinitions := schemaFeaturesStatements(string(historic.Data[0:historic.Count]))
-	definitions := []string{strings.Join(tableDefinitions[:9:9], ""), strings.Join(featureDefinitions[:18:18], "")}
+	definitions := []string{strings.Join(tableDefinitions[:9:9], ""), strings.Join(featureDefinitions[:19:19], "")}
 	schemaSQL := strings.Join(definitions, "")
 	created := dbutil.Exec(database, ctx, schemaSQL, nil)
 	if created.Error != nil {

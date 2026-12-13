@@ -233,8 +233,8 @@ CREATE TABLE IF NOT EXISTS telegram_stars_launches (
 CREATE INDEX IF NOT EXISTS telegram_stars_launch_expiry ON telegram_stars_launches(expires_at);
 `
 
-func schemaFeaturesStatements(history string) [18]string {
-	var statements [18]string
+func schemaFeaturesStatements(history string) [19]string {
+	var statements [19]string
 	statements[0] = `CREATE TABLE IF NOT EXISTS server_telegram_account_entries (
     entry_id TEXT PRIMARY KEY,
     mode TEXT NOT NULL,
@@ -493,6 +493,14 @@ CREATE TABLE IF NOT EXISTS telegram_stars_launches (
     expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS telegram_stars_launch_expiry ON telegram_stars_launches(expires_at);
+`
+	statements[18] = `CREATE TABLE IF NOT EXISTS game_coin_events (
+ account_id TEXT NOT NULL REFERENCES server_users(user_id_hash) ON DELETE CASCADE,
+ game TEXT NOT NULL, id TEXT NOT NULL, amount INTEGER NOT NULL, reason TEXT NOT NULL,
+ balance INTEGER NOT NULL, occurred_at INTEGER NOT NULL, created_at INTEGER NOT NULL,
+ PRIMARY KEY(account_id,game,id)
+);
+CREATE INDEX IF NOT EXISTS game_coin_events_time ON game_coin_events(account_id,game,occurred_at,id);
 `
 	return statements
 }

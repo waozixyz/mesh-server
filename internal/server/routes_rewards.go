@@ -16,6 +16,8 @@ func (server *Server) registerRewards(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/admin/game-maps", server.handleGameMaps)
 	mux.HandleFunc("POST /api/v1/game-completions", server.handleGameCompletions)
 	mux.HandleFunc("GET /api/v1/game-completions", server.handleGameCompletions)
+	mux.HandleFunc("POST /api/v1/game-coins", server.handleGameCoins)
+	mux.HandleFunc("GET /api/v1/game-coins", server.handleGameCoins)
 	mux.HandleFunc("GET /api/v1/referrals/me", server.handleReferralMe)
 	mux.HandleFunc("POST /api/v1/referrals/claim", server.handleReferralClaim)
 	mux.HandleFunc("GET /api/v1/referrals/accepted", server.handleReferralAccepted)
@@ -40,6 +42,10 @@ func (server *Server) handleGameMaps(writer http.ResponseWriter, request *http.R
 
 func (server *Server) handleGameCompletions(writer http.ResponseWriter, request *http.Request) {
 	gameEvidenceHTTPHandle(server.accounts(), writer, request)
+}
+
+func (server *Server) handleGameCoins(writer http.ResponseWriter, request *http.Request) {
+	gameCoinHTTPHandle(server.accounts(), writer, request)
 }
 
 func (server *Server) handleUnlocks(writer http.ResponseWriter, request *http.Request) {

@@ -9,8 +9,8 @@ type TableQuery struct {
 
 var ProfileSQL = "SELECT alias,profile_icon FROM server_users WHERE user_id_hash=?1"
 
-func AccountExportTables() [21]TableQuery {
-	var tables [21]TableQuery
+func AccountExportTables() [22]TableQuery {
+	var tables [22]TableQuery
 	tables[0] = TableQuery{Name: "users", Query: "SELECT user_id_hash, alias, profile_icon, created_at, last_seen_at FROM server_users WHERE user_id_hash=?1"}
 	tables[1] = TableQuery{Name: "clients", Query: "SELECT client_id, created_at, last_seen_at, last_login_at, last_sync_at, last_since_server_version, last_seen_server_version, protocol_version, last_client_clock FROM server_clients WHERE user_id_hash=?1 ORDER BY last_seen_at DESC, client_id"}
 	tables[2] = TableQuery{Name: "sync_state", Query: "SELECT server_version FROM server_sync_state WHERE user_id_hash=?1"}
@@ -32,5 +32,6 @@ func AccountExportTables() [21]TableQuery {
 	tables[18] = TableQuery{Name: "app_grants", Query: "SELECT id, source_app_id, target_app_id, collection_prefix, permission, status, created_at, updated_at, revoked_at FROM server_app_grants WHERE user_id_hash=?1 ORDER BY updated_at DESC, id"}
 	tables[19] = TableQuery{Name: "game_completions", Query: "SELECT id, game, level, map_hash, moves, actions, trace, evidence_complete, payload, created_at FROM game_completions WHERE account_id=?1 ORDER BY created_at, id", JsonField: "payload", SkipEmpty: true}
 	tables[20] = TableQuery{Name: "reward_checkins", Query: "SELECT game, day, created_at FROM reward_checkins WHERE account_id=?1 ORDER BY game, day", SkipEmpty: true}
+	tables[21] = TableQuery{Name: "game_coin_events", Query: "SELECT game, id, amount, reason, balance, occurred_at, created_at FROM game_coin_events WHERE account_id=?1 ORDER BY game, occurred_at, id", SkipEmpty: true}
 	return tables
 }

@@ -1,0 +1,53 @@
+{
+  "/api/v1/game-coins": {
+    "get": {
+      "summary": "Read the account's game coin log",
+      "description": "Requires game, a lowercase namespace such as shovey. Optional limit 1..100 (default 100) and before, the next_before cursor of the previous page. Returns {game,events:[{id,amount,reason,balance,occurred_at,created_at}],next_before}, newest occurred_at first; next_before is empty on the last page. Account bearer required; another account's log is never returned.",
+      "responses": {
+        "200": {
+          "description": "Own-account coin log; private, no-store"
+        },
+        "400": {
+          "description": "Invalid coin log query"
+        },
+        "401": {
+          "description": "Account bearer required"
+        },
+        "503": {
+          "description": "Coin log unavailable"
+        }
+      },
+      "security": [
+        {
+          "bearerAuth": []
+        }
+      ]
+    },
+    "post": {
+      "summary": "Append balance changes to the account's game coin log",
+      "description": "Body: {game,events:[{id,amount,reason,balance,occurred_at}]} with 1..100 events. game, reason and id are lowercase namespaces of 1..64 characters from a-z, 0-9, '.', '_', ':' and '-'. amount is the signed change of the balance, at most 1000000 either way; balance is the client balance after the event, 0..1000000000; occurred_at is client unix seconds from 2020-01-01 until one day ahead of the node clock. Events are append-only: an id already stored for the account and game is kept unchanged and counted as known, so replays are harmless. Holds at most 20000 events per account and game. The log is a record only and changes no Dew, unlock or balance.",
+      "responses": {
+        "200": {
+          "description": "Returns {stored,known}; private, no-store"
+        },
+        "400": {
+          "description": "Invalid coin events"
+        },
+        "401": {
+          "description": "Account bearer required"
+        },
+        "413": {
+          "description": "Coin log full for this game; nothing from the batch was stored"
+        },
+        "503": {
+          "description": "Coin log unavailable"
+        }
+      },
+      "security": [
+        {
+          "bearerAuth": []
+        }
+      ]
+    }
+  }
+}
