@@ -344,7 +344,7 @@ func moneroWalletRequest(ctx context.Context, configuration settings.Config, met
 	}
 	client := netutil.HTTPNewClient(15 * time.Second)
 	moneroWalletSetRedirect(client, moneroWalletRejectRedirect)
-	response := netutil.HTTPDo(client, request.Value)
+	response := request.Do(client, target[0])
 	if response.Error != nil {
 		return unavailable
 	}
@@ -367,7 +367,7 @@ func moneroWalletRequest(ctx context.Context, configuration settings.Config, met
 				retry.Value.Header.Set("Content-Type", "application/json")
 				retry.Value.SetBasicAuth(configuration.MoneroWalletRPCUser, configuration.MoneroWalletRPCPassword)
 				retry.Value.Header.Set("Authorization", authorization.Value)
-				retryResponse := netutil.HTTPDo(client, retry.Value)
+				retryResponse := retry.Do(client, target[0])
 				if retryResponse.Error != nil {
 					return unavailable
 				}

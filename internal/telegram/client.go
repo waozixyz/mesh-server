@@ -95,7 +95,7 @@ func DeliverReply(token string, destination int64, original int64, thread int64,
 		return failed
 	}
 	request.Value.Header.Set("Content-Type", "application/json")
-	received := netutil.HTTPDo(TelegramHTTPClient, request.Value)
+	received := request.Do(TelegramHTTPClient, TelegramAPIBase)
 	if received.Error != nil {
 		return failed
 	}
@@ -164,7 +164,7 @@ func CallJSON(ctx context.Context, token string, method string, value any) BotRe
 		return BotReply{}
 	}
 	request.Value.Header.Set("Content-Type", "application/json")
-	received := netutil.HTTPDo(TelegramHTTPClient, request.Value)
+	received := request.Do(TelegramHTTPClient, TelegramAPIBase)
 	if received.Error != nil {
 		return BotReply{}
 	}

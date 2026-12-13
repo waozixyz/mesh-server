@@ -151,7 +151,7 @@ func accountGoogleFetchCertificates(ctx context.Context) error {
 	if request.Error != nil {
 		return request.Error
 	}
-	answered := netutil.HTTPDo(GoogleCertificatesClient, request.Value)
+	answered := request.Do(GoogleCertificatesClient, GoogleCertificatesURL)
 	if answered.Error != nil {
 		return answered.Error
 	}

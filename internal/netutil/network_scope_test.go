@@ -21,7 +21,7 @@ func testGet(test *testing.T, client *http.Client, target string) ResponseResult
 
 		test.Fatalf("build request: %v", arguments[:1:1]...)
 	}
-	response := HTTPDo(client, request.Value)
+	response := request.Do(client, target)
 	if response.Error == nil {
 		_ = response.Value.Body.Close()
 	}

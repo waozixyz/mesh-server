@@ -176,7 +176,7 @@ func trustHTTPCompleteRemote(ctx context.Context, invite PairingInvite, acceptan
 			continue
 		}
 		request.Value.Header.Set("Content-Type", "application/json")
-		reply := netutil.HTTPDo(client, request.Value)
+		reply := request.Do(client, address)
 		if reply.Error != nil {
 			lastError = reply.Error
 			continue

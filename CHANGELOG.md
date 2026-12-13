@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Keep outbound requests and redirects on the configured service or selected peer.
+
 - Build the server and container with Go 1.26.12 and update `golang.org/x/net`
   to v0.64.0 for the latest HTTP fixes.
 

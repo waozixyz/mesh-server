@@ -388,7 +388,7 @@ func meshPostJSON(mesh Mesh, ctx context.Context, peerNodeID string, target stri
 		headers.Set("Authorization", strings.Join(token, ""))
 	}
 	client := netutil.Client(meshNetworkScope(mesh), 20*time.Second)
-	result := netutil.HTTPDo(client, outbound.Value)
+	result := outbound.Do(client, target)
 	if result.Error != nil {
 		return result.Error
 	}

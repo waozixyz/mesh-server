@@ -219,7 +219,7 @@ func exchangeRateFetch(ctx context.Context, client *http.Client, source RateSour
 	}
 	request.Value.Header.Set("Accept", "application/json")
 	request.Value.Header.Set("User-Agent", "mesh-rates/1")
-	reply := netutil.HTTPDo(client, request.Value)
+	reply := request.Do(client, source.Url)
 	result.Error = reply.Error
 	if result.Error != nil {
 		return result

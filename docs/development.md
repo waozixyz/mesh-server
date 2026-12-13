@@ -85,10 +85,15 @@ transport. The server never receives client private keys.
 
 ## Deployment verification
 
-The [Gitea workflow](../.gitea/workflows/ci.yml) requires three jobs. `checks`
-runs policy checks, lint and the Go suite and builds the server. Weekly runs add
-coverage and race detection. `native` tests the Go shared library and standalone
-server and builds the benchmark. `scans` verifies dependencies and Go source.
+The [Gitea workflow](../.gitea/workflows/ci.yml) deploys code pushes to
+`ziran/mesh-server` on `master` automatically once three jobs succeed. Changes
+limited to Markdown or `plans/` skip the workflow. GitHub mirror updates do
+not trigger a production deployment.
+
+- `checks` runs policy checks, lint and the Go suite and builds the server.
+  Weekly runs add coverage and race detection.
+- `native` tests the Go shared library and standalone server and builds the benchmark.
+- `scans` verifies dependencies and Go source.
 
 The deployment job packages one server executable, `mesh`, and its manifest.
 The origin verifies the job results, revision and manifest before installation.
@@ -98,12 +103,10 @@ single-binary artifact. The previous command required a second executable.
 The installer backs up and removes the old `mesh-native` executable, its
 manifest and the `30-runtime.conf` service override for rollback. The CLI and `mesh.service` both use `/opt/mesh/mesh`.
 
-Every workflow job runs natively on Build's `build-native` host runner; there
-is no Docker image job and no `MESH_CONTAINER_RUNNER` or `MESH_DEPLOY_RUNNER`
-variable. Set the
+Every workflow job runs on Build's `build-native` host runner. Set the
 repository variable `MESH_DEPLOY_READY` to `true` after verifying the runner and
-provisioning the scoped `MESH_SSH_KEY`, `MESH_SSH_HOST`, `MESH_SSH_HOST_KEY` and
-`MESH_SSH_USER` secrets. The workflow uses strict host-key verification and a
+provisioning the scoped `MESH_SSH_KEY`, `MESH_HOST`, `MESH_SSH_HOST_KEY` and
+`MESH_USER` secrets. The workflow uses strict host-key verification and a
 job-private SSH directory. The production host retains its existing node and
 Google Play credentials. Restrict production workflow writes and manual runs to
 trusted maintainers. The shared Build jobs take master pushes and manual or
@@ -113,11 +116,10 @@ Website publishing follows site paths and uses its separate Cloudflare credentia
 Enable the Gitea Pages deploy job with `MESH_PAGES_READY` after provisioning that
 credential and retiring the mirror’s site trigger.
 
-Gosec checks high-severity, high-confidence findings in Go and the
-native adapters. Go-licenses checks linked Go dependencies for forbidden and
-unknown licenses. These checks replace the GitHub-native CodeQL and dependency
-review integrations, with different rules and coverage. The container scan
-retains its high and critical Trivy gate. SARIF reports are Gitea job artifacts.
+The `scans` job runs govulncheck with and without native cryptography. Gosec
+checks high-severity, high-confidence findings in Go and the native adapters.
+Go-licenses checks linked Go dependencies for forbidden and unknown licenses.
+Gitea stores the Gosec SARIF report as a job artifact.
 
 The existing installer backs up the database and configuration and rolls back on
 readiness or revision failure. Builds stamp `main.BuildVersion` in `main.go`. An unstamped development build reports `dev`. Verify the live

@@ -215,7 +215,7 @@ func googlePlayRequestToken(ctx context.Context, target string, form map[string]
 		return result
 	}
 	request.Value.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	response := netutil.HTTPDo(GoogleHTTPClient, request.Value)
+	response := request.Do(GoogleHTTPClient, target)
 	result.Error = response.Error
 	if result.Error != nil {
 		return result
@@ -372,7 +372,7 @@ func googlePlayInspectPurchase(ctx context.Context, configuration settings.Confi
 		return result
 	}
 	request.Value.Header.Set("Authorization", googlePlayAuthorization(token.Value))
-	response := netutil.HTTPDo(GoogleHTTPClient, request.Value)
+	response := request.Do(GoogleHTTPClient, GoogleAPIBaseURL)
 	if response.Error != nil {
 		result.Error = ledger.ErrPaymentUnavailable
 		return result
@@ -489,7 +489,7 @@ func googlePlayListVoidedPurchases(ctx context.Context, configuration settings.C
 			return result
 		}
 		request.Value.Header.Set("Authorization", googlePlayAuthorization(token.Value))
-		response := netutil.HTTPDo(GoogleHTTPClient, request.Value)
+		response := request.Do(GoogleHTTPClient, GoogleAPIBaseURL)
 		result.Error = response.Error
 		if result.Error != nil {
 			result.Error = ledger.ErrPaymentUnavailable
@@ -546,7 +546,7 @@ func googlePlayConsumePurchase(ctx context.Context, configuration settings.Confi
 		return request.Error
 	}
 	request.Value.Header.Set("Authorization", googlePlayAuthorization(token.Value))
-	response := netutil.HTTPDo(GoogleHTTPClient, request.Value)
+	response := request.Do(GoogleHTTPClient, GoogleAPIBaseURL)
 	if response.Error != nil {
 		return response.Error
 	}

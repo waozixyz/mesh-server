@@ -334,7 +334,7 @@ func chatAskModel(service ChatService, request *http.Request, client *http.Clien
 	authorization := []string{"Bearer ", service.Configuration.ChatAPIKey}
 	upstream.Value.Header.Set("Authorization", strings.Join(authorization, ""))
 	upstream.Value.Header.Set("Content-Type", "application/json")
-	returned := netutil.HTTPDo(client, upstream.Value)
+	returned := upstream.Do(client, endpoint)
 	if returned.Error != nil {
 		return result
 	}
