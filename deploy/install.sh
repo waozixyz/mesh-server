@@ -109,14 +109,15 @@ rm -f /etc/systemd/system/mesh.service.d/20-mesh-mesh.conf /etc/systemd/system/m
 sh /opt/mesh-src/deploy/harden-service.sh apply
 systemctl daemon-reload
 python3 /opt/mesh-src/scripts/migrate-legacy-env.py /etc/mesh/mesh.env --apply --canonical-only
-sh /opt/mesh-src/deploy/set-environment.sh /opt/mesh-src/deploy/node.env /etc/mesh/mesh.env
+# Account policies, accepted apps and sign-in clients belong to this node.
 if [ -s /etc/mesh/google-play-service-account.json ]; then
   echo MESH_GOOGLE_SERVICE_ACCOUNT_JSON_FILE=/etc/mesh/google-play-service-account.json |
     sh /opt/mesh-src/deploy/set-environment.sh - /etc/mesh/mesh.env
 fi
-# A raised Dew ratio or a new Dew product in deploy/dew-ratio.env
-# rewrites the environment; if that fails, the previous node comes back.
-sh /opt/mesh-src/deploy/apply-dew-ratio.sh /opt/mesh-src/deploy/dew-ratio.env /etc/mesh/mesh.env /opt/mesh/mesh "$database"
+# Only an operator-supplied migration can change the node's rates or products.
+if [ -f /etc/mesh/dew-ratio.env ]; then
+  sh /opt/mesh-src/deploy/apply-dew-ratio.sh /etc/mesh/dew-ratio.env /etc/mesh/mesh.env /opt/mesh/mesh "$database"
+fi
 systemctl start mesh.service
 sleep 3
 systemctl is-active --quiet mesh.service

@@ -43,8 +43,9 @@ class InstallTests(unittest.TestCase):
             (self.root / name).write_text(value)
         self.executable("opt/mesh-src/deploy/migrate-install.py", "")
         self.executable("opt/mesh-src/deploy/database-path.py", 'import os; print(os.environ["TEST_ROOT"] + "/var/lib/mesh/mesh.db")')
-        for name in ("mesh-backup-prune.service", "mesh-backup-prune.timer", "node.env", "dew-ratio.env"):
+        for name in ("mesh-backup-prune.service", "mesh-backup-prune.timer"):
             (self.root / "opt/mesh-src/deploy" / name).write_text("fixture")
+        (self.root / "etc/mesh/dew-ratio.env").write_text("DEW_RESCALE=fixture\n")
         self.executable("bin/systemctl", '''
 import os, pathlib, sys
 command = " ".join(sys.argv[1:])
@@ -137,6 +138,9 @@ pathlib.Path(sys.argv[1]).write_text("new environment")
         return self.root / "etc/systemd/system/mesh.service.d/10-sandbox.conf"
 
     def test_install_runs_as_a_dedicated_user_in_a_sandbox(self):
+        (self.root / "etc/mesh/dew-ratio.env").unlink()
+        (self.root / "opt/mesh-src/deploy/apply-dew-ratio.sh").write_text("exit 1\n")
+        (self.root / "opt/mesh-src/deploy/set-environment.sh").write_text("exit 1\n")
         result = self.run_install()
         self.assertEqual(result.returncode, 0, result.stderr.decode())
         unit = self.sandbox().read_text()
@@ -259,6 +263,7 @@ print("MONERO_RATE_TOKEN_UNITS=100")
         legacy_data.write_bytes(b"original encrypted account data\x00\xff")
         legacy_env.write_text("DAOCHI_DB=" + str(legacy_data) + "\nDAOCHI_TOKEN_SECRET_HEX=stable\n")
         legacy_env.chmod(0o600)
+        (self.root / "etc/daochi/dew-ratio.env").write_text("DEW_RESCALE=fixture\n")
         legacy_binary = self.root / "opt/daochi/daochi"
         legacy_binary.parent.mkdir(parents=True)
         legacy_binary.write_text("old binary")

@@ -3,9 +3,12 @@
 Usernames (account aliases) accept **4–32 characters** from `a-z`, `0-9` and
 `_`. Whitespace and a leading `@` are removed and letters become lowercase.
 
-The Waozi public node enables `MESH_PREMIUM_ALIASES_ENABLED=true` through
-`deploy/node.env`. Other nodes keep free claims unless their operator enables
-the policy. Prices are one-time DEW charges for a new claim:
+Claims are free by default. A node operator can enable paid claims by setting
+`MESH_PREMIUM_ALIASES_ENABLED=true` in the node's environment and configuring
+the signing issuer. Upgrades preserve that choice. Clients should check the
+node's capabilities and request a quote before offering a purchase.
+
+On nodes that enable this policy, new claims have a one-time charge in DEW.
 
 - Any four-character username: 100 DEW.
 - A listed common given name or word: 250 DEW.
@@ -25,8 +28,8 @@ reserved forever for accounts that once used them.
 
 ## Catalog
 
-`alias_catalog.go` is the reviewed, deterministic catalog; the node does not
-fetch a changing list during a claim. Its initial selection uses the first
+The node looks up names in a [fixed catalog](../internal/catalog/alias_catalog.go).
+Its initial selection uses the first
 50 male and female given names in the US Social Security Administration's
 [1926–2025 names](https://www.ssa.gov/OACT/babynames/decades/century.html),
 excluding names shorter than four characters, plus common international names.

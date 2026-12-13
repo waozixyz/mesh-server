@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Preserve the operator's username policy, app IDs and sign-in settings during
+  upgrades. Apply pricing migrations only when configured on that node.
+
 - Keep outbound requests and redirects on the configured service or selected peer.
 
 - Build the server and container with Go 1.26.12 and update `golang.org/x/net`

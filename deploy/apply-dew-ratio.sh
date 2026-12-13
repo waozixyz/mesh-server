@@ -18,7 +18,20 @@ environment_file=$2
 binary=$3
 database=$4
 
-. "$ratio_file"
+# The operator supplies plain settings, never shell commands.
+unset DEW_RESCALE MONERO_RATE_ATOMIC_AMOUNT MONERO_RATE_TOKEN_UNITS DEW_PRODUCTS
+while IFS='=' read -r name value || [ -n "$name" ]; do
+    case "$name" in
+        ''|'#'*) continue ;;
+        DEW_RESCALE) DEW_RESCALE=$value ;;
+        MONERO_RATE_ATOMIC_AMOUNT) MONERO_RATE_ATOMIC_AMOUNT=$value ;;
+        MONERO_RATE_TOKEN_UNITS) MONERO_RATE_TOKEN_UNITS=$value ;;
+        DEW_PRODUCTS) DEW_PRODUCTS=$value ;;
+        *) echo 'Unknown setting in node ratio file' >&2; exit 1 ;;
+    esac
+done < "$ratio_file"
+: "${DEW_RESCALE:?Missing migration name}" "${MONERO_RATE_ATOMIC_AMOUNT:?Missing atomic amount}" \
+    "${MONERO_RATE_TOKEN_UNITS:?Missing token units}"
 
 user=$(systemctl show mesh.service -p User --value)
 working_directory=$(systemctl show mesh.service -p WorkingDirectory --value)
