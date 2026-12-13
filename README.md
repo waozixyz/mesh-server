@@ -8,6 +8,8 @@ One Go executable runs the server and stores records in SQLite. You can use
 one node on its own or pair it with other nodes and choose which apps and
 collections they share.
 
+[Source code](https://git.waozi.xyz/ziran/mesh-server) · [Report an issue](https://git.waozi.xyz/ziran/mesh-server/issues)
+
 ## Run a local node
 
 You need Git, Go 1.26.12 or later, GNU Make, CMake, a C compiler, Python 3.11+

@@ -31,6 +31,7 @@ class SiteTests(unittest.TestCase):
                 self.assertIn("Mesh", text)
                 self.assertNotIn("daochi.net", text)
                 self.assertNotIn("kryonlabs/daochi", text)
+                self.assertNotIn("github.com/ziranlang/mesh", text)
                 parsed = Links()
                 parsed.feed(text)
                 self.assertEqual(len(parsed.canonical), 1)

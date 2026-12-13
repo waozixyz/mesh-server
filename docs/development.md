@@ -87,8 +87,7 @@ transport. The server never receives client private keys.
 
 The [Gitea workflow](../.gitea/workflows/ci.yml) deploys code pushes to
 `ziran/mesh-server` on `master` automatically once three jobs succeed. Changes
-limited to Markdown or `plans/` skip the workflow. GitHub mirror updates do
-not trigger a production deployment.
+limited to Markdown or `plans/` skip the workflow.
 
 - `checks` runs policy checks, lint and the Go suite and builds the server.
   Weekly runs add coverage and race detection.
@@ -112,9 +111,12 @@ Google Play credentials. Restrict production workflow writes and manual runs to
 trusted maintainers. The shared Build jobs take master pushes and manual or
 scheduled runs. Fork code needs an isolated PR executor before adding a PR trigger.
 
-Website publishing follows site paths and uses its separate Cloudflare credential.
-Enable the Gitea Pages deploy job with `MESH_PAGES_READY` after provisioning that
-credential and retiring the mirror’s site trigger.
+The [website workflow](../.gitea/workflows/pages.yml) tests the static site on
+`master` when the site or its publishing scripts change. Set the Gitea repository
+secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` with a token scoped to
+Cloudflare Pages Edit. Set the repository variable `MESH_PAGES_READY` to `true`
+to publish the tested revision to `mesh.ziran-lang.org`. The workflow verifies
+the public files against that revision. DNS setup is separate.
 
 The `scans` job runs govulncheck with and without native cryptography. Gosec
 checks high-severity, high-confidence findings in Go and the native adapters.

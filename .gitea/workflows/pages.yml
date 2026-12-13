@@ -7,7 +7,6 @@ on:
     paths:
       - 'site/**'
       - 'scripts/*mesh_site.py'
-      - 'scripts/test_provision_mesh_site.py'
       - '.gitea/workflows/pages.yml'
   workflow_dispatch:
 
@@ -26,10 +25,11 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: https://github.com/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - name: Check Site
+        shell: bash
         run: |
           set -euo pipefail
           test -f site/index.html
@@ -40,31 +40,24 @@ jobs:
           test -f site/styles.css
           test -f site/_headers
           python3 -B scripts/test_mesh_site.py
-
-      - name: Upload Site Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: mesh-site
-          path: site
-          if-no-files-found: error
-          include-hidden-files: true
+          python3 -B scripts/test_provision_mesh_site.py
 
   deploy:
     name: Deploy Site
     needs: build
-    if: github.ref == 'refs/heads/master' && vars.MESH_PAGES_READY == 'true'
+    if: >-
+      (github.server_url == 'https://git.waozi.xyz' || github.server_url == 'https://git.waozi.xyz/') &&
+      github.repository == 'ziran/mesh-server' && github.ref == 'refs/heads/master' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      vars.MESH_PAGES_READY == 'true'
     runs-on: build-native
     timeout-minutes: 20
     steps:
-      - name: Checkout the revision for the canonical-domain verifier
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # The site is static. The tested files and verifier share one revision.
+      - name: Check out the tested site
+        uses: https://github.com/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: Download Site Artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: mesh-site
-          path: site
       - name: Prepare Wrangler
         run: npm exec --yes --package=wrangler@4.152.0 -- wrangler --version
       - name: Deploy to Cloudflare Pages
@@ -79,6 +72,7 @@ jobs:
           : "${CLOUDFLARE_API_TOKEN:?Missing Pages deployment token}"
           : "${CLOUDFLARE_ACCOUNT_ID:?Missing Cloudflare account ID}"
           test "$GITHUB_REF" = refs/heads/master
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           npm exec --offline --yes --package=wrangler@4.152.0 -- wrangler pages deploy site \
             --project-name=mesh --branch=master --commit-hash="$GITHUB_SHA"
       # Project and DNS setup is handled separately by scripts/provision_mesh_site.py.

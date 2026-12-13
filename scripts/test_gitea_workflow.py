@@ -13,6 +13,7 @@ from verify_build_inputs import EXPECTED_GOLANGCI_LINT_SHA256, EXPECTED_GOLANGCI
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".gitea/workflows/ci.yml"
+PAGES = ROOT / ".gitea/workflows/pages.yml"
 ACTION_REF = re.compile(r"^https://(?:github\.com|git\.waozi\.xyz)/[\w./-]+@[a-f0-9]{40}$")
 REQUIRED_JOBS = {"checks", "native", "scans"}
 SHARED_SLOT_SETUP = ("./.gitea/actions/liboqs",)
@@ -49,11 +50,12 @@ class GiteaWorkflowTest(unittest.TestCase):
         self.assertNotIn("environment", deploy)
         self.assertEqual(deploy["permissions"], {"contents": "read", "actions": "read"})
         self.assertEqual(self.workflow["concurrency"]["cancel-in-progress"], "false")
-        # Gitea is the only deploy path; the GitHub mirror holds no origin key.
-        for retired in ("deploy.yml", "bootstrap-ssh.yml"):
-            self.assertFalse((ROOT / ".github/workflows" / retired).exists())
-        for filename in ("ci.yml", "security.yml"):
-            self.assertEqual(set(read_yaml(ROOT / ".github/workflows" / filename)["on"]), {"workflow_call"})
+        self.assertFalse(any((ROOT / ".github/workflows").glob("*.y*ml")))
+        pages = read_yaml(PAGES)
+        self.assertEqual(set(pages["on"]), {"push", "workflow_dispatch"})
+        self.assertEqual(pages["on"]["push"]["branches"], ["master"])
+        self.assertEqual(pages["jobs"]["deploy"]["needs"], "build")
+        self.assertEqual(pages["jobs"]["deploy"]["if"], deploy["if"].replace("MESH_DEPLOY_READY", "MESH_PAGES_READY"))
 
     def test_origin_gate_matches_the_deploy_needs(self):
         origin = (ROOT / "deploy/gitea-origin.py").read_text()
@@ -143,17 +145,19 @@ class GiteaWorkflowTest(unittest.TestCase):
             self.assertIn(path, package["run"])
 
     def test_pinned_actions_and_job_shell_syntax(self):
-        step_groups = [job["steps"] for job in self.jobs.values()]
+        step_groups = [(job["steps"], True) for job in self.jobs.values()]
+        step_groups.extend((job["steps"], False) for job in read_yaml(PAGES)["jobs"].values())
         for action_file in (ROOT / ".gitea/actions").glob("*/action.yml"):
-            step_groups.append(read_yaml(action_file)["runs"]["steps"])
-        for steps in step_groups:
+            step_groups.append((read_yaml(action_file)["runs"]["steps"], True))
+        for steps, needs_submodules in step_groups:
             for step in steps:
                 action = step.get("uses")
                 if action and not action.startswith("./"):
                     self.assertRegex(action, ACTION_REF)
                 if "actions/checkout@" in (action or ""):
                     self.assertEqual(step["with"]["persist-credentials"], "false")
-                    self.assertEqual(step["with"]["submodules"], "recursive")
+                    if needs_submodules:
+                        self.assertEqual(step["with"]["submodules"], "recursive")
                 if "run" in step:
                     with self.subTest(step=step.get("name")):
                         bash = re.sub(r"\$\{\{.*?\}\}", "0" * 40, step["run"])

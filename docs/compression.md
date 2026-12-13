@@ -82,5 +82,4 @@ Use the existing deployment workflow, its readiness checks and rollback path.
 After deployment, verify the installed `build_version` through `/api/v1/node`,
 test gzip, Zstandard and identity responses, and verify decoded JSON. Record
 target-device and production-node measurements separately from the synthetic
-desktop results. A successful build or GitHub run alone does not identify the
-binary currently serving requests.
+desktop results. Check the running binary even when the Gitea build succeeds.

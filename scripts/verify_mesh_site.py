@@ -20,7 +20,7 @@ def verify():
         route = "/" if name == "index.html" else "/" + name
         request = Request(BASE + route, headers={
             "Cache-Control": "no-cache",
-            "User-Agent": "Mesh-Site-Verification/1.0 (+https://github.com/ziranlang/mesh)",
+            "User-Agent": "Mesh-Site-Verification/1.0 (+https://git.waozi.xyz/ziran/mesh-server)",
         })
         digest = hashlib.sha256()
         with urlopen(request, timeout=30) as response:

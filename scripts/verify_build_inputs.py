@@ -31,7 +31,8 @@ EXPECTED_GOLANGCI_LINT_INSTALL = "\n".join([
     '            "https://github.com/golangci/golangci-lint/releases/download/v${GOLANGCI_LINT_VERSION}/golangci-lint-${GOLANGCI_LINT_VERSION}-linux-amd64.tar.gz"',
     """          printf '%s  %s\\n' "$GOLANGCI_LINT_SHA256" "$RUNNER_TEMP/golangci-lint.tar.gz" | sha256sum --check --strict""",
     '          tar --extract --gzip --file "$RUNNER_TEMP/golangci-lint.tar.gz" --directory "$RUNNER_TEMP"',
-    '          install -m 0755 "$RUNNER_TEMP/golangci-lint-${GOLANGCI_LINT_VERSION}-linux-amd64/golangci-lint" /usr/local/bin/golangci-lint',
+    '          install -m 0755 "$RUNNER_TEMP/golangci-lint-${GOLANGCI_LINT_VERSION}-linux-amd64/golangci-lint" "$RUNNER_TEMP/golangci-lint"',
+    '          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"',
 ])
 
 
@@ -50,9 +51,9 @@ def dockerfile_references(dockerfile_text):
 def verify_build_inputs(root):
     root_path = Path(root)
     dockerfile_path = root_path / "Dockerfile"
-    workflow_path = root_path / ".github/workflows/ci.yml"
+    workflow_path = root_path / ".gitea/workflows/ci.yml"
     if not dockerfile_path.is_file() or not workflow_path.is_file():
-        raise BuildInputError("Dockerfile and .github/workflows/ci.yml must exist")
+        raise BuildInputError("Dockerfile and .gitea/workflows/ci.yml must exist")
 
     references = dockerfile_references(dockerfile_path.read_text())
     if tuple(references) != EXPECTED_BASE_IMAGES:

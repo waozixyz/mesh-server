@@ -17,10 +17,10 @@ class BuildInputTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
         dockerfile = root / "Dockerfile"
-        workflow = root / ".github/workflows/ci.yml"
+        workflow = root / ".gitea/workflows/ci.yml"
         workflow.parent.mkdir(parents=True)
         dockerfile.write_bytes((REPOSITORY / "Dockerfile").read_bytes())
-        workflow.write_bytes((REPOSITORY / ".github/workflows/ci.yml").read_bytes())
+        workflow.write_bytes((REPOSITORY / ".gitea/workflows/ci.yml").read_bytes())
         return dockerfile, workflow
 
     def test_accepts_verified_docker_and_linter_identities(self):
