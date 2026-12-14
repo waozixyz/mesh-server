@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- License the Mesh server under BSD-3-Clause.
+
 - Run the server tests in four parallel processes on every push and keep Go in
   the runner's shared tool cache, so CI finishes several minutes sooner. Tests
   that replace the default logger now also restore the `log` package output.
