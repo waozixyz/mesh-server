@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Allow the web game at `https://shovey.xyz` to sign in and sync progress.
+
 - License the Mesh server under BSD-3-Clause.
 
 - Run the server tests in four parallel processes on every push and keep Go in

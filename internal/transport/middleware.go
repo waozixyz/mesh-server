@@ -194,7 +194,21 @@ func MiddlewareAllowedOrigin(origin string) string {
 	if value.Scheme == "" || value.Host == "" || value.Path != "" || value.RawQuery != "" || value.Fragment != "" || (value.User != nil) {
 		return ""
 	}
-	if origin == "https://mesh-bew.pages.dev" || origin == "https://mesh.ziran-lang.org" || origin == "https://inbe.waozi.xyz" || origin == "https://innerbreeze.org" || origin == "https://uku.waozi.xyz" || origin == "https://shovey.waozi.xyz" || origin == "https://wurm.waozi.xyz" || origin == "https://dew.waozi.xyz" || origin == "https://arcade.waozi.xyz" || origin == "https://entity.waozi.xyz" || origin == "https://jungle.waozi.xyz" || origin == "https://dejungle.si" || origin == "https://waozi.xyz" {
+	switch origin {
+	case "https://mesh-bew.pages.dev",
+		"https://mesh.ziran-lang.org",
+		"https://inbe.waozi.xyz",
+		"https://innerbreeze.org",
+		"https://uku.waozi.xyz",
+		"https://shovey.xyz",
+		"https://shovey.waozi.xyz",
+		"https://wurm.waozi.xyz",
+		"https://dew.waozi.xyz",
+		"https://arcade.waozi.xyz",
+		"https://entity.waozi.xyz",
+		"https://jungle.waozi.xyz",
+		"https://dejungle.si",
+		"https://waozi.xyz":
 		return origin
 	}
 	if value.Scheme == "chrome-extension" && MiddlewareValidExtensionID(value.Host) {
