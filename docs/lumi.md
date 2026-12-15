@@ -156,3 +156,16 @@ existing `/etc/mesh/mesh.env` or a supplied `--env-file`, including
 the bot's identity before making changes and never prints the credential.
 Configure `MESH_LUMI_WEBHOOK_SECRET_FILE` and register the authenticated
 `/api/v1/lumi/telegram/webhook` endpoint separately after deploying the server.
+
+## Voice messages
+
+Set `MESH_WHISPER_MODEL` to the absolute path of a multilingual whisper.cpp
+model on the node and `MESH_WHISPER_CLI` to the installed `whisper-cli` path.
+The endpoint is disabled while the model path is empty. The CLI reads a WAV
+from standard input and prints the transcript. Only one clip is processed at
+a time, with two CPU threads and a 60-second timeout. It needs no paid API key.
+
+Send `POST /api/v1/lumi/transcribe` with the account bearer token and a JSON
+`audio` field containing standard base64 of a canonical 44-byte-header mono
+16 kHz 16-bit PCM WAV, up to one minute. The response contains `text`.
+Transcription is temporary. It creates no stored attachment or chat charge.

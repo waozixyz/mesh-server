@@ -80,6 +80,8 @@ type Config struct {
 	TelegramStarsPrices             map[string]protocol.TelegramStarsPrice
 	LumiCanvasURL                   string
 	FeedbackToken                   string
+	WhisperCLI                      string
+	WhisperModel                    string
 	ChatModel                       string
 	ChatDailyLimit                  int64
 	ChatGlobalDailyLimit            int64
@@ -386,6 +388,8 @@ func ForCommand(serving bool) Config {
 	result.ChatAPIKey = EnvStringOrFile("MESH_CHAT_API_KEY", "MESH_CHAT_API_KEY_FILE", "")
 	result.ChatAPIEndpoint = EnvString("MESH_CHAT_ENDPOINT", "")
 	result.FeedbackToken = EnvStringOrFile("MESH_FEEDBACK_TOKEN", "MESH_FEEDBACK_TOKEN_FILE", "")
+	result.WhisperCLI = EnvString("MESH_WHISPER_CLI", "whisper-cli")
+	result.WhisperModel = EnvString("MESH_WHISPER_MODEL", "")
 	result.LumiBotToken = EnvStringOrFile("MESH_LUMI_BOT_TOKEN", "MESH_LUMI_BOT_TOKEN_FILE", "")
 	result.LumiWebhookSecret = EnvStringOrFile("MESH_LUMI_WEBHOOK_SECRET", "MESH_LUMI_WEBHOOK_SECRET_FILE", "")
 	result.LumiOwnerID = EnvString("MESH_LUMI_OWNER_ID", "")

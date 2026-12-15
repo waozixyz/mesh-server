@@ -30,6 +30,7 @@ type Server struct {
 	Node                NodeIdentity
 	MoneroAddressLocks  sync.Map
 	MoneroStuckNotified sync.Map
+	voiceWorker         sync.Mutex
 	Signer              SignPrivateKey
 }
 

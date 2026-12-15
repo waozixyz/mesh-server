@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Transcribe signed-in Lumi voice messages on the node with a local Whisper model. Audio submitted for transcription stays out of account storage.
+
 - Show active users over 24 hours, 7 days and 30 days, database storage,
   sync traffic and possible spam warnings above a collapsed API reference.
 

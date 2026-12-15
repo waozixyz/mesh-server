@@ -1853,6 +1853,56 @@
       "summary": "Accept private-chat updates from the dedicated Lumi bot"
     }
   },
+  "/api/v1/lumi/transcribe": {
+    "post": {
+      "description": "Send a base64-encoded mono 16 kHz PCM16 WAV up to 60 seconds. The node returns text and does not store the clip.",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "properties": {
+                "audio": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "audio"
+              ],
+              "type": "object"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "description": "Transcript in the text field"
+        },
+        "400": {
+          "description": "Invalid voice clip"
+        },
+        "401": {
+          "description": "Account authentication required"
+        },
+        "422": {
+          "description": "No usable transcript"
+        },
+        "429": {
+          "description": "Transcription busy"
+        },
+        "503": {
+          "description": "Transcription unavailable"
+        }
+      },
+      "security": [
+        {
+          "bearerAuth": []
+        }
+      ],
+      "summary": "Transcribe a temporary Lumi voice clip"
+    }
+  },
   "/api/v1/packages/{app_id}/{asset}": {
     "get": {
       "parameters": [

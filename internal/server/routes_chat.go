@@ -3,6 +3,7 @@ package server
 import "net/http"
 
 func (server *Server) registerChat(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/v1/lumi/transcribe", server.handleVoiceTranscription)
 	mux.HandleFunc("POST /api/v1/chat/completions", server.handleChat)
 	mux.HandleFunc("POST /api/v1/lumi/developer", server.handleLumiDeveloper)
 	mux.HandleFunc("GET /api/v1/admin/lumi/developer", server.readLumiDeveloper)
