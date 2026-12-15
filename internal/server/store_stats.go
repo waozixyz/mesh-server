@@ -135,9 +135,14 @@ func storeStatsAvailableBytes(path string) StorageBytesResult {
 func storeStatsPublic(database *sql.DB, ctx context.Context, path string) PublicStatsResult {
 	var result PublicStatsResult
 	var stats PublicStats
-	destinations := [1]any{&stats.UserCount}
-	row := database.QueryRowContext(ctx, "SELECT COUNT(*) FROM server_users")
-	result.Error = row.Scan(destinations[:1:1]...)
+	// SQLite parses both CURRENT_TIMESTAMP and the RFC 3339 timestamps from sync.
+	row := database.QueryRowContext(ctx, `
+SELECT COUNT(*),
+       COUNT(*) FILTER (WHERE seen BETWEEN unixepoch('now', '-24 hours') AND unixepoch('now')),
+       COUNT(*) FILTER (WHERE seen BETWEEN unixepoch('now', '-7 days') AND unixepoch('now')),
+       COUNT(*) FILTER (WHERE seen BETWEEN unixepoch('now', '-30 days') AND unixepoch('now'))
+FROM (SELECT unixepoch(last_seen_at) AS seen FROM server_users)`)
+	result.Error = row.Scan(&stats.UserCount, &stats.Active24h, &stats.Active7d, &stats.Active30d)
 	if result.Error != nil {
 		return result
 	}

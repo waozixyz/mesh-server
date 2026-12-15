@@ -111,6 +111,8 @@ func newTestIdentityAt(t *testing.T, target any, baseURL string, seed byte) test
 
 func TestDocsEndpoints(t *testing.T) {
 	server, _, _ := testServer(t)
+	server.Metrics.SyncRequests.Store(123)
+	server.Metrics.RateLimitedRequests.Store(5)
 	handler := server.Routes()
 
 	root := httptest.NewRecorder()
@@ -121,7 +123,10 @@ func TestDocsEndpoints(t *testing.T) {
 	if !strings.Contains(root.Body.String(), "Mesh") {
 		t.Fatalf("root docs missing title: %s", root.Body.String())
 	}
-	for _, want := range []string{"Users", "Storage", "/"} {
+	for _, want := range []string{
+		"Active users", "Last 24 hours", "Last 7 days", "Last 30 days", "Storage",
+		"Sync requests</dt><dd>123", "Rate-limited requests</dt><dd>5", "Possible spam", "API reference",
+	} {
 		if !strings.Contains(root.Body.String(), want) {
 			t.Fatalf("root docs missing %q: %s", want, root.Body.String())
 		}

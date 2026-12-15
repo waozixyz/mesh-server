@@ -46,6 +46,10 @@ func (server *Server) verify(publicKey []byte, message []byte, signature []byte)
 func (server *Server) publicStats(ctx context.Context, databasePath string) PublicStatsResult {
 	var result PublicStatsResult
 	result.Value, result.Error = server.Store.PublicStats(ctx, databasePath)
+	if result.Error == nil {
+		result.Value.SyncRequests = server.Metrics.SyncRequests.Load()
+		result.Value.RateLimitedRequests = server.Metrics.RateLimitedRequests.Load()
+	}
 	return result
 }
 

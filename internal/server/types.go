@@ -25,12 +25,17 @@ type SyncDiagnosticReport struct {
 }
 
 type PublicStats struct {
-	UserCount        int64
-	StorageUsedBytes int64
-	StorageUsedGB    int64
-	StorageUsedText  string
-	AvailableBytes   int64
-	AvailableGB      int64
+	Active24h           int64
+	Active7d            int64
+	Active30d           int64
+	SyncRequests        uint64
+	RateLimitedRequests uint64
+	UserCount           int64
+	StorageUsedBytes    int64
+	StorageUsedGB       int64
+	StorageUsedText     string
+	AvailableBytes      int64
+	AvailableGB         int64
 }
 
 type PublicStatsResult struct {

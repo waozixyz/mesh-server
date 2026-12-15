@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Show active users over 24 hours, 7 days and 30 days, database storage,
+  sync traffic and possible spam warnings above a collapsed API reference.
+
 - Allow the web game at `https://shovey.xyz` to sign in and sync progress.
 
 - License the Mesh server under BSD-3-Clause.

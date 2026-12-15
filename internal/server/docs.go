@@ -6,7 +6,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"strings"
 	"sync"
 
 	"mesh/internal/docs"
@@ -35,14 +34,40 @@ func docsWritePage(writer io.Writer, format string, before string, status string
 	return result
 }
 
-var StatusTemplate = "<footer class=\"status\" aria-label=\"Users: %d; Storage: %d/%d GB\">\n<span><strong>Users</strong> %d</span>\n<span><strong>Storage</strong> %d/%d GB</span>\n</footer>"
 var cachedSpec CachedBytes
-var pageHeader string
-var pageFooter = "\n<footer class=\"footer\">&copy; 2026 <a href=\"https://ziran-lang.org\">Ziran</a></footer>\n</main>\n</body>\n</html>"
 
-func docsPageHeader() string {
-	sections := docs.PageSections()
-	return strings.Join(sections[:5:5], "")
+func storageSize(bytes int64) string {
+	for _, unit := range []struct {
+		size int64
+		name string
+	}{
+		{1 << 40, "TiB"},
+		{1 << 30, "GiB"},
+		{1 << 20, "MiB"},
+		{1 << 10, "KiB"},
+	} {
+		if bytes >= unit.size {
+			return fmt.Sprintf("%.1f %s", float64(bytes)/float64(unit.size), unit.name)
+		}
+	}
+	return fmt.Sprintf("%d B", bytes)
+}
+
+func docsStats(stats PublicStats) string {
+	var fraction float64
+	if stats.StorageUsedBytes > 0 {
+		used := float64(stats.StorageUsedBytes)
+		fraction = used / (used + float64(stats.AvailableBytes))
+	}
+	var warningClass, warning string
+	if stats.RateLimitedRequests > 0 {
+		warningClass = " warning"
+		warning = docs.SpamWarning
+	}
+	return fmt.Sprintf(docs.StatsFormat,
+		stats.UserCount, stats.Active24h, stats.Active7d, stats.Active30d,
+		storageSize(stats.StorageUsedBytes), storageSize(stats.AvailableBytes), fraction,
+		stats.SyncRequests, warningClass, stats.RateLimitedRequests, warning)
 }
 
 func docsBuildSpecJSON() []byte {
@@ -65,28 +90,17 @@ func docsHandle(writer http.ResponseWriter, request *http.Request, databasePath 
 		return
 	}
 	loaded := read(request.Context(), databasePath)
-	statusHTML := "<p class=\"status-error\">Stats are temporarily unavailable.</p>"
+	statusHTML := docs.StatsUnavailable
 	if loaded.Error != nil {
 		slog.Error("load public stats", "error", loaded.Error)
 	} else {
-		stats := loaded.Value
-		usedGB := stats.StorageUsedGB
-		if stats.StorageUsedBytes > 0 && usedGB == 0 {
-			usedGB = 1
-		}
-		totalGB := usedGB + stats.AvailableGB
-		statusHTML = fmt.Sprintf("<footer class=\"status\" aria-label=\"Users: %d; Storage: %d/%d GB\">\n<span><strong>Users</strong> %d</span>\n<span><strong>Storage</strong> %d/%d GB</span>\n</footer>",
-			int64(stats.UserCount), int64(usedGB), int64(totalGB), int64(stats.UserCount), int64(usedGB), int64(totalGB))
+		statusHTML = docsStats(loaded.Value)
 	}
 	writer.Header().Set("Content-Type", "text/html; charset=utf-8")
 	writer.WriteHeader(200)
-	docsWritePage(io.Writer(writer), "%s%s%s", pageHeader, statusHTML, pageFooter)
+	docsWritePage(io.Writer(writer), "%s%s%s", docs.PageHeader, statusHTML, docs.PageFooter)
 }
 
 func init() {
 	cachedSpec = sync.OnceValue(docsBuildSpecJSON)
-}
-
-func init() {
-	pageHeader = docsPageHeader()
 }

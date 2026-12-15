@@ -147,8 +147,8 @@ func TestContractDocsHandlerAgainstBaseline(t *testing.T) {
 	sentinel := errors.New("documentation dependency failure")
 	stats := []PublicStats{
 		{},
-		{UserCount: 42, StorageUsedBytes: 1, AvailableGB: 10},
-		{UserCount: 7, StorageUsedBytes: 1 << 30, StorageUsedGB: 1, AvailableGB: 10},
+		{UserCount: 42, Active24h: 3, Active7d: 9, Active30d: 12, StorageUsedBytes: 1, AvailableBytes: 10 << 30, SyncRequests: 123, RateLimitedRequests: 5},
+		{UserCount: 7, StorageUsedBytes: 1 << 30, AvailableBytes: 10 << 30},
 		{UserCount: -1, StorageUsedBytes: -1, StorageUsedGB: -2, AvailableGB: -3},
 		{UserCount: math.MaxInt64, StorageUsedGB: math.MaxInt64, AvailableGB: 1},
 		{UserCount: math.MinInt64, StorageUsedGB: math.MinInt64, AvailableGB: -1},
