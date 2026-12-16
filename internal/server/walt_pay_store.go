@@ -7,6 +7,7 @@ import (
 	"errors"
 	"strconv"
 
+	"mesh/internal/dbutil"
 	"mesh/internal/ledger"
 )
 
@@ -66,7 +67,7 @@ func waltSettle(db *sql.DB, ctx context.Context, store, node string, item waltRe
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer dbutil.IgnoreCleanupError(tx.Rollback)
 	if _, err = tx.ExecContext(ctx, "UPDATE walt_intents SET id=id WHERE id=?", item.ExternalID); err != nil {
 		return err
 	}
@@ -93,7 +94,7 @@ func waltSettle(db *sql.DB, ctx context.Context, store, node string, item waltRe
 		}
 	case "PAID":
 		event := ledger.TokenEventInput{AccountID: order.Account, AppID: order.App, EventType: "credit", AmountDelta: order.Units, SourceType: "walt_order", SourceRef: store + ":" + provider}
-		credit := tokenLedgerCreditPaymentTx(tx, ctx, signer, "walt_order", event.SourceRef, event, errors.New("Walt issuer unavailable"))
+		credit := tokenLedgerCreditPaymentTx(tx, ctx, signer, "walt_order", event.SourceRef, event, errors.New("issuer unavailable"))
 		if credit.Error != nil {
 			return credit.Error
 		}

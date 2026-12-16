@@ -20,7 +20,7 @@ All client endpoints require the existing account bearer. Intent creation additi
 | `POST /intents` | `{app_id,product_id,request_id,expected_amount_atoms:string,expected_token_units:string}`. Same account/app/request recovers original immutable terms. New stale quotes return 409 `quote_changed`; changed retry terms return 409. |
 | `GET /orders/{id}` | Original owner/issuer only. Advances one bounded reconciliation page for redeemed orders, then returns normalized state and ledger receipt reference. Provider failure returns 503, preserving the order. |
 
-Intent/order replies have `id` (64 lowercase hex), `account_id`, `app_id`, `product_id`, `currency:"BTC"`, `amount_atoms` and `token_units` as decimal integer strings, `expires_at` in Unix seconds, and `status`. Status is `awaiting_payer`, `creating`, `active`, `expired`, `cancelled` or `credited`. Only `credited` has nonempty `receipt_id`; the ordinary issuer receipt endpoint resolves that signed receipt. A still-unredeemed unexpired intent has `bot_url=https://t.me/inlumi_bot?start=dew_<43-base64url-characters>`. No client-supplied price or token-unit value sets the quote; expected values only verify review consistency.
+Intent/order replies have `id` (64 lowercase hex), `account_id`, `app_id`, `product_id`, `currency:"BTC"`, `amount_atoms` and `token_units` as decimal integer strings, `expires_at` in Unix seconds, and `status`. `expires_at` is exclusively the deadline for first redemption of the bot handoff, not the provider order expiry. Only an unredeemed pending intent derives `expired` from that deadline. Once redeemed, `creating` and `active` remain pending regardless of that timestamp until authenticated provider status resolves the order. Clients must follow `status`, not expire redeemed orders from `expires_at`. The official provider preview separately documents `expirationDateTime`; this implementation does not expose or approximate it using the handoff deadline. Status is `awaiting_payer`, `creating`, `active`, `expired`, `cancelled` or `credited`. Only `credited` has nonempty `receipt_id`; the ordinary issuer receipt endpoint resolves that signed receipt. A still-unredeemed unexpired intent has `bot_url=https://t.me/inlumi_bot?start=dew_<43-base64url-characters>`. No client-supplied price or token-unit value sets the quote; expected values only verify review consistency.
 
 Reasons: `merchant_not_configured`, `product_eligibility_unconfirmed`, `bot_not_ready`, `issuer_unavailable`, `app_unavailable`, `telegram_link_required`, `products_unavailable`. Clients must independently enforce immutable distribution gates: exclude F-Droid and Play, preserve Play billing, deny unknown editions. An edition string supplied over HTTP is not attestation.
 
@@ -30,7 +30,7 @@ Reasons: `merchant_not_configured`, `product_eligibility_unconfirmed`, `bot_not_
 
 The existing authenticated Lumi webhook preserves Stars dispatch, then consumes only `/start dew_…` payment commands. Groups, bots, foreign commands, wrong payer, changed links and expired first redemptions cannot create an order. Payment commands never enter Lumi queues, models or support conversations. Same-payer retry recovers the same external ID. A durable `(bot,updateId)` claim suppresses repeated replies. The only future delivery is a webhook-response `sendMessage` with the provider link in a regular first inline URL button labeled `👛 Walt Pay`. No outgoing bot call or real message was used during implementation/tests. Telegram webhook-response delivery has no acknowledgement: if a response is lost, repeat the saved handoff as a new Telegram update to recover the same order. No credit depends on that reply.
 
-The server lifecycle runs one reconciliation page per minute while a store/key is configured, including when new intents are disabled. Owner polling and signed webhooks also advance the durable store cursor. At the end it cycles to zero so older unpaid/expired orders are revisited. There is no separate service. After local expiry, missing-provider orders are reconciled rather than creating a fresh payable order. Provider-paid orders remain creditable after local close/expiry, even if a create response was lost. Issuer unavailability and transaction failure leave the page/order retryable.
+The server lifecycle runs one reconciliation page per minute while a store/key is configured, including when new intents are disabled. Owner polling and signed webhooks also advance the durable store cursor. At the end it cycles to zero so older unpaid/expired orders are revisited. There is no separate service. An expired first redemption cannot create an order. A durably redeemed intent can recover its cached provider link or retry an ambiguous create after the handoff deadline using the exact persisted JSON and external ID; it never allocates another attempt. `ALREADY` recovers an existing upstream order, and `SUCCESS` may complete a previously redeemed attempt that never reached the provider. For example, redemption at minute 14 may produce an order payable until minute 29; it must not appear expired at minute 15. Only provider `EXPIRED` ends that redeemed order as expired. Provider-paid orders remain creditable after local close/expiry, even if a create response was lost. Issuer unavailability and transaction failure leave the page/order retryable.
 
 Settlement locks the local order, calls existing `tokenLedgerCreditPaymentTx` with provider/source `walt_order` and stable `store:provider-order-id`, then writes the receipt/state in the same SQLite transaction. The ledger's independent payment uniqueness also prevents double credit across different event IDs, poll races and crashes. `ACTIVE`, `EXPIRED` and `CANCELLED` cannot undo a receipt. Account deletion cascades pending local intents, so deleted accounts cannot receive later credit.
 
@@ -46,12 +46,18 @@ This milestone changes no live environment, sends no payment, performs no login,
 
 `make -f Makefile test TEST_PACKAGES=./internal/server TEST_FLAGS='-run ^TestWalt -count=1 -timeout=3m'` uses the verified current liboqs build and repository CGO settings. Synthetic transport fixtures intercept all merchant traffic; Telegram fixtures do not contact a real bot. Tests cover exact decimals/overflow, signature raw bytes, unsafe links, signed account authorization, stale quotes, immutable retries, payer/group rejection, no token ingestion, ambiguous create recovery, durable update replay, issuer failure rollback, paid-after-expiry, concurrent single receipt, failed-state ordering, forged webhook bodies and reconciliation corroboration.
 
-Final local verification passed on 2026-12-16: Walt plus existing Telegram Stars,
-Lumi Telegram, startup and configuration regression selections (5.497 seconds);
-all six Walt tests with `-race` (1.790 seconds); and the native executable build
+Local verification passed on 2026-12-16 after the handoff-expiry correction:
+Walt plus existing Telegram Stars, Lumi Telegram, startup and configuration
+regression selections (2.242 seconds); all seven Walt tests with `-race`
+(1.393 seconds); golangci-lint 2.14.0 with `mesh_embedded` (zero issues);
+and the native executable build
 using `make -f Makefile build GOFLAGS='-mod=mod -p=2'`. The published official
 signature vector, durable pagination, expired first redemption, unrelated store
 currencies and simulated failure between ledger/order persistence also pass.
+The added lifetime regression redeems during the handoff's last minute, recovers
+the cached link after that deadline without another create, retains `active`,
+and separately verifies later `PAID` credit and provider `EXPIRED`. Ambiguous
+creation also recovers the identical request after the handoff deadline.
 `gofmt` and `git diff --check` passed. These are local checks, not CI or live
 merchant/payment verification. The build used the current dirty source tree;
 its pre-commit manifest is not a release/deployment attestation.

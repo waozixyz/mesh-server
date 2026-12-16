@@ -174,6 +174,15 @@ func TestWaltBotBindingNoIngestionAndCreateRetry(t *testing.T) {
 	if response := call(); response.Code != 503 {
 		t.Fatal(response.Code, response.Body.String())
 	}
+	// The first create may have reached the provider. Its retry must remain
+	// creating and recover the identical order after the handoff deadline.
+	if _, err := f.store.Database.Exec("UPDATE walt_intents SET expires=1 WHERE id=?", reply.ID); err != nil {
+		t.Fatal(err)
+	}
+	order, err := waltScan(f.store.Database.QueryRow("SELECT "+waltColumns+" FROM walt_intents WHERE id=?", reply.ID))
+	if err != nil || waltPublic(order, &f.server.Cfg).Status != "creating" {
+		t.Fatal("ambiguous creation expired locally", err)
+	}
 	if response := call(); response.Code != 200 || !strings.Contains(response.Body.String(), "Walt Pay") {
 		t.Fatal(response.Code, response.Body.String())
 	}
@@ -186,6 +195,73 @@ func TestWaltBotBindingNoIngestionAndCreateRetry(t *testing.T) {
 	var count int
 	if err := f.store.Database.QueryRow("SELECT COUNT(*) FROM server_lumi_updates WHERE text LIKE '%dew_%'").Scan(&count); err != nil || count != 0 {
 		t.Fatal("payment token ingested", err)
+	}
+}
+
+func TestWaltLateRedemptionFollowsProviderLifetime(t *testing.T) {
+	for _, terminal := range []string{"PAID", "EXPIRED"} {
+		t.Run(terminal, func(t *testing.T) {
+			f := newWaltFixture(t)
+			reply := waltReserve(t, f)
+			// The user opens a fifteen-minute handoff during its last minute.
+			if _, err := f.store.Database.Exec("UPDATE walt_intents SET expires=? WHERE id=?", time.Now().Unix()+60, reply.ID); err != nil {
+				t.Fatal(err)
+			}
+			posts := 0
+			state := "ACTIVE"
+			waltProviderFixture(t, func(r *http.Request) string {
+				if r.Method == "POST" {
+					posts++
+					var input waltCreateRequest
+					if json.NewDecoder(r.Body).Decode(&input) != nil || input.Timeout != 900 || input.ExternalID != reply.ID {
+						t.Error("late redemption changed persisted timeout")
+					}
+					return fmt.Sprintf(`{"status":"SUCCESS","data":{"id":"10030467668508673","status":"ACTIVE","amount":{"amount":"0.00037000","currencyCode":"BTC"},"expirationDateTime":%q,"directPayLink":"https://t.me/walt/start?startapp=wpay_order-orderId__10030467668508673"}}`, time.Now().Add(15*time.Minute).UTC().Format(time.RFC3339))
+				}
+				return fmt.Sprintf(`{"status":"SUCCESS","data":{"items":[{"id":10030467668508673,"externalId":%q,"customerTelegramUserId":1234,"amount":{"amount":"0.00037000","currencyCode":"BTC"},"status":%q}]}}`, reply.ID, state)
+			})
+			update := TelegramUpdate{UpdateId: 333, Message: TelegramMessage{From: TelegramUser{ID: 1234}, Chat: TelegramChat{ID: 1234, Type: "private"}, Text: "/start " + strings.TrimPrefix(reply.BotURL, "https://t.me/inlumi_bot?start=")}}
+			bot := func() *httptest.ResponseRecorder {
+				return starsRequest(f.handler, "POST", starsWebhook, "", f.server.Cfg.LumiWebhookSecret, update)
+			}
+			if response := bot(); response.Code != 200 || !strings.Contains(response.Body.String(), "Walt Pay") {
+				t.Fatal("late first redemption", response.Code, response.Body.String())
+			}
+			// Simulate the handoff deadline passing while the actual provider order
+			// still has fourteen minutes to pay. New updates recover its cached link.
+			if _, err := f.store.Database.Exec("UPDATE walt_intents SET expires=1 WHERE id=?", reply.ID); err != nil {
+				t.Fatal(err)
+			}
+			update.UpdateId++
+			if response := bot(); response.Code != 200 || !strings.Contains(response.Body.String(), "Walt Pay") || posts != 1 {
+				t.Fatal("existing order could not recover after handoff deadline", response.Code)
+			}
+			poll := func() waltReply {
+				t.Helper()
+				response := starsRequest(f.handler, "GET", waltRoot+"/orders/"+reply.ID, f.owner.Token, "", nil)
+				var order waltReply
+				if response.Code != 200 || json.Unmarshal(response.Body.Bytes(), &order) != nil {
+					t.Fatal(response.Code, response.Body.String())
+				}
+				return order
+			}
+			active := poll()
+			if active.Status != "active" || active.Expires != 1 || active.BotURL != "" || active.Receipt != "" {
+				t.Fatal("handoff deadline overrode provider ACTIVE", active)
+			}
+			state = terminal
+			result := poll()
+			var credits int
+			if err := f.store.Database.QueryRow("SELECT COUNT(*) FROM token_ledger WHERE source_type='walt_order'").Scan(&credits); err != nil {
+				t.Fatal(err)
+			}
+			if terminal == "PAID" && (result.Status != "credited" || result.Receipt == "" || credits != 1) {
+				t.Fatal("late payment lost", result, credits)
+			}
+			if terminal == "EXPIRED" && (result.Status != "expired" || result.Receipt != "" || credits != 0) {
+				t.Fatal("provider expiry ignored", result, credits)
+			}
+		})
 	}
 }
 

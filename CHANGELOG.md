@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Keep redeemed Walt orders pending beyond the bot handoff deadline. Recover
+  the same immutable provider request after ambiguous creation and use provider
+  status, rather than the handoff timestamp, to expire active orders.
+
 - Add disabled-by-default Walt Pay merchant intents, the existing Lumi bot bridge,
   authenticated webhooks and bounded reconciliation with atomic issuer receipts.
   Preserve direct Bitcoin funding and Play billing; activation requires merchant

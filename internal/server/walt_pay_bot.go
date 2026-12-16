@@ -11,14 +11,18 @@ import (
 	"strings"
 	"time"
 
+	"mesh/internal/dbutil"
 	"mesh/internal/settings"
 	"mesh/internal/telegram"
 	"mesh/internal/transport"
 )
 
 func waltCreate(ctx context.Context, db *sql.DB, cfg *settings.Config, order waltIntent) (string, error) {
-	if order.Expires <= time.Now().Unix() {
-		return "", errors.New("expired order requires reconciliation")
+	// First redemption is atomically checked against the handoff deadline by
+	// waltBotHandle. A claimed intent must recover the same provider order even
+	// after that deadline; an ambiguous POST retries its persisted external ID.
+	if order.Redeemed == 0 {
+		return "", errors.New("intent redemption required")
 	}
 	if order.Provider != "" && waltPayLinkValid(order.Link) {
 		return order.Link, nil
@@ -35,7 +39,7 @@ func waltCreate(ctx context.Context, db *sql.DB, cfg *settings.Config, order wal
 	id, err := strconv.ParseInt(response.Data.ID, 10, 64)
 	amount, moneyErr := waltAtoms(response.Data.Amount)
 	if (response.Status != "SUCCESS" && response.Status != "ALREADY") || err != nil || id <= 0 || strconv.FormatInt(id, 10) != response.Data.ID || moneyErr != nil || amount != order.Amount || !waltPayLinkValid(response.Data.Link) {
-		return "", errors.New("Walt create response mismatch")
+		return "", errors.New("provider create response mismatch")
 	}
 	switch response.Data.Status {
 	case "ACTIVE", "PAID", "EXPIRED", "CANCELLED":
@@ -79,7 +83,7 @@ func waltBotHandle(service ChatService, node string, w http.ResponseWriter, r *h
 		transport.WriteError(w, 503, "Walt bridge unavailable")
 		return true
 	}
-	defer tx.Rollback()
+	defer dbutil.IgnoreCleanupError(tx.Rollback)
 	order, err := waltScan(tx.QueryRowContext(ctx, "SELECT "+waltColumns+" FROM walt_intents WHERE token_hash=?", waltHash(token)))
 	cfg := service.Configuration
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

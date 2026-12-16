@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"mesh/internal/dbutil"
 )
 
 const waltProviderURL = "https://pay.walt.io"
@@ -124,12 +126,12 @@ func waltCall(ctx context.Context, key, method, path string, input, output any) 
 	request.Header.Set("Content-Type", "application/json")
 	response, err := waltHTTPClient.Do(request)
 	if err != nil {
-		return errors.New("Walt provider unavailable")
+		return errors.New("provider unavailable")
 	}
-	defer response.Body.Close()
+	defer dbutil.IgnoreCleanupError(response.Body.Close)
 	raw, err := io.ReadAll(io.LimitReader(response.Body, 1048577))
 	if err != nil || len(raw) > 1048576 || response.StatusCode != 200 {
-		return errors.New("Walt provider rejected request")
+		return errors.New("provider rejected request")
 	}
 	if json.Unmarshal(raw, output) != nil {
 		return errors.New("invalid Walt response")

@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"mesh/internal/authn"
+	"mesh/internal/dbutil"
 	"mesh/internal/settings"
 	"mesh/internal/transport"
 	"mesh/internal/wire"
@@ -101,7 +102,9 @@ func waltPublic(order waltIntent, cfg *settings.Config) waltReply {
 	case "CANCELLED":
 		reply.Status = "cancelled"
 	}
-	if order.State != "credited" && order.Expires <= time.Now().Unix() {
+	// This deadline only bounds first redemption. Once claimed, the upstream
+	// order may remain payable for its full timeout starting at creation.
+	if order.Redeemed == 0 && order.State == "pending" && order.Expires <= time.Now().Unix() {
 		reply.Status = "expired"
 	}
 	if order.Redeemed == 0 && reply.Status == "awaiting_payer" && order.Store == cfg.WaltPay.Store && waltUnavailable(cfg, order.App) == "" && order.Hash == waltHash(waltToken(cfg.WaltPay.Key, order.ID)) {
@@ -201,7 +204,7 @@ func (server *Server) handleWaltIntent(w http.ResponseWriter, r *http.Request) {
 		transport.WriteError(w, 503, "Walt store unavailable")
 		return
 	}
-	defer tx.Rollback()
+	defer dbutil.IgnoreCleanupError(tx.Rollback)
 	var buyer int64
 	err = tx.QueryRowContext(r.Context(), "SELECT b.telegram_id FROM server_lumi_telegram b JOIN server_apps a ON a.app_id=? AND a.status='active' WHERE b.account_id=? AND NOT EXISTS(SELECT 1 FROM server_app_manifests m WHERE m.app_id=a.app_id AND (m.status<>'active' OR (m.expires_at>0 AND m.expires_at<=?)))", input.App, owner, time.Now().Unix()).Scan(&buyer)
 	if err != nil || buyer <= 0 {
@@ -355,7 +358,7 @@ func (server *Server) handleWaltWebhook(w http.ResponseWriter, r *http.Request) 
 		transport.WriteError(w, 503, "Walt event store unavailable")
 		return
 	}
-	defer tx.Rollback()
+	defer dbutil.IgnoreCleanupError(tx.Rollback)
 	for _, rawEvent := range events {
 		var event waltEvent
 		if json.Unmarshal(rawEvent, &event) != nil || event.ID <= 0 || event.Payload.ID <= 0 || event.Payload.ExternalID == "" || (event.Type != "ORDER_PAID" && event.Type != "ORDER_FAILED") {
