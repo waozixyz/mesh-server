@@ -2584,7 +2584,9 @@ def run_listener(binary, host, database, oracle, server_mode=False):
                 backup_restart = prepare_backup_restart(host, port, database)
                 _, closing_stream = open_sync_socket(resources, host, port, bearer)
                 assert read_sync_event(closing_stream)["type"] == "sync_ready"
-                open_sync_socket(resources, host, port, bearer)
+                _, second_stream = open_sync_socket(resources, host, port, bearer)
+                # Upgrade headers precede hub registration; sync_ready confirms it.
+                assert read_sync_event(second_stream)["type"] == "sync_ready"
                 usage = node_status(host, port)["usage"]
                 assert usage["connected_users"] == 1 and usage["connected_websocket_clients"] == 2, usage
                 with closing(HTTPConnection(host, port, timeout=5)) as connection:
