@@ -1,7 +1,8 @@
 # Direct Bitcoin deposits
 
-Bitcoin receiving uses the existing owner's full Wasabi wallet through Wasabi's
-native authenticated JSON-RPC. Other-coin swaps belong to Trocador; Bitcoin
+Bitcoin receiving uses a full Wasabi wallet through Wasabi's native authenticated
+JSON-RPC. The dedicated server wallet runs independently of Omega; it does not
+copy the owner's desktop wallet or seed. Other-coin swaps belong to Trocador; Bitcoin
 receiving never calls a swap provider. The Monero implementation remains in place.
 
 `GET /api/v1/tokens/purchases/bitcoin/address` requires the account bearer token.
@@ -64,7 +65,9 @@ outpoint or wallet mismatch makes no balance changes.
 
 The implementation does not create, recover, load or start wallets, enable RPC,
 broadcast transactions, start coinjoin, or use an alternate backend. The existing
-wallet must be loaded and synchronized in Wasabi with its RPC enabled. Configure:
+wallet must be loaded and synchronized in Wasabi with its RPC enabled. A separate
+operations provisioner installs the official headless daemon, creates the new
+wallet and verifies a protected recovery backup. Configure:
 
 - `MESH_BITCOIN_WALLET_RPC_URL`: exact wallet URL, e.g. `http://127.0.0.1:37128/WalletName`.
 - `MESH_BITCOIN_WALLET_RPC_USER` and `MESH_BITCOIN_WALLET_RPC_PASSWORD_FILE`
@@ -77,12 +80,23 @@ wallet must be loaded and synchronized in Wasabi with its RPC enabled. Configure
   and credits. Reconciliation continues for tracked deposits even if the
   purchase UI is disabled.
 
-Read-only inspection on Omega found `~/.walletwasabi/client/Config.json`, RPC
-**disabled**, loopback port 37128 prefixes and existing RPC credentials. No wallet
-name or running Wasabi process/version was established. No configuration,
-wallet/service state or live balance was changed. Fixture tests verify protocol
-behavior; a live connection to the explicitly selected owner wallet remains to
-be configured and verified separately before use.
+The server wallet uses official Wasabi 2.8.5 `wassabeed`, with RPC restricted to
+authenticated loopback access. Automatic CoinJoin is disabled. It obtains network
+data through Wasabi's remote Bitcoin connectivity without a local full node.
+Setting `DustThreshold` to zero preserves visibility of small incoming outputs;
+Mesh applies its own configured credit minimum. The daemon and Mesh application
+are separate services. Installing the daemon does not enable Mesh public payment
+capability: binding the live Mesh configuration, synchronization checks and a
+verified recovery backup are separate deployment checks.
+
+Owner recovery material includes the twelve words, exact passphrase, encrypted
+native wallet JSON, checksums and a README. Recovery verification uses Wasabi's
+native `recoverwallet` on a temporary unloaded wallet and compares its master
+fingerprint, BIP84/BIP86 account public keys and chain code with the original.
+The temporary wallet is removed while the daemon is stopped. An independent
+owner-controlled backup protects against loss of the server. Credentials and
+recovery words must never enter source control, logs or chat. Server paths and
+installation receipts belong in the private operations repository.
 
 Wasabi documents these native calls at
 <https://docs.wasabiwallet.io/using-wasabi/RPC.html>; current source is
