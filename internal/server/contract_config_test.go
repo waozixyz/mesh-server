@@ -298,6 +298,7 @@ var configEnvironmentKeys = []string{
 	"MESH_CHAT_API_KEY_FILE",
 	"MESH_CHAT_ENDPOINT",
 	"MESH_CHAT_MODEL",
+	"MESH_LUMI_FEEDBACK_VISION_MODEL",
 	"MESH_CHAT_DAILY_LIMIT",
 	"MESH_CHAT_GLOBAL_DAILY_LIMIT",
 	"MESH_FEEDBACK_TOKEN",
@@ -363,8 +364,21 @@ func assertConfigurationMatchesBaseline(t *testing.T) settings.Config {
 	expected := baselineLoadConfig()
 	actualType := reflect.TypeOf(actual)
 	expectedType := reflect.TypeOf(expected)
-	if actualType.NumField() != expectedType.NumField()+11 {
+	extensions := []string{
+		"BitcoinConfirmationsRequired", "BitcoinMinimumAtomicAmount", "BitcoinNetwork",
+		"BitcoinReconcileSeconds", "BitcoinWalletRPCPassword", "BitcoinWalletRPCURL",
+		"BitcoinWalletRPCUser", "DewGiftsEnabled", "GooglePackageApps", "GoogleSignInClientIDs",
+		"LumiFeedbackVisionModel", "LumiGroupID", "PremiumAliasesEnabled", "ShoveyIslandLaunchAt",
+		"StoragePlansEnabled", "TelegramStarsApps", "TelegramStarsPrices", "TrashPurgeDays",
+		"UnlockTrialUntil", "WhisperCLI", "WhisperModel",
+	}
+	if actualType.NumField() != expectedType.NumField()+len(extensions) {
 		t.Fatal("configuration fields changed")
+	}
+	for _, name := range extensions {
+		if _, ok := actualType.FieldByName(name); !ok {
+			t.Fatalf("configuration extension missing: %s", name)
+		}
 	}
 	for i := 0; i < expectedType.NumField(); i++ {
 		want := expectedType.Field(i)

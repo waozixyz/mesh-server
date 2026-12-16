@@ -19,6 +19,9 @@ func (server *Server) registerChat(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/feedback", server.handleFeedbackSubmit)
 	mux.HandleFunc("GET /api/v1/feedback", server.handleFeedbackList)
 	mux.HandleFunc("GET /api/v1/admin/feedback", server.handleFeedbackInbox)
+	mux.HandleFunc("GET /api/v1/admin/feedback/telegram/media/{id}", func(writer http.ResponseWriter, request *http.Request) {
+		lumiFeedbackMedia(serverChatService(server), writer, request)
+	})
 	mux.HandleFunc("POST /api/v1/admin/feedback/reply", server.handleFeedbackReply)
 }
 

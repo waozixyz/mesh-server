@@ -90,6 +90,7 @@ type Config struct {
 	WhisperCLI                      string
 	WhisperModel                    string
 	ChatModel                       string
+	LumiFeedbackVisionModel         string
 	ChatDailyLimit                  int64
 	ChatGlobalDailyLimit            int64
 }
@@ -422,6 +423,7 @@ func ForCommand(serving bool) Config {
 	result.TelegramStarsPrices = StarsPrices(EnvString("MESH_TELEGRAM_STARS_PRICES", ""))
 	result.LumiCanvasURL = EnvString("MESH_LUMI_CANVAS_URL", "https://inbe.waozi.xyz/build/telegram/index.html")
 	result.ChatModel = EnvString("MESH_CHAT_MODEL", "glm-4.7-flash")
+	result.LumiFeedbackVisionModel = EnvString("MESH_LUMI_FEEDBACK_VISION_MODEL", "")
 	result.ChatDailyLimit = EnvInt64("MESH_CHAT_DAILY_LIMIT", 20)
 	result.ChatGlobalDailyLimit = EnvInt64("MESH_CHAT_GLOBAL_DAILY_LIMIT", 1000)
 	return result

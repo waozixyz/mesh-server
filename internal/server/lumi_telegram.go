@@ -46,6 +46,9 @@ type TelegramMessage struct {
 	Text            string        `json:"text"`
 	MessageThreadId int64         `json:"message_thread_id"`
 	ReplyToMessage  TelegramReply `json:"reply_to_message"`
+	Caption         string        `json:"caption"`
+	Photo           []LumiPhoto   `json:"photo"`
+	Document        *LumiDocument `json:"document,omitempty"`
 }
 
 type TelegramCallback struct {
@@ -489,6 +492,9 @@ func lumiTelegramWebhook(service ChatService, entryService AccountEntries, write
 		return
 	}
 	text := parsed.Message
+	if callback.ID == "" && lumiFeedbackHandle(service, writer, request, update.UpdateId, message, parsed) {
+		return
+	}
 	if callback.ID == "" && text == "/paysupport" {
 		if !telegram.Deliver(service.Configuration.LumiBotToken, sender.ID, "For help with a Telegram Stars purchase or refund, send /feedback followed by a description. Include the date and Dew pack. Keep your passwords and sign-in codes private.", "", "") {
 			transport.WriteError(writer, 503, "Telegram payment support temporarily unavailable")

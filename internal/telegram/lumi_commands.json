@@ -16,5 +16,7 @@
   {"command":"practices","description":"Open your practices"},
   {"command":"progress","description":"Show a chart: /progress <sessions|meditation|retention|habits> [1–31 days]"},
   {"command":"feedback","description":"Draft feedback for your approval: /feedback <text>"},
+  {"command":"support","description":"Start maintainer-visible Breeze feedback with Lumi"},
+  {"command":"end","description":"End maintainer-visible feedback"},
   {"command":"cancel","description":"Cancel a pending diary or habit choice"}
 ]

@@ -83,6 +83,14 @@ func feedbackHTTPSubmit(service ChatService, writer http.ResponseWriter, request
 }
 
 func feedbackHTTPList(service ChatService, writer http.ResponseWriter, request *http.Request, admin bool) {
+	if request.URL.Query().Get("source") == "telegram_support" {
+		if !admin {
+			transport.WriteError(writer, 403, "operator feedback access required")
+			return
+		}
+		lumiFeedbackInbox(service, writer, request)
+		return
+	}
 	user := ""
 	if admin {
 		if !feedbackHTTPRequireOperator(service, writer, request) {

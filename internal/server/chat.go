@@ -46,6 +46,29 @@ type ChatMessage struct {
 	Content    string         `json:"content,omitempty"`
 	ToolCallId string         `json:"tool_call_id,omitempty"`
 	ToolCalls  []ChatToolCall `json:"tool_calls,omitempty"`
+	// Parts are provider-only. Account API JSON cannot set this field.
+	Parts []ChatContentPart `json:"-"`
+}
+
+type ChatContentPart struct {
+	Type     string        `json:"type"`
+	Text     string        `json:"text,omitempty"`
+	ImageURL *ChatImageURL `json:"image_url,omitempty"`
+}
+
+type ChatImageURL struct {
+	URL string `json:"url"`
+}
+
+func (message ChatMessage) MarshalJSON() ([]byte, error) {
+	type plain ChatMessage
+	if len(message.Parts) == 0 {
+		return json.Marshal(plain(message))
+	}
+	return json.Marshal(struct {
+		Role    string            `json:"role"`
+		Content []ChatContentPart `json:"content"`
+	}{Role: message.Role, Content: message.Parts})
 }
 
 type ChatRequest struct {

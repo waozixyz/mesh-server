@@ -157,6 +157,89 @@ the bot's identity before making changes and never prints the credential.
 Configure `MESH_LUMI_WEBHOOK_SECRET_FILE` and register the authenticated
 `/api/v1/lumi/telegram/webhook` endpoint separately after deploying the server.
 
+## Explicit Telegram support conversations
+
+The existing `@inlumi_bot` webhook also supports maintainer-visible Breeze
+feedback without an open app. This is separate from ordinary Telegram input
+and private in-app Lumi chat. `/support` sends the disclosure: new session
+messages, screenshots and Lumi answers are saved for the maintainer's private
+Breeze Projects inbox and processed by the configured AI provider. Earlier
+Telegram messages and in-app conversation history are never imported. The
+existing `/feedback <text>` report-preview/approval path is preserved.
+
+A support session starts only with `/support begin` after a successfully
+delivered disclosure in that same private chat within ten minutes. A begin
+without that notice only displays the notice; its text is not a report.
+Sessions expire after 24 hours; `/end` stops future support collection.
+Already submitted feedback remains saved, as the disclosure states. Other
+users, groups, foreign-bot commands, failed notice deliveries and expired
+sessions cannot authorize collection. Commands for ordinary app actions retain
+their existing route. Support input never requests account records or copies
+private chat data into generic observability.
+
+The node keeps support sessions/turns and screenshot bytes in separate private
+SQLite tables. Only submitted text, explicit images and support answers enter
+that store; no Telegram file URLs or credentials enter the operator response.
+User and assistant text remain distinct. The route is fixed by server code to
+`waozi/breeze`, not inferred from user/model instructions or a requested path.
+This adds no bot, poller, external service or duplicate application UI.
+
+Natural clarification uses the existing model transport, endpoint, key and
+quota mechanism, keyed by sender so restarting a session cannot reset the daily
+allowance. It has no tools or access to private app context. It receives
+at most twelve recent support turns and two submitted images. Set
+`MESH_LUMI_FEEDBACK_VISION_MODEL` explicitly to a compatible vision model on
+that endpoint for image analysis; no alternate provider/model is selected on
+failure. When missing or unavailable, Lumi accurately reports that it could
+not analyze the image. Submitted images remain available to the maintainer.
+The [official vision guide](https://docs.z.ai/guides/vlm/glm-4.6v) documents
+multimodal input. Provider entitlement and model availability require separate
+configuration verification, not an assumption from a model's name.
+
+Photos and PNG/JPEG image documents accept at most 5 MiB and 6000 pixels per
+side, with decoded-image validation. Retrieval uses Telegram's authenticated
+[`getFile` flow](https://core.telegram.org/bots/api#getfile) on the node;
+credential-bearing URLs are never returned, redirected or logged. Invalid or
+unreadable images receive a clear failure reply, with no fabricated analysis.
+Support accepts at most 20 turns per sender and 1000 per node over a rolling
+24 hours, in addition to configured AI quotas. Input text is bounded at 16 KiB.
+
+The existing operator feedback bridge consumes:
+
+- `GET /api/v1/admin/feedback?source=telegram_support&after=0`: existing
+  `X-Mesh-Admin` feedback credential. Response `{feedback:[...],next_cursor}`;
+  at most 100 completed turns, ordered by decimal-string cursor. Each has a
+  stable 64-hex `id`, `session_id`, `account_id`, `app_id: "inbe"`, fixed
+  `project: "waozi/breeze"`, `source: "telegram_support"`, `message` (user),
+  `reply` (assistant), `created_at`, `delivery` and `attachments`. `context` is
+  a JSON string declaring source and consent version `maintainer-visible-v1`.
+  Account identity comes from the existing link or a source-bound pseudonym;
+  it is not a routing instruction. Ordinary account feedback reads cannot
+  access these sessions.
+- Attachment metadata: `{id,media_type,bytes,width,height,url}`. The relative
+  `url` is `/api/v1/admin/feedback/telegram/media/{id}`; it returns binary
+  pixels only after the same operator authentication. Responses use `no-store`
+  and `nosniff`. The attachment ID equals its owning turn ID. No public image
+  endpoint, Telegram token or provider key is exposed.
+
+Persist an imported turn and its private images before advancing `next_cursor`.
+Exported turns are immutable after the delivery result and paired reply are
+finalized. Cursor allocation happens at finalization, so concurrent
+late completion cannot be lost behind a faster reply's cursor. Repeated
+webhooks cannot regenerate or resend a completed reply. Persisted abandoned
+input is exposed after two minutes with an interruption notice; operator reads
+never send Telegram messages. An uncertain Telegram delivery is labeled and
+never replayed automatically. The support query is separate from the existing
+Marketing inbox to avoid duplicate transcript storage.
+
+All local verification uses synthetic messages, a loopback Telegram/media
+fixture and a loopback model. It covers disclosure/start/end/expiry, user and
+history isolation, natural multimodal continuation, exact authorized image
+bytes, bad credentials/media/cursors, replay, uncertain delivery and recovery.
+No real user messages, bot sends, history reads or production deployment are
+required to run these tests. Deploying and configuring live support is a
+separate authorized step.
+
 ## Voice messages
 
 Set `MESH_WHISPER_MODEL` to the absolute path of a multilingual whisper.cpp

@@ -102,7 +102,7 @@ func LumiCommandsHelp(linked bool) string {
 	} else {
 		introduction = "Open Inner Breeze, sign in, then open Profile, Telegram input, and tap Connect Telegram to link this chat.\n\n"
 	}
-	output := introduction
+	output := introduction + "Breeze feedback/support works without the app open. /support explains what is shared with the maintainer before you start; /end stops sharing. Ordinary private Lumi chat is separate.\n\n"
 	for _, item := range lumiCommandsCatalogue() {
 		parts := []string{output, "/", item.Command, " — ", item.Description, "\n"}
 		output = strings.Join(parts, "")

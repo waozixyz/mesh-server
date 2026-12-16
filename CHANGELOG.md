@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Add opt-in Telegram Lumi support conversations with a maintainer-visible
+  disclosure, explicit start/end and expiry, natural AI follow-ups, bounded
+  screenshot analysis and an authenticated private Breeze feedback inbox.
+  Ordinary Telegram and in-app Lumi conversations are not collected as feedback.
+
 - Receive arbitrary Bitcoin amounts into persistent account addresses from the
   configured full Wasabi wallet. Credit confirmed satoshis to Dew through signed,
   idempotent ledger receipts, with exact BTC/XMR funding conversion, reorg
