@@ -68,7 +68,8 @@ Snapshot acquisition runs on Electrum's asyncio loop. It captures the selected
 interface and canonical chain tip, requires the wallet, Synchronizer and SPV
 verifier to be synchronized on that interface, then explicitly refreshes every
 wallet address's history from that same server (at most eight concurrent
-requests). It acquires the native header-processing `bhi_lock` and wallet/ADB
+requests). It acquires the native header-processing
+`bhi_lock(priority=BHI_LOCK_PRIO_LOW)` context and wallet/ADB
 RLock before checking the same interface, chain, height, hash and address set.
 All refreshed histories must equal the native processed DB histories; raw
 transactions must be present, confirmed transactions must have native SPV
@@ -135,7 +136,9 @@ restart, exact conversion, spent outputs, duplicate scans, atomic rollback,
 reorg reversal/hold/reconfirmation and incomplete snapshot rejection.
 `scripts/electrum/test_snapshot.py` uses actual Electrum 4.9.0 Standard_Wallet,
 WalletDB, Transaction, Synchronizer, SPV readiness and Merkle verification, with
-controlled remote interface/chain transport. It covers spent output retention,
+controlled remote interface/chain transport and the real native
+`AsyncPriorityLock` throughout. It covers lock contention and failure cleanup,
+spent output retention,
 current headers with delayed proof or unprocessed history, a reorg during
 acquisition, stale proof hashes, startup, disconnect and pending notifications.
 Run it with an environment containing the verified native Electrum dependencies.
@@ -146,6 +149,15 @@ Bitcoin/Walt/startup/config regression selections passed, including `-race`
 (server 16.002s, settings 1.042s), golangci-lint 2.14.0 with `mesh_embedded`
 reported zero issues, and the native `make -f Makefile build` passed. These
 are local checks; live binding and real payment verification are separate.
+
+The first live plugin RPC check exposed a lock API mismatch missed by the
+original `asyncio.Lock` test double. Both barriers now call Electrum's native
+priority context, using its low-priority constant so header processing has
+precedence. All ten native tests pass with the real `AsyncPriorityLock`
+(0.209s), including contention, failure cleanup and native plugin-command
+wallet-path dispatch. The wallet, DB, transaction/proof, synchronizer and lock
+APIs are exercised from the installed 4.9.0 package; only remote chain/interface
+transport is controlled by these tests.
 
 Official source archive: <https://download.electrum.org/4.9.0/electrum-4.9.0.tar.gz>,
 SHA256 `7a95be4b0f68b5e20dd160c00d17294bc5367841c8ec1bf2440efd5184f1ecdf`.

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Fix Electrum snapshot acquisition to enter the native priority-lock context;
+  exercise the real lock in all plugin tests, including contention and cleanup.
+
 - Replace the incomplete Wasabi deposit scan with an explicit Electrum 4.9.0
   adapter and audited external snapshot plugin, retaining spent incoming
   outputs and rejecting unfinished history, proof, reconnect and reorg states

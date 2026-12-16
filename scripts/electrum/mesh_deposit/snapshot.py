@@ -8,6 +8,7 @@ import hashlib
 
 from electrum import bitcoin, constants, util
 from electrum.blockchain import hash_header
+from electrum.interface import BHI_LOCK_PRIO_LOW
 from electrum.transaction import PartialTransaction
 from electrum.version import ELECTRUM_VERSION
 
@@ -47,7 +48,7 @@ async def snapshot(wallet):
     require(network is not None and network.is_connected())
     interface = network.interface
     chain = network.blockchain()
-    async with network.bhi_lock:
+    async with network.bhi_lock(priority=BHI_LOCK_PRIO_LOW):
         with wallet.lock:
             height = chain.height()
             tip = chain.get_hash(height)
@@ -61,7 +62,7 @@ async def snapshot(wallet):
         results = await asyncio.gather(*(interface.get_history_for_scripthash(
             bitcoin.address_to_scripthash(address)) for address in batch))
         histories.update(zip(batch, results))
-    async with network.bhi_lock:
+    async with network.bhi_lock(priority=BHI_LOCK_PRIO_LOW):
         with wallet.lock:
             ready(wallet, interface, chain, height, tip)
             require(tuple(wallet.get_addresses()) == addresses)

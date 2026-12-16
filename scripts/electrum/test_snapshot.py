@@ -12,6 +12,8 @@ import unittest
 
 from electrum import bitcoin, keystore, util
 from electrum.blockchain import hash_header
+from electrum.commands import Commands
+from electrum.interface import BHI_LOCK_PRIO_HIGH
 from electrum.simple_config import SimpleConfig
 from electrum.storage import WalletStorage
 from electrum.synchronizer import Synchronizer
@@ -19,6 +21,7 @@ from electrum.verifier import SPV, _verify_tx_is_in_block
 from electrum.wallet import Standard_Wallet
 from electrum.wallet_db import WalletDB
 from electrum.transaction import Transaction
+import mesh_deposit  # Registers the actual native plugin command wrappers.
 
 spec = importlib.util.spec_from_file_location('deposit_snapshot', Path(__file__).parent / 'mesh_deposit/snapshot.py')
 module = importlib.util.module_from_spec(spec)
@@ -60,7 +63,7 @@ class SnapshotTests(unittest.IsolatedAsyncioTestCase):
         self.connected = True
         self.network = SimpleNamespace(interface=self.interface, blockchain=lambda: self.chain,
             is_connected=lambda: self.connected, get_server_height=lambda: 105,
-            get_local_height=lambda: 105, bhi_lock=asyncio.Lock(),
+            get_local_height=lambda: 105, bhi_lock=util.AsyncPriorityLock(),
             config=SimpleNamespace(NETWORK_SKIPMERKLECHECK=False))
         self.wallet.network = self.network
         adb = self.wallet.adb
@@ -127,6 +130,44 @@ class SnapshotTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(value['coins']), 1)
         self.assertEqual(value['coins'][0]['confirmations'], 6)
         self.assertEqual(value['coins'][0]['spentBy'], self.spending)
+
+    async def test_native_priority_lock_contention_and_release(self):
+        lock = self.network.bhi_lock
+        self.assertIsInstance(lock, util.AsyncPriorityLock)
+        async with lock(priority=BHI_LOCK_PRIO_HIGH):
+            task = asyncio.create_task(module.snapshot(self.wallet))
+            await asyncio.sleep(0)
+            self.assertFalse(task.done())
+        result = await asyncio.wait_for(task, 2)
+        self.assertTrue(result['complete'])
+        self.assertFalse(lock.locked())
+        # The held header lock plus both snapshot acquisition barriers.
+        self.assertEqual(lock._num_ever_acquired, 3)
+
+    async def test_native_priority_lock_released_after_failure(self):
+        self.wallet.adb.synchronizer._init_done = False
+        with self.assertRaises(util.UserFacingException):
+            await module.snapshot(self.wallet)
+        self.assertFalse(self.network.bhi_lock.locked())
+        self.wallet.adb.synchronizer._init_done = True
+        self.assertTrue((await module.snapshot(self.wallet))['complete'])
+
+    async def test_native_plugin_command_wallet_path_dispatch(self):
+        selected = []
+
+        def get_wallet(path):
+            selected.append(path)
+            return self.wallet if path == self.storage_path else None
+
+        daemon = SimpleNamespace(config=self.wallet.config, get_wallet=get_wallet,
+            _plugins=SimpleNamespace(get_plugin=lambda name: object()))
+        commands = Commands(config=self.wallet.config, network=self.network, daemon=daemon)
+        result = await commands.mesh_deposit_snapshot(wallet_path=self.storage_path)
+        self.assertEqual(selected, [self.storage_path])
+        self.assertTrue(result['complete'])
+        self.assertEqual(result['version'], 1)
+        with self.assertRaises(util.UserFacingException):
+            await commands.mesh_deposit_snapshot(wallet_path=self.storage_path + '-unloaded')
 
     async def test_native_address_allocation_survives_reload(self):
         first = module.allocate(self.wallet, 'mesh-account-fixture-1')
