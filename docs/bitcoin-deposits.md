@@ -82,6 +82,25 @@ processes filters and reorgs separately; its private reorg lock is not acquired 
 scan or stale coins during a reorg. No alternate backend or invented RPC field
 is used to hide this limitation.
 
+The exposed failure surface is `bitcoinDepositsSweep`: it passes the coin array
+to `bitcoinApplySnapshot` after checking stable filter headers. Missing coins
+can trigger compensating debits, and stale coins can receive confirmation counts
+from a newer header tip before wallet processing has caught up. Synthetic RPC
+fixtures test bookkeeping behavior; they do not verify native scan completeness.
+
+Before production activation, the native snapshot contract must identify the
+wallet and mainnet chain, and return a coherent complete coin set together with
+its processed canonical block height and hash. Filter matching, matched-block
+transaction processing and reorg undo must all finish for that same chain state.
+Snapshot acquisition must exclude concurrent scan/reorg mutation or reject and
+retry it before any ledger transaction. Confirmation counts must use that
+processed tip, and incomplete/stale synchronization must be reported explicitly.
+The set must retain spent incoming outputs. Verification must exercise delayed
+wallet processing with current headers, a reorg during snapshot acquisition,
+startup and reconnection, proving that incomplete snapshots cause no credits,
+reversals or holds. None of these guarantees is supplied by an empty `listcoins`
+array or by `loaded=true` alone.
+
 ## Configuration and live status
 
 The implementation does not create, recover, load or start wallets, enable RPC,
