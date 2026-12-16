@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Document private Telegram support images and the Electrum receiving backend;
+  refresh intentional API contract additions and stabilize dashboard route checks
+  against changing filesystem capacity.
+
 - Fix Electrum snapshot acquisition to enter the native priority-lock context;
   exercise the real lock in all plugin tests, including contention and cleanup.
 

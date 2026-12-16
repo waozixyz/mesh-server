@@ -282,6 +282,13 @@ func TestContractServerRoutesAgainstBaseline(t *testing.T) {
 			// Mutation after route registration must be observed at request time.
 			actual.Cfg.AdminToken, expected.cfg.AdminToken = "updated administrator", "updated administrator"
 			actual.Metrics, expected.metrics = &transport.ServerMetrics{}, &transport.ServerMetrics{}
+			if path == "/" {
+				// Disk capacity can change between requests while other builds run.
+				// Exercise route/config wiring with a deterministic statfs error;
+				// fixed-input dashboard success cases are covered by the docs contract.
+				missingPath := t.TempDir() + "/missing/stats.sqlite"
+				actual.Cfg.DBPath, expected.cfg.DBPath = missingPath, missingPath
+			}
 			actualRecorder, expectedRecorder := httptest.NewRecorder(), httptest.NewRecorder()
 			actualHandler.ServeHTTP(actualRecorder, httptest.NewRequest(method, path, strings.NewReader("{")))
 			expectedHandler.ServeHTTP(expectedRecorder, httptest.NewRequest(method, path, strings.NewReader("{")))

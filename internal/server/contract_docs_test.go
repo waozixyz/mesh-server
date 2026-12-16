@@ -246,7 +246,20 @@ func TestContractDocsConcurrentOpenAPI(t *testing.T) {
 // intentional referral extensions. The route/schema assertions below cover them.
 func releasedDocsSpec(spec map[string]any) map[string]any {
 	paths := spec["paths"].(map[string]any)
-	for _, path := range []string{"/api/v1/account/2fa", "/api/v1/account/2fa/totp/setup", "/api/v1/account/2fa/totp/confirm", "/api/v1/account/2fa/disable", "/api/v1/account/2fa/recovery/regenerate", "/api/v1/referrals/me", "/api/v1/referrals/claim", "/api/v1/referrals/accepted", "/api/v1/referrals/code/rotate"} {
+	// These additive routes have their own functional and route-coverage checks.
+	for _, path := range []string{
+		"/api/v1/tokens/purchases/bitcoin/address",
+		"/api/v1/tokens/purchases/bitcoin/deposits",
+		"/api/v1/account/2fa",
+		"/api/v1/account/2fa/totp/setup",
+		"/api/v1/account/2fa/totp/confirm",
+		"/api/v1/account/2fa/disable",
+		"/api/v1/account/2fa/recovery/regenerate",
+		"/api/v1/referrals/me",
+		"/api/v1/referrals/claim",
+		"/api/v1/referrals/accepted",
+		"/api/v1/referrals/code/rotate",
+	} {
 		delete(paths, path)
 	}
 	return spec

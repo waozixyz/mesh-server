@@ -474,5 +474,108 @@
         }
       }
     }
+  },
+  "/api/v1/admin/feedback/telegram/media/{id}": {
+    "get": {
+      "description": "Requires X-Mesh-Admin with the feedback token or the existing admin token. Only images published to the private support inbox are returned; ordinary Telegram and private in-app Lumi conversations are excluded. Responses are not cached.",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-Mesh-Admin",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "description": "Bounded PNG or JPEG image"
+        },
+        "401": {
+          "description": "Operator authentication required"
+        },
+        "403": {
+          "description": "Remote operator access disabled"
+        },
+        "404": {
+          "description": "Image missing, invalid, unavailable or not shared with the support inbox"
+        }
+      },
+      "summary": "Read an image shared in an opted-in Telegram support conversation"
+    }
+  },
+  "/api/v1/lumi/transcribe": {
+    "post": {
+      "description": "Send a base64-encoded mono 16 kHz PCM16 WAV up to 60 seconds. The node returns text and does not store the clip.",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "properties": {
+                "audio": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "audio"
+              ],
+              "type": "object"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "description": "Transcript in the text field"
+        },
+        "400": {
+          "description": "Invalid voice clip"
+        },
+        "401": {
+          "description": "Account authentication required"
+        },
+        "422": {
+          "description": "No usable transcript"
+        },
+        "429": {
+          "description": "Transcription busy"
+        },
+        "503": {
+          "description": "Transcription unavailable"
+        }
+      },
+      "security": [
+        {
+          "bearerAuth": []
+        }
+      ],
+      "summary": "Transcribe a temporary Lumi voice clip"
+    }
   }
 }

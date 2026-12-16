@@ -278,7 +278,7 @@ func Spec() map[string]any {
 			"/api/v1/tokens/purchases/bitcoin/address": map[string]any{
 				"get": map[string]any{
 					"summary":     "Get the account's permanent mainnet Bitcoin receiving address",
-					"description": "Uses the configured loaded full Wasabi wallet. Returns account_id, asset_id, network, address, uri, rate {btc_atomic_units, token_units}, confirmations_required and minimum_atomic_amount. Rate integers form a reduced exact satoshi to microDew ratio. No fixed purchase amount is required.",
+					"description": "Uses the configured server Electrum watch-only wallet after its processed snapshot is synchronized. Returns account_id, asset_id, network, address, uri, rate {btc_atomic_units, token_units}, confirmations_required and minimum_atomic_amount. Rate integers form a reduced exact satoshi to microDew ratio. No fixed purchase amount is required.",
 					"security":    []map[string]any{{"bearerAuth": []string{}}},
 					"responses": map[string]any{
 						"200": map[string]any{"description": "Persistent account receiving address and fresh funding ratio"},
