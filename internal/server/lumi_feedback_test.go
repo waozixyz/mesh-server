@@ -47,7 +47,9 @@ func newSupportFixture(t *testing.T) *supportFixture {
 		defer fixture.mu.Unlock()
 		switch request.URL.Path {
 		case "/botfixture-token/sendChatAction":
-			writer.Write([]byte(`{"ok":true}`))
+			if _, err := writer.Write([]byte(`{"ok":true}`)); err != nil {
+				t.Error(err)
+			}
 		case "/botfixture-token/sendMessage":
 			var payload struct {
 				Text string `json:"text"`
@@ -60,15 +62,23 @@ func newSupportFixture(t *testing.T) *supportFixture {
 				writer.WriteHeader(500)
 				return
 			}
-			fmt.Fprintf(writer, `{"ok":true,"result":{"message_id":%d}}`, 100+len(fixture.sends))
+			if _, err := fmt.Fprintf(writer, `{"ok":true,"result":{"message_id":%d}}`, 100+len(fixture.sends)); err != nil {
+				t.Error(err)
+			}
 		case "/botfixture-token/getFile":
-			fmt.Fprintf(writer, `{"ok":true,"result":{"file_path":"photos/synthetic.png","file_size":%d}}`, len(fixture.image))
+			if _, err := fmt.Fprintf(writer, `{"ok":true,"result":{"file_path":"photos/synthetic.png","file_size":%d}}`, len(fixture.image)); err != nil {
+				t.Error(err)
+			}
 		case "/file/botfixture-token/photos/synthetic.png":
 			writer.Header().Set("Content-Type", "image/png")
 			if fixture.badImage {
-				writer.Write([]byte("synthetic invalid pixels"))
+				if _, err := writer.Write([]byte("synthetic invalid pixels")); err != nil {
+					t.Error(err)
+				}
 			} else {
-				writer.Write(fixture.image)
+				if _, err := writer.Write(fixture.image); err != nil {
+					t.Error(err)
+				}
 			}
 		default:
 			t.Errorf("unexpected Telegram method: %s", request.URL.Path)
@@ -84,7 +94,9 @@ func newSupportFixture(t *testing.T) *supportFixture {
 		fixture.models = append(fixture.models, string(payload))
 		fixture.mu.Unlock()
 		writer.Header().Set("Content-Type", "application/json")
-		writer.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"I see the blue button. Which screen did you open before this happened?"}}]}`))
+		if _, err := writer.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"I see the blue button. Which screen did you open before this happened?"}}]}`)); err != nil {
+			t.Error(err)
+		}
 	}))
 	oldBase, oldClient := telegram.TelegramAPIBase, telegram.TelegramHTTPClient
 	telegram.TelegramAPIBase, telegram.TelegramHTTPClient = bot.URL, bot.Client()
@@ -408,7 +420,11 @@ func TestLumiFeedbackExportFrozenAcrossDeliveryAndRestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { reopened.Close() })
+	t.Cleanup(func() {
+		if err := reopened.Close(); err != nil {
+			t.Error(err)
+		}
+	})
 	fixture.database = reopened
 	fixture.server.Store = reopened
 	fixture.handler = fixture.server.Routes()

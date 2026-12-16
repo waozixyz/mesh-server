@@ -7,10 +7,12 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -96,7 +98,8 @@ func lumiFeedbackControl(service ChatService, request *http.Request, update int6
 		return err
 	}
 	notice := lumiFeedbackNotice
-	if command == "/end" {
+	switch command {
+	case "/end":
 		_, err = service.Database.ExecContext(ctx, `UPDATE server_lumi_support_sessions SET ended=1 WHERE telegram_id=? AND ended=0`, message.From.ID)
 		if err != nil {
 			return err
@@ -106,7 +109,7 @@ func lumiFeedbackControl(service ChatService, request *http.Request, update int6
 			return err
 		}
 		notice = "Feedback session ended. New messages are no longer shared with the maintainer. Already submitted feedback remains saved. Your normal private Lumi chat is separate."
-	} else if command == "/support begin" {
+	case "/support begin":
 		started, startErr := lumiFeedbackBegin(service, ctx, message.From.ID, now)
 		if startErr != nil {
 			return startErr
@@ -127,7 +130,7 @@ func lumiFeedbackBegin(service ChatService, ctx context.Context, sender, now int
 	if err != nil {
 		return false, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	// Acquire SQLite's write lock before checking consent or the active session.
 	if _, err = tx.ExecContext(ctx, `UPDATE server_lumi_support_sessions SET ended=1 WHERE telegram_id=? AND expires<=?`, sender, now); err != nil {
 		return false, err
@@ -322,7 +325,7 @@ func lumiFeedbackAnswer(service ChatService, request *http.Request, session, cur
 	for rows.Next() {
 		var item turn
 		if err = rows.Scan(&item.text, &item.reply, &item.media, &item.mime, &item.delivery); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return unavailable
 		}
 		if len(item.media) > 0 {
@@ -334,8 +337,7 @@ func lumiFeedbackAnswer(service ChatService, request *http.Request, session, cur
 		}
 		turns = append(turns, item)
 	}
-	err = rows.Err()
-	rows.Close()
+	err = errors.Join(rows.Err(), rows.Close())
 	if err != nil {
 		return unavailable
 	}
@@ -391,7 +393,7 @@ func lumiFeedbackFinishDelivery(database *sql.DB, id, reply, delivery string) er
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	// Cursor allocation occurs at finalization, so concurrent slower replies
 	// cannot be skipped when a faster turn has already reached the inbox.
 	result, err := tx.ExecContext(ctx, `UPDATE server_lumi_support_turns SET reply=?,delivery=?,cursor=(SELECT COALESCE(MAX(cursor),0)+1 FROM server_lumi_support_turns) WHERE id=? AND cursor IS NULL`, reply, delivery, id)
@@ -417,7 +419,9 @@ func lumiFeedbackRecover(service ChatService, update int64) {
 		if reply == "" {
 			reply = "The support reply was interrupted. This submitted feedback remains available to the maintainer; no reply delivery is confirmed."
 		}
-		lumiFeedbackFinish(service.Database, id, reply)
+		if err := lumiFeedbackFinish(service.Database, id, reply); err != nil {
+			slog.Error("Lumi feedback recovery failed", "error", err)
+		}
 	}
 }
 
@@ -454,8 +458,7 @@ func lumiFeedbackInbox(service ChatService, writer http.ResponseWriter, request 
 		}
 		abandoned = append(abandoned, update)
 	}
-	readErr := pending.Err()
-	pending.Close()
+	readErr := errors.Join(pending.Err(), pending.Close())
 	if err != nil || readErr != nil {
 		transport.WriteError(writer, 503, "feedback unavailable")
 		return
@@ -469,7 +472,7 @@ func lumiFeedbackInbox(service ChatService, writer http.ResponseWriter, request 
 		transport.WriteError(writer, 503, "feedback unavailable")
 		return
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	result := struct {
 		Feedback   []lumiFeedbackItem `json:"feedback"`
 		NextCursor string             `json:"next_cursor"`
@@ -520,5 +523,5 @@ func lumiFeedbackMedia(service ChatService, writer http.ResponseWriter, request 
 	writer.Header().Set("Cache-Control", "no-store")
 	writer.Header().Set("X-Content-Type-Options", "nosniff")
 	writer.WriteHeader(200)
-	writer.Write(media)
+	_, _ = writer.Write(media)
 }

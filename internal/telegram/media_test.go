@@ -36,14 +36,18 @@ func TestDownloadPhotoBoundsPathsAndRedirects(t *testing.T) {
 			defer destination.Close()
 			server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 				if request.URL.Path == "/botfixture-token/getFile" {
-					json.NewEncoder(writer).Encode(map[string]any{"ok": true, "result": map[string]any{"file_path": test.path, "file_size": test.size}})
+					if err := json.NewEncoder(writer).Encode(map[string]any{"ok": true, "result": map[string]any{"file_path": test.path, "file_size": test.size}}); err != nil {
+						t.Error(err)
+					}
 					return
 				}
 				if test.redirect {
-					http.Redirect(writer, request, destination.URL, 302)
+					http.Redirect(writer, request, destination.URL, http.StatusFound)
 					return
 				}
-				writer.Write([]byte(test.body))
+				if _, err := writer.Write([]byte(test.body)); err != nil {
+					t.Error(err)
+				}
 			}))
 			defer server.Close()
 			oldBase, oldClient := TelegramAPIBase, TelegramHTTPClient

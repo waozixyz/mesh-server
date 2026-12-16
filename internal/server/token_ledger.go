@@ -165,7 +165,7 @@ func tokenLedgerAvailableTx(transaction *sql.Tx, ctx context.Context, accountID 
 			return tokenLedgerBalanceResult{Error: err}
 		}
 		if held {
-			return tokenLedgerBalanceResult{Error: errors.New("Bitcoin deposit reorganization hold")}
+			return tokenLedgerBalanceResult{Error: errors.New("bitcoin deposit reorganization hold")}
 		}
 	}
 

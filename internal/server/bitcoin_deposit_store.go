@@ -32,7 +32,7 @@ func bitcoinBindWallet(ctx context.Context, tx *sql.Tx, identity string) error {
 		return err
 	}
 	if stored != identity {
-		return errors.New("Bitcoin wallet identity changed; refusing address/receipt reassignment")
+		return errors.New("bitcoin wallet identity changed; refusing address/receipt reassignment")
 	}
 	return nil
 }
@@ -47,7 +47,7 @@ func bitcoinStoredAddress(ctx context.Context, db *sql.DB, account, identity str
 		return "", err
 	}
 	if stored != identity || disabled != "" {
-		return "", errors.New("Bitcoin address is unavailable for this account/wallet")
+		return "", errors.New("bitcoin address is unavailable for this account/wallet")
 	}
 	if !bitcoinAddressValid(address) {
 		return "", errors.New("invalid stored Bitcoin address")
@@ -60,7 +60,7 @@ func bitcoinSaveAddress(ctx context.Context, db *sql.DB, account, identity, addr
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if err := bitcoinBindWallet(ctx, tx, identity); err != nil {
 		return err
 	}
@@ -75,7 +75,7 @@ func bitcoinSaveAddress(ctx context.Context, db *sql.DB, account, identity, addr
 		return err
 	}
 	if count != 1 {
-		return errors.New("Bitcoin receiving account no longer exists")
+		return errors.New("bitcoin receiving account no longer exists")
 	}
 	return tx.Commit()
 }
@@ -89,13 +89,12 @@ func bitcoinListDeposits(ctx context.Context, db *sql.DB, account string) ([]pro
 	for rows.Next() {
 		d, err := bitcoinScanDeposit(rows)
 		if err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		deposits = append(deposits, d)
 	}
-	err = rows.Err()
-	rows.Close()
+	err = errors.Join(rows.Err(), rows.Close())
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +107,7 @@ func bitcoinListDeposits(ctx context.Context, db *sql.DB, account string) ([]pro
 			return nil, receipt.Error
 		}
 		if !receipt.Found {
-			return nil, errors.New("Bitcoin deposit receipt missing")
+			return nil, errors.New("bitcoin deposit receipt missing")
 		}
 		deposits[i].Receipt = &receipt.Value
 	}
@@ -124,7 +123,7 @@ func bitcoinApplySnapshot(ctx context.Context, db *sql.DB, cfg settings.Config, 
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if err := bitcoinBindWallet(ctx, tx, identity); err != nil {
 		return err
 	}
@@ -139,14 +138,13 @@ func bitcoinApplySnapshot(ctx context.Context, db *sql.DB, cfg settings.Config, 
 		var address, account string
 		var enabled bool
 		if err := rows.Scan(&address, &account, &enabled); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return err
 		}
 		owners[address] = account
 		active[address] = enabled
 	}
-	err = rows.Err()
-	rows.Close()
+	err = errors.Join(rows.Err(), rows.Close())
 	if err != nil {
 		return err
 	}
@@ -158,13 +156,12 @@ func bitcoinApplySnapshot(ctx context.Context, db *sql.DB, cfg settings.Config, 
 	for rows.Next() {
 		d, err := bitcoinScanDeposit(rows)
 		if err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return err
 		}
 		deposits[bitcoinOutpoint(d.TxID, d.OutputIndex)] = d
 	}
-	err = rows.Err()
-	rows.Close()
+	err = errors.Join(rows.Err(), rows.Close())
 	if err != nil {
 		return err
 	}

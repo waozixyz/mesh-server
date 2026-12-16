@@ -14,7 +14,7 @@ import (
 
 // DownloadPhoto never exposes a credential-bearing Telegram URL to callers.
 func DownloadPhoto(ctx context.Context, token, fileID string, limit int64) ([]byte, error) {
-	failed := errors.New("Telegram image unavailable")
+	failed := errors.New("telegram image unavailable")
 	if token == "" || fileID == "" || len(fileID) > 1024 || limit <= 0 {
 		return nil, failed
 	}
@@ -51,7 +51,7 @@ func DownloadPhoto(ctx context.Context, token, fileID string, limit int64) ([]by
 	if err != nil {
 		return nil, failed
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusOK || response.ContentLength > limit {
 		return nil, failed
 	}

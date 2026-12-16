@@ -159,7 +159,11 @@ func TestBitcoinAddressAuthenticationPersistenceAndWalletBinding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer reopened.Close()
+	defer func() {
+		if err := reopened.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
 	walletID, err := bitcoinWalletIdentity(t.Context(), server.Cfg)
 	if err != nil {
 		t.Fatal(err)

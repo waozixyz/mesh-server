@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Check database cleanup failures and report interrupted Lumi feedback recovery
+  errors. Keep Bitcoin and Telegram media code passing the embedded CI linter.
+
 - Add opt-in Telegram Lumi support conversations with a maintainer-visible
   disclosure, explicit start/end and expiry, natural AI follow-ups, bounded
   screenshot analysis and an authenticated private Breeze feedback inbox.

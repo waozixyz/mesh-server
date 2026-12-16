@@ -66,7 +66,7 @@ func (server *Server) handleBitcoinAddress(writer http.ResponseWriter, request *
 			}
 			err = bitcoinWalletRequest(request.Context(), server.Cfg, "getnewaddress", []any{"mesh-account-" + allocation.Value, false}, &result)
 			if err == nil && !bitcoinAddressValid(result.Address) {
-				err = errors.New("Wasabi returned invalid mainnet receiving address")
+				err = errors.New("wasabi returned invalid mainnet receiving address")
 			}
 			if err == nil {
 				address = result.Address
@@ -99,7 +99,7 @@ func (server *Server) handleBitcoinDeposits(writer http.ResponseWriter, request 
 
 func bitcoinDepositsSweep(server *Server, ctx context.Context) error {
 	if !bitcoinWalletConfigured(server.Cfg) {
-		return errors.New("Bitcoin Wasabi receiving is not configured")
+		return errors.New("bitcoin Wasabi receiving is not configured")
 	}
 	server.BitcoinWalletMutex.Lock()
 	defer server.BitcoinWalletMutex.Unlock()
@@ -119,14 +119,14 @@ func bitcoinDepositsSweep(server *Server, ctx context.Context) error {
 		return err
 	}
 	if coins == nil {
-		return errors.New("Wasabi listcoins must return an array")
+		return errors.New("wasabi listcoins must return an array")
 	}
 	after, _, err := bitcoinWalletStatus(ctx, server.Cfg)
 	if err != nil {
 		return err
 	}
 	if before.Height != after.Height || before.Hash != after.Hash {
-		return errors.New("Wasabi tip changed during deposit scan")
+		return errors.New("wasabi tip changed during deposit scan")
 	}
 	observations := make(map[string]bitcoinCoin)
 	for _, coin := range coins {

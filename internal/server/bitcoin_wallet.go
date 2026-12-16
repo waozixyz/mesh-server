@@ -62,7 +62,7 @@ func bitcoinWalletRequest(ctx context.Context, cfg settings.Config, method strin
 	endpoint, err := url.Parse(cfg.BitcoinWalletRPCURL)
 	if err != nil || endpoint.Host == "" || endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" ||
 		(endpoint.Scheme != "http" && endpoint.Scheme != "https") || strings.Trim(endpoint.Path, "/") == "" {
-		return errors.New("Bitcoin RPC requires an explicit Wasabi wallet URL")
+		return errors.New("bitcoin RPC requires an explicit Wasabi wallet URL")
 	}
 	payload, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": "mesh-bitcoin", "method": method, "params": params})
 	if err != nil {
@@ -77,19 +77,19 @@ func bitcoinWalletRequest(ctx context.Context, cfg settings.Config, method strin
 	client := &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	response, err := client.Do(request)
 	if err != nil {
-		return errors.New("Bitcoin wallet RPC unavailable")
+		return errors.New("bitcoin wallet RPC unavailable")
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("Bitcoin wallet RPC HTTP status %d", response.StatusCode)
+		return fmt.Errorf("bitcoin wallet RPC HTTP status %d", response.StatusCode)
 	}
 	const maximum = 32 << 20
 	data, err := io.ReadAll(io.LimitReader(response.Body, maximum+1))
 	if err != nil {
-		return errors.New("Bitcoin wallet RPC read failed")
+		return errors.New("bitcoin wallet RPC read failed")
 	}
 	if len(data) > maximum {
-		return errors.New("Bitcoin wallet RPC result too large")
+		return errors.New("bitcoin wallet RPC result too large")
 	}
 	var reply struct {
 		Version string          `json:"jsonrpc"`
@@ -101,7 +101,7 @@ func bitcoinWalletRequest(ctx context.Context, cfg settings.Config, method strin
 		return errors.New("invalid Bitcoin wallet RPC response")
 	}
 	if reply.Error != nil {
-		return fmt.Errorf("Bitcoin wallet RPC %s failed (%d)", method, reply.Error.Code)
+		return fmt.Errorf("bitcoin wallet RPC %s failed (%d)", method, reply.Error.Code)
 	}
 	if reply.Version != "2.0" || reply.ID != "mesh-bitcoin" || len(reply.Result) == 0 || string(reply.Result) == "null" {
 		return errors.New("incomplete Bitcoin wallet RPC response")
@@ -123,7 +123,7 @@ func bitcoinWalletIdentity(ctx context.Context, cfg settings.Config) (string, er
 		loaded = info.State == "Started"
 	}
 	if !loaded || info.Name == "" || len(info.Fingerprint) != 8 || info.WatchOnly == nil || *info.WatchOnly || info.Hardware == nil || *info.Hardware {
-		return "", errors.New("Bitcoin receiving requires the loaded full Wasabi wallet")
+		return "", errors.New("bitcoin receiving requires the loaded full Wasabi wallet")
 	}
 	if _, err := hex.DecodeString(info.Fingerprint); err != nil {
 		return "", errors.New("invalid Wasabi wallet identity")
@@ -131,7 +131,7 @@ func bitcoinWalletIdentity(ctx context.Context, cfg settings.Config) (string, er
 	endpoint, _ := url.Parse(cfg.BitcoinWalletRPCURL)
 	name, err := url.PathUnescape(strings.Trim(endpoint.EscapedPath(), "/"))
 	if err != nil || name != info.Name {
-		return "", errors.New("Wasabi selected wallet mismatch")
+		return "", errors.New("wasabi selected wallet mismatch")
 	}
 	digest := sha256.Sum256([]byte(cfg.BitcoinNetwork + ":" + info.Name + ":" + info.Fingerprint))
 	return hex.EncodeToString(digest[:]), nil
@@ -144,7 +144,7 @@ func bitcoinWalletStatus(ctx context.Context, cfg settings.Config) (bitcoinStatu
 	}
 	height, err := strconv.ParseInt(status.Height, 10, 64)
 	if err != nil || height <= 0 || !bitcoinHashValid(status.Hash) || status.FiltersLeft == nil || *status.FiltersLeft != 0 || status.Network != "Main" {
-		return status, 0, errors.New("Wasabi mainnet filters are not synchronized")
+		return status, 0, errors.New("wasabi mainnet filters are not synchronized")
 	}
 	return status, height, nil
 }
@@ -195,7 +195,7 @@ func bitcoinFundingRate(cfg settings.Config, now int64) (protocol.BitcoinRate, e
 func bitcoinFundingRatio(cfg settings.Config, btcCents, xmrCents int64) (protocol.BitcoinRate, error) {
 	var rate protocol.BitcoinRate
 	if btcCents <= 0 || xmrCents <= 0 || cfg.MoneroRateAtomicAmount <= 0 || cfg.MoneroRateTokenUnits <= 0 {
-		return rate, errors.New("Bitcoin funding rates unavailable")
+		return rate, errors.New("bitcoin funding rates unavailable")
 	}
 	numerator := new(big.Int)
 	denominator := new(big.Int)
@@ -210,7 +210,7 @@ func bitcoinFundingRatio(cfg settings.Config, btcCents, xmrCents int64) (protoco
 	numerator.Quo(numerator, divisor)
 	denominator.Quo(denominator, divisor)
 	if !numerator.IsInt64() || !denominator.IsInt64() || numerator.Int64() > bitcoinSafeInteger || denominator.Int64() > bitcoinSafeInteger {
-		return rate, errors.New("Bitcoin funding ratio exceeds exact client integer range")
+		return rate, errors.New("bitcoin funding ratio exceeds exact client integer range")
 	}
 	rate.AtomicAmount = denominator.Int64()
 	rate.TokenUnits = numerator.Int64()
@@ -224,7 +224,7 @@ func bitcoinTokenUnits(amount int64, rate protocol.BitcoinRate) (int64, error) {
 	units := new(big.Int).Mul(big.NewInt(amount), big.NewInt(rate.TokenUnits))
 	units.Quo(units, big.NewInt(rate.AtomicAmount))
 	if !units.IsInt64() {
-		return 0, errors.New("Bitcoin conversion overflow")
+		return 0, errors.New("bitcoin conversion overflow")
 	}
 	return units.Int64(), nil
 }
