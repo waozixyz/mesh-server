@@ -1,5 +1,11 @@
 # Direct Bitcoin deposits
 
+Live receiving remains unbound. Wasabi 2.8.5's native RPC does not expose an
+ongoing wallet scan barrier or a coin snapshot tied to a processed block hash.
+The current checks cannot establish the completeness required for automatic
+credits and reorg reversals. Installing and initially synchronizing the wallet
+does not resolve this capability gap.
+
 Bitcoin receiving uses a full Wasabi wallet through Wasabi's native authenticated
 JSON-RPC. The dedicated server wallet runs independently of Omega; it does not
 copy the owner's desktop wallet or seed. Other-coin swaps belong to Trocador; Bitcoin
@@ -41,8 +47,9 @@ and `reversed`. Both endpoints return `Cache-Control: private, no-store`.
 
 The server calls `getwalletinfo`, `getstatus`, `getnewaddress(label,false)` and
 `listcoins`. It checks the explicit wallet name, non-watch-only/non-hardware
-wallet, mainnet, native SegWit checksum, synchronization and a stable chain tip
-around the snapshot. `listcoins` includes spent outputs, unlike
+wallet, mainnet, native SegWit checksum, filter-header synchronization and a stable
+filter-header tip around the snapshot. These checks do not establish ongoing
+wallet scan completeness. `listcoins` includes spent outputs, unlike
 `listunspentcoins`, so spending or coinjoining a received output cannot lose or
 repeat its credit. The native `CoinsRegistry.Spend` moves a received coin into
 its spent registry; `AsAllCoinsView` concatenates both registries, and that is
@@ -58,8 +65,22 @@ has already been spent and cannot be fully debited, the receipt stays in
 `reorg_hold` and blocks further spending. Reconfirmation clears an unresolved
 hold without issuing another credit. A fully reversed output can be credited
 once again after reconfirmation, under a new durable settlement generation.
-An RPC failure, unsynchronized wallet, changed tip, malformed response, conflicting
-outpoint or wallet mismatch makes no balance changes.
+An RPC failure, unloaded wallet, incomplete filter headers, changed tip, malformed
+response, conflicting outpoint or wallet mismatch makes no balance changes.
+An incomplete wallet scan after initial loading is not detectable by these RPC
+checks, so production binding must remain disabled.
+
+In the official [2.8.5 RPC implementation](https://github.com/WalletWasabi/WalletWasabi/blob/v2.8.5/WalletWasabi.Client/Rpc/WasabiJsonRpcService.cs),
+`getstatus` reads `Global.FilterHeaders`; `listcoins` checks only `Loaded` and
+reads the coin registry, deriving confirmations from the server's header height.
+It neither waits for wallet processing nor returns its processed height/hash.
+[Wallet.Loaded](https://github.com/WalletWasabi/WalletWasabi/blob/v2.8.5/WalletWasabi/Wallets/Wallet.cs)
+is set after initial synchronization and remains true during subsequent scans.
+The [wallet filter processor](https://github.com/WalletWasabi/WalletWasabi/blob/v2.8.5/WalletWasabi/Wallets/WalletFilterProcessor.cs)
+processes filters and reorgs separately; its private reorg lock is not acquired by
+`listcoins`. Matching headers before and after the call cannot exclude a partial
+scan or stale coins during a reorg. No alternate backend or invented RPC field
+is used to hide this limitation.
 
 ## Configuration and live status
 
