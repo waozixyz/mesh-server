@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Replace the incomplete Wasabi deposit scan with an explicit Electrum 4.9.0
+  adapter and audited external snapshot plugin, retaining spent incoming
+  outputs and rejecting unfinished history, proof, reconnect and reorg states
+  before issuer accounting. Existing Bitcoin ledger settlement remains in use.
+
 - Keep redeemed Walt orders pending beyond the bot handoff deadline. Recover
   the same immutable provider request after ambiguous creation and use provider
   status, rather than the handoff timestamp, to expire active orders.

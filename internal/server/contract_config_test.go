@@ -367,7 +367,7 @@ func assertConfigurationMatchesBaseline(t *testing.T) settings.Config {
 	extensions := []string{
 		"WaltPay",
 		"BitcoinConfirmationsRequired", "BitcoinMinimumAtomicAmount", "BitcoinNetwork",
-		"BitcoinReconcileSeconds", "BitcoinWalletRPCPassword", "BitcoinWalletRPCURL",
+		"BitcoinBackend", "BitcoinWalletPath", "BitcoinReconcileSeconds", "BitcoinWalletRPCPassword", "BitcoinWalletRPCURL",
 		"BitcoinWalletRPCUser", "DewGiftsEnabled", "GooglePackageApps", "GoogleSignInClientIDs",
 		"LumiFeedbackVisionModel", "LumiGroupID", "PremiumAliasesEnabled", "ShoveyIslandLaunchAt",
 		"StoragePlansEnabled", "TelegramStarsApps", "TelegramStarsPrices", "TrashPurgeDays",

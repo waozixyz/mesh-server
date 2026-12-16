@@ -1,0 +1,7 @@
+{
+  "name": "mesh_deposit",
+  "fullname": "Mesh Bitcoin deposit snapshots",
+  "author": "Waozi",
+  "description": "Complete canonical wallet snapshots for issuer settlement; no spending commands.",
+  "available_for": ["cmdline"]
+}

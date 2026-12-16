@@ -35,9 +35,6 @@ func (server *Server) handleBitcoinAddress(writer http.ResponseWriter, request *
 	server.BitcoinWalletMutex.Lock()
 	defer server.BitcoinWalletMutex.Unlock()
 	identity, err := bitcoinWalletIdentity(request.Context(), server.Cfg)
-	if err == nil {
-		_, _, err = bitcoinWalletStatus(request.Context(), server.Cfg)
-	}
 	if err != nil {
 		slog.Warn("Bitcoin receiving wallet unavailable", "error", err)
 		transport.WriteError(writer, 503, "bitcoin wallet unavailable")
@@ -62,11 +59,12 @@ func (server *Server) handleBitcoinAddress(writer http.ResponseWriter, request *
 		err = allocation.Error
 		if err == nil {
 			var result struct {
-				Address string `json:"address"`
+				Address  string `json:"address"`
+				WalletID string `json:"wallet_id"`
 			}
-			err = bitcoinWalletRequest(request.Context(), server.Cfg, "getnewaddress", []any{"mesh-account-" + allocation.Value, false}, &result)
-			if err == nil && !bitcoinAddressValid(result.Address) {
-				err = errors.New("wasabi returned invalid mainnet receiving address")
+			err = bitcoinWalletRequest(request.Context(), server.Cfg, "mesh_deposit_address", map[string]any{"label": "mesh-account-" + allocation.Value, "wallet_path": server.Cfg.BitcoinWalletPath}, &result)
+			if err == nil && (result.WalletID != identity || !bitcoinAddressValid(result.Address)) {
+				err = errors.New("electrum returned invalid mainnet receiving address")
 			}
 			if err == nil {
 				address = result.Address
@@ -99,44 +97,24 @@ func (server *Server) handleBitcoinDeposits(writer http.ResponseWriter, request 
 
 func bitcoinDepositsSweep(server *Server, ctx context.Context) error {
 	if !bitcoinWalletConfigured(server.Cfg) {
-		return errors.New("bitcoin Wasabi receiving is not configured")
+		return errors.New("bitcoin Electrum receiving is not configured")
 	}
 	server.BitcoinWalletMutex.Lock()
 	defer server.BitcoinWalletMutex.Unlock()
-	identity, err := bitcoinWalletIdentity(ctx, server.Cfg)
+	snapshot, err := bitcoinWalletSnapshot(ctx, server.Cfg)
 	if err != nil {
 		return err
 	}
-	before, height, err := bitcoinWalletStatus(ctx, server.Cfg)
-	if err != nil {
-		return err
-	}
-	// Wasabi listcoins calls CoinsRegistry.AsAllCoinsView(), including its
-	// spent registry. SpentBy is deliberately not an invalidation condition:
-	// an ordinary send or coinjoin leaves the incoming payment confirmed.
-	var coins []bitcoinCoin
-	if err := bitcoinWalletRequest(ctx, server.Cfg, "listcoins", []any{}, &coins); err != nil {
-		return err
-	}
-	if coins == nil {
-		return errors.New("wasabi listcoins must return an array")
-	}
-	after, _, err := bitcoinWalletStatus(ctx, server.Cfg)
-	if err != nil {
-		return err
-	}
-	if before.Height != after.Height || before.Hash != after.Hash {
-		return errors.New("wasabi tip changed during deposit scan")
-	}
+	identity, height, coins := snapshot.WalletID, snapshot.Height, snapshot.Coins
 	observations := make(map[string]bitcoinCoin)
 	for _, coin := range coins {
 		if !bitcoinHashValid(coin.TxID) || coin.Index < 0 || coin.Index > 4294967295 || coin.Amount <= 0 || coin.Amount > bitcoinMaximumSats ||
 			coin.Address == "" || coin.Confirmations < 0 || coin.Confirmations > height || coin.Confirmed != (coin.Confirmations > 0) {
-			return errors.New("malformed Wasabi coin observation")
+			return errors.New("malformed Electrum coin observation")
 		}
 		key := bitcoinOutpoint(coin.TxID, coin.Index)
 		if previous, found := observations[key]; found && previous != coin {
-			return errors.New("conflicting Wasabi outpoint observations")
+			return errors.New("conflicting Electrum outpoint observations")
 		}
 		observations[key] = coin
 	}

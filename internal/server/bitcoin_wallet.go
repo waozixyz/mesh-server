@@ -3,7 +3,6 @@ package server
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -12,7 +11,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/url"
-	"strconv"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -33,36 +32,31 @@ type bitcoinCoin struct {
 	SpentBy       string `json:"spentBy"`
 }
 
-type bitcoinStatus struct {
-	Height      string `json:"bestBlockchainHeight"`
-	Hash        string `json:"bestBlockchainHash"`
-	FiltersLeft *int64 `json:"filtersLeft"`
-	Network     string `json:"network"`
-}
-
-type bitcoinWalletInfo struct {
-	Name        string `json:"walletName"`
-	Fingerprint string `json:"masterKeyFingerprint"`
-	Loaded      *bool  `json:"loaded"`
-	State       string `json:"state"`
-	WatchOnly   *bool  `json:"isWatchOnly"`
-	Hardware    *bool  `json:"isHardwareWallet"`
+type bitcoinSnapshot struct {
+	Version      int           `json:"version"`
+	Network      string        `json:"network"`
+	WalletID     string        `json:"wallet_id"`
+	Synchronized bool          `json:"synchronized"`
+	Complete     bool          `json:"complete"`
+	Height       int64         `json:"processed_height"`
+	Hash         string        `json:"processed_hash"`
+	Coins        []bitcoinCoin `json:"coins"`
 }
 
 func bitcoinWalletConfigured(cfg settings.Config) bool {
-	return cfg.BitcoinNetwork == "mainnet" && cfg.BitcoinWalletRPCURL != "" &&
+	return cfg.BitcoinBackend == "electrum" && filepath.IsAbs(cfg.BitcoinWalletPath) && cfg.BitcoinNetwork == "mainnet" && cfg.BitcoinWalletRPCURL != "" &&
 		cfg.BitcoinWalletRPCUser != "" && cfg.BitcoinWalletRPCPassword != "" &&
 		cfg.BitcoinConfirmationsRequired > 0 && cfg.BitcoinMinimumAtomicAmount > 0 &&
 		cfg.BitcoinMinimumAtomicAmount <= bitcoinMaximumSats
 }
 
-// This is Wasabi's native RPC, with the existing wallet selected in the URL.
+// Electrum uses authenticated daemon RPC with explicit wallet_path parameters.
 // Never retry an allocation: an ambiguous HTTP failure may have allocated a key.
 func bitcoinWalletRequest(ctx context.Context, cfg settings.Config, method string, params any, result any) error {
 	endpoint, err := url.Parse(cfg.BitcoinWalletRPCURL)
 	if err != nil || endpoint.Host == "" || endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" ||
-		(endpoint.Scheme != "http" && endpoint.Scheme != "https") || strings.Trim(endpoint.Path, "/") == "" {
-		return errors.New("bitcoin RPC requires an explicit Wasabi wallet URL")
+		(endpoint.Scheme != "http" && endpoint.Scheme != "https") || strings.Trim(endpoint.Path, "/") != "" {
+		return errors.New("bitcoin RPC requires an Electrum daemon URL without a wallet path")
 	}
 	payload, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": "mesh-bitcoin", "method": method, "params": params})
 	if err != nil {
@@ -112,41 +106,21 @@ func bitcoinWalletRequest(ctx context.Context, cfg settings.Config, method strin
 	return nil
 }
 
-func bitcoinWalletIdentity(ctx context.Context, cfg settings.Config) (string, error) {
-	var info bitcoinWalletInfo
-	if err := bitcoinWalletRequest(ctx, cfg, "getwalletinfo", []any{}, &info); err != nil {
-		return "", err
+func bitcoinWalletSnapshot(ctx context.Context, cfg settings.Config) (bitcoinSnapshot, error) {
+	var snapshot bitcoinSnapshot
+	err := bitcoinWalletRequest(ctx, cfg, "mesh_deposit_snapshot", map[string]any{"wallet_path": cfg.BitcoinWalletPath}, &snapshot)
+	if err != nil {
+		return snapshot, err
 	}
-	loaded := info.Loaded != nil && *info.Loaded
-	// Wasabi 2.x exposes State; current Wasabi exposes loaded. Both are native fields.
-	if info.Loaded == nil {
-		loaded = info.State == "Started"
+	if snapshot.Version != 1 || snapshot.Network != "mainnet" || !snapshot.Synchronized || !snapshot.Complete || snapshot.Height <= 0 || !bitcoinHashValid(snapshot.Hash) || !bitcoinHashValid(snapshot.WalletID) || snapshot.Coins == nil {
+		return snapshot, errors.New("incomplete Electrum processed wallet snapshot")
 	}
-	if !loaded || info.Name == "" || len(info.Fingerprint) != 8 || info.WatchOnly == nil || *info.WatchOnly || info.Hardware == nil || *info.Hardware {
-		return "", errors.New("bitcoin receiving requires the loaded full Wasabi wallet")
-	}
-	if _, err := hex.DecodeString(info.Fingerprint); err != nil {
-		return "", errors.New("invalid Wasabi wallet identity")
-	}
-	endpoint, _ := url.Parse(cfg.BitcoinWalletRPCURL)
-	name, err := url.PathUnescape(strings.Trim(endpoint.EscapedPath(), "/"))
-	if err != nil || name != info.Name {
-		return "", errors.New("wasabi selected wallet mismatch")
-	}
-	digest := sha256.Sum256([]byte(cfg.BitcoinNetwork + ":" + info.Name + ":" + info.Fingerprint))
-	return hex.EncodeToString(digest[:]), nil
+	return snapshot, nil
 }
 
-func bitcoinWalletStatus(ctx context.Context, cfg settings.Config) (bitcoinStatus, int64, error) {
-	var status bitcoinStatus
-	if err := bitcoinWalletRequest(ctx, cfg, "getstatus", []any{}, &status); err != nil {
-		return status, 0, err
-	}
-	height, err := strconv.ParseInt(status.Height, 10, 64)
-	if err != nil || height <= 0 || !bitcoinHashValid(status.Hash) || status.FiltersLeft == nil || *status.FiltersLeft != 0 || status.Network != "Main" {
-		return status, 0, errors.New("wasabi mainnet filters are not synchronized")
-	}
-	return status, height, nil
+func bitcoinWalletIdentity(ctx context.Context, cfg settings.Config) (string, error) {
+	snapshot, err := bitcoinWalletSnapshot(ctx, cfg)
+	return snapshot.WalletID, err
 }
 
 func bitcoinHashValid(hash string) bool {
@@ -157,7 +131,7 @@ func bitcoinHashValid(hash string) bool {
 	return err == nil
 }
 
-// getnewaddress(label,false) produces native SegWit v0 P2WPKH. Check its
+// The deposit plugin allocates native SegWit v0 P2WPKH. Check its
 // mainnet Bech32 checksum and 20-byte witness program before returning it.
 func bitcoinAddressValid(address string) bool {
 	if len(address) != 42 || !strings.HasPrefix(address, "bc1q") || strings.ToLower(address) != address {

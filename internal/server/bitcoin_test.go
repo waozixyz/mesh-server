@@ -21,34 +21,35 @@ import (
 const bitcoinTestAddress = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"
 
 type bitcoinFixture struct {
-	mutex       sync.Mutex
-	coins       []bitcoinCoin
-	allocations int
-	network     string
-	fingerprint string
-	filtersLeft int64
-	failure     string
-	tipCalls    int
-	changeTip   bool
-	address     string
-	rawCoins    json.RawMessage
+	mutex         sync.Mutex
+	coins         []bitcoinCoin
+	allocations   int
+	network       string
+	fingerprint   string
+	filtersLeft   int64
+	failure       string
+	tipCalls      int
+	changeTip     bool
+	address       string
+	rawCoins      json.RawMessage
+	snapshotPatch map[string]any
 }
 
 func newBitcoinTestServer(t *testing.T) (*Server, *Store, *bitcoinFixture, http.Handler, testIdentity) {
 	t.Helper()
 	server, store, _ := testServer(t)
-	f := &bitcoinFixture{coins: []bitcoinCoin{}, network: "Main", fingerprint: "12345678", address: bitcoinTestAddress}
+	f := &bitcoinFixture{coins: []bitcoinCoin{}, network: "mainnet", fingerprint: strings.Repeat("1", 64), address: bitcoinTestAddress}
 	rpc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.mutex.Lock()
 		defer f.mutex.Unlock()
 		user, password, ok := r.BasicAuth()
-		if !ok || user != "fixture-user" || password != "fixture-password" || r.URL.Path != "/OwnerWallet" {
+		if !ok || user != "fixture-user" || password != "fixture-password" || r.URL.Path != "/" {
 			w.WriteHeader(401)
 			return
 		}
 		var call struct {
-			Method string `json:"method"`
-			Params []any  `json:"params"`
+			Method string         `json:"method"`
+			Params map[string]any `json:"params"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&call); err != nil {
 			t.Error(err)
@@ -61,26 +62,25 @@ func newBitcoinTestServer(t *testing.T) (*Server, *Store, *bitcoinFixture, http.
 		}
 		var result any
 		switch call.Method {
-		case "getwalletinfo":
-			result = map[string]any{"walletName": "OwnerWallet", "masterKeyFingerprint": f.fingerprint, "loaded": true, "isWatchOnly": false, "isHardwareWallet": false}
-		case "getstatus":
-			f.tipCalls++
-			hash := strings.Repeat("b", 64)
-			if f.changeTip && f.tipCalls%2 == 0 {
-				hash = strings.Repeat("c", 64)
+		case "mesh_deposit_snapshot":
+			if call.Params["wallet_path"] != "/wallets/OwnerWallet" {
+				t.Error("missing selected wallet")
 			}
-			result = map[string]any{"bestBlockchainHeight": "1000", "bestBlockchainHash": hash, "filtersLeft": f.filtersLeft, "network": f.network}
-		case "getnewaddress":
-			if len(call.Params) != 2 || call.Params[1] != false || !strings.HasPrefix(call.Params[0].(string), "mesh-account-") {
-				t.Error("wrong native Wasabi address params")
+			var coins any = f.coins
+			if f.rawCoins != nil {
+				coins = f.rawCoins
+			}
+			result = map[string]any{"version": 1, "network": f.network, "wallet_id": f.fingerprint, "synchronized": f.filtersLeft == 0, "complete": !f.changeTip, "processed_height": 1000, "processed_hash": strings.Repeat("b", 64), "coins": coins}
+			for key, value := range f.snapshotPatch {
+				result.(map[string]any)[key] = value
+			}
+		case "mesh_deposit_address":
+			if call.Params["wallet_path"] != "/wallets/OwnerWallet" || !strings.HasPrefix(call.Params["label"].(string), "mesh-account-") {
+				t.Error("wrong Electrum address params")
 			}
 			f.allocations++
-			result = map[string]any{"address": f.address}
-		case "listcoins":
-			result = f.coins
-			if f.rawCoins != nil {
-				result = f.rawCoins
-			}
+			result = map[string]any{"address": f.address, "wallet_id": f.fingerprint}
+
 		default:
 			t.Errorf("unexpected RPC method %q", call.Method)
 			w.WriteHeader(400)
@@ -89,7 +89,9 @@ func newBitcoinTestServer(t *testing.T) (*Server, *Store, *bitcoinFixture, http.
 		_ = json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": "mesh-bitcoin", "result": result})
 	}))
 	t.Cleanup(rpc.Close)
-	server.Cfg.BitcoinWalletRPCURL = rpc.URL + "/OwnerWallet"
+	server.Cfg.BitcoinWalletRPCURL = rpc.URL + "/"
+	server.Cfg.BitcoinBackend = "electrum"
+	server.Cfg.BitcoinWalletPath = "/wallets/OwnerWallet"
 	server.Cfg.BitcoinWalletRPCUser = "fixture-user"
 	server.Cfg.BitcoinWalletRPCPassword = "fixture-password"
 	server.Cfg.BitcoinNetwork = "mainnet"
@@ -172,7 +174,7 @@ func TestBitcoinAddressAuthenticationPersistenceAndWalletBinding(t *testing.T) {
 	if err != nil || address != value.Address {
 		t.Fatalf("reopened address=%s error=%v", address, err)
 	}
-	f.fingerprint = "abcdef12"
+	f.fingerprint = strings.Repeat("2", 64)
 	denied := tokenJSONRequest(t, handler, http.MethodGet, "/api/v1/tokens/purchases/bitcoin/address", identity.Token, nil)
 	if denied.Code != 503 || f.allocations != 1 {
 		t.Fatalf("wallet mismatch status=%d allocations=%d", denied.Code, f.allocations)
@@ -279,7 +281,7 @@ func TestBitcoinMissingRateRetryReorgReconfirmAndInsufficientHold(t *testing.T) 
 }
 
 func TestBitcoinSnapshotFailuresCannotCreditOrReverse(t *testing.T) {
-	for _, failure := range []string{"network", "sync", "tip", "rpc", "duplicate", "identity", "fractional"} {
+	for _, failure := range []string{"network", "sync", "tip", "rpc", "duplicate", "identity", "fractional", "version", "height", "hash", "null", "missing_sync", "missing_complete"} {
 		t.Run(failure, func(t *testing.T) {
 			server, store, f, handler, identity := newBitcoinTestServer(t)
 			bitcoinTestAllocate(t, handler, identity)
@@ -297,13 +299,25 @@ func TestBitcoinSnapshotFailuresCannotCreditOrReverse(t *testing.T) {
 				f.changeTip = true
 				f.tipCalls = 0
 			case "rpc":
-				f.failure = "listcoins"
+				f.failure = "mesh_deposit_snapshot"
 			case "duplicate":
 				f.coins = []bitcoinCoin{bitcoinTestCoin(1, 100, 6), bitcoinTestCoin(1, 101, 6)}
 			case "identity":
-				f.fingerprint = "abcdef12"
+				f.fingerprint = strings.Repeat("2", 64)
 			case "fractional":
 				f.rawCoins = json.RawMessage(`[{"txid":"` + strings.Repeat("a", 64) + `","index":1,"amount":1.5,"address":"` + bitcoinTestAddress + `","confirmed":true,"confirmations":6}]`)
+			case "version":
+				f.snapshotPatch = map[string]any{"version": 2}
+			case "height":
+				f.snapshotPatch = map[string]any{"processed_height": 0}
+			case "hash":
+				f.snapshotPatch = map[string]any{"processed_hash": "invalid"}
+			case "null":
+				f.snapshotPatch = map[string]any{"coins": nil}
+			case "missing_sync":
+				f.snapshotPatch = map[string]any{"synchronized": nil}
+			case "missing_complete":
+				f.snapshotPatch = map[string]any{"complete": nil}
 			}
 			if err := bitcoinDepositsSweep(server, t.Context()); err == nil {
 				t.Fatal("invalid snapshot accepted")
@@ -432,8 +446,7 @@ func TestBitcoinSpentDepositAndCoinjoinKeepCustomerCredit(t *testing.T) {
 			if err := bitcoinDepositsSweep(server, t.Context()); err != nil {
 				t.Fatal(err)
 			}
-			// Wasabi CoinsRegistry.Spend moves this exact SmartCoin into _spentCoins.
-			// listcoins uses AsAllCoinsView (unspent + spent), retaining the original
+			// The complete snapshot retains spent outputs, preserving the original
 			// outpoint, address, value and receive confirmations after the spend.
 			received.SpentBy = strings.Repeat("e", 64)
 			received.Confirmations = 30

@@ -60,6 +60,8 @@ type Config struct {
 	GoogleOAuthClientJSON           string
 	GoogleSignInClientIDs           []string
 	GoogleOAuthRefreshToken         string
+	BitcoinBackend                  string
+	BitcoinWalletPath               string
 	BitcoinWalletRPCURL             string
 	BitcoinWalletRPCUser            string
 	BitcoinWalletRPCPassword        string
@@ -384,6 +386,8 @@ func ForCommand(serving bool) Config {
 	result.GoogleOAuthClientJSON = EnvStringOrFile("MESH_GOOGLE_OAUTH_CLIENT_JSON", "MESH_GOOGLE_OAUTH_CLIENT_JSON_FILE", "")
 	result.GoogleSignInClientIDs = clientIDList(ConfigGetenv("MESH_GOOGLE_SIGNIN_CLIENT_IDS"))
 	result.GoogleOAuthRefreshToken = EnvStringOrFile("MESH_GOOGLE_OAUTH_REFRESH_TOKEN", "MESH_GOOGLE_OAUTH_REFRESH_TOKEN_FILE", "")
+	result.BitcoinBackend = EnvString("MESH_BITCOIN_BACKEND", "")
+	result.BitcoinWalletPath = EnvString("MESH_BITCOIN_WALLET_PATH", "")
 	result.BitcoinWalletRPCURL = EnvString("MESH_BITCOIN_WALLET_RPC_URL", "")
 	result.BitcoinWalletRPCUser = EnvString("MESH_BITCOIN_WALLET_RPC_USER", "")
 	result.BitcoinWalletRPCPassword = EnvStringOrFile("MESH_BITCOIN_WALLET_RPC_PASSWORD", "MESH_BITCOIN_WALLET_RPC_PASSWORD_FILE", "")

@@ -1,15 +1,13 @@
 # Direct Bitcoin deposits
 
-Live receiving remains unbound. Wasabi 2.8.5's native RPC does not expose an
-ongoing wallet scan barrier or a coin snapshot tied to a processed block hash.
-The current checks cannot establish the completeness required for automatic
-credits and reorg reversals. Installing and initially synchronizing the wallet
-does not resolve this capability gap.
-
-Bitcoin receiving uses a full Wasabi wallet through Wasabi's native authenticated
-JSON-RPC. The dedicated server wallet runs independently of Omega; it does not
-copy the owner's desktop wallet or seed. Other-coin swaps belong to Trocador; Bitcoin
-receiving never calls a swap provider. The Monero implementation remains in place.
+The receiving adapter uses official Electrum 4.9.0 and the audited external
+`scripts/electrum/mesh_deposit` plugin. Wallet ownership and issuer accounting
+run entirely on the owner server. Remote Electrum servers supply SPV network
+data; Omega, a local full node and a desktop wallet are not required. The
+watch-only BIP84 account derives the existing server wallet's addresses; private
+recovery material remains protected by operations. This replaces the incomplete
+Wasabi RPC scan, which lacked a wallet-processing barrier. There is no automatic
+backend fallback. Walt merchant payments and Play billing are separate.
 
 `GET /api/v1/tokens/purchases/bitcoin/address` requires the account bearer token.
 It returns:
@@ -45,17 +43,50 @@ and `first_seen_at`. Positive `token_units`, `block_height`, `confirmed_at`,
 `confirming`, `awaiting_rate`, `below_minimum`, `credited`, `missing`, `reorg_hold`
 and `reversed`. Both endpoints return `Cache-Control: private, no-store`.
 
-The server calls `getwalletinfo`, `getstatus`, `getnewaddress(label,false)` and
-`listcoins`. It checks the explicit wallet name, non-watch-only/non-hardware
-wallet, mainnet, native SegWit checksum, filter-header synchronization and a stable
-filter-header tip around the snapshot. These checks do not establish ongoing
-wallet scan completeness. `listcoins` includes spent outputs, unlike
-`listunspentcoins`, so spending or coinjoining a received output cannot lose or
-repeat its credit. The native `CoinsRegistry.Spend` moves a received coin into
-its spent registry; `AsAllCoinsView` concatenates both registries, and that is
-what the RPC returns. `spentBy` never invalidates a confirmed deposit.
-Wallet identity is persisted; changing wallets fails closed.
-Account deletion disables the durable receiving mapping and stops new credits.
+## Exact wallet contract
+
+The authenticated loopback Electrum daemon loads the external plugin without
+modifying upstream code. Supported commands are:
+
+- `mesh_deposit_snapshot` with named parameters `{wallet_path:absolute-path}`.
+  Result: `{version:1,network:"mainnet",wallet_id:64hex,synchronized:true,
+  complete:true,processed_height:integer,processed_hash:64hex,coins:[...]}`.
+  Each coin has `txid`, `index`, integer satoshi `amount`, `address`, boolean
+  `confirmed`, integer `confirmations`, and string `spentBy`. An empty complete
+  wallet returns `coins:[]`; missing/null coins or incomplete metadata fail closed.
+- `mesh_deposit_address` with `{wallet_path:absolute-path,label:"mesh-account-…"}`.
+  Result: `{address,wallet_id}`. It creates a fresh native SegWit v0 key, labels
+  it and saves the native wallet DB before returning. Ambiguous allocations are
+  never retried automatically and cannot reassign another account's address.
+
+`wallet_id` is SHA256 of ASCII `mainnet:` followed by the native master public
+key. Public keys and credentials are never returned in receipts or logs. The
+selected wallet must be BIP84 watch-only. The adapter persists wallet identity;
+a changed wallet or account ownership mismatch fails closed.
+
+Snapshot acquisition runs on Electrum's asyncio loop. It captures the selected
+interface and canonical chain tip, requires the wallet, Synchronizer and SPV
+verifier to be synchronized on that interface, then explicitly refreshes every
+wallet address's history from that same server (at most eight concurrent
+requests). It acquires the native header-processing `bhi_lock` and wallet/ADB
+RLock before checking the same interface, chain, height, hash and address set.
+All refreshed histories must equal the native processed DB histories; raw
+transactions must be present, confirmed transactions must have native SPV
+proofs and their recorded header hashes must match the canonical chain. Missing
+proofs, held transactions, queued notifications, unfinished address derivation,
+startup/reconnect or disabled Merkle checking reject the entire snapshot.
+The final copy contains no await, so scan/reorg callbacks cannot interleave.
+Confirmation counts use the resulting processed tip. Header height alone and
+cached wallet `up_to_date` alone are never accepted as processing evidence.
+
+Native `AddressSynchronizer.get_addr_outputs` retains spent incoming outputs;
+UTXO-only APIs are deliberately unsuitable. Spending a received output cannot
+lose its payment identity or issue another credit. An incomplete snapshot never
+reaches `bitcoinApplySnapshot`, so it cannot credit, reverse or place a hold.
+Remote servers can censor or delay histories (an inherent SPV trust boundary);
+Merkle proofs authenticate inclusion, not global server honesty.
+
+## Settlement and reorgs
 
 Deposit observation, payment deduplication, signed receipt and allocation changes
 commit in a single SQLite transaction. Outpoints, not whole transactions, identify
@@ -65,82 +96,62 @@ has already been spent and cannot be fully debited, the receipt stays in
 `reorg_hold` and blocks further spending. Reconfirmation clears an unresolved
 hold without issuing another credit. A fully reversed output can be credited
 once again after reconfirmation, under a new durable settlement generation.
-An RPC failure, unloaded wallet, incomplete filter headers, changed tip, malformed
-response, conflicting outpoint or wallet mismatch makes no balance changes.
-An incomplete wallet scan after initial loading is not detectable by these RPC
-checks, so production binding must remain disabled.
+RPC errors, malformed coins, conflicting outpoints, wallet mismatches and
+unfinished processing cause no ledger mutations. Account deletion disables its
+durable address mapping. Existing `bitcoin_deposit_store.go` remains the sole
+settlement authority; the plugin does not know Dew balances or allocate credit.
+The prior Johann manual payment must not be repeated or inferred as a new
+deposit; its existing owner-manual ledger source remains authoritative.
 
-In the official [2.8.5 RPC implementation](https://github.com/WalletWasabi/WalletWasabi/blob/v2.8.5/WalletWasabi.Client/Rpc/WasabiJsonRpcService.cs),
-`getstatus` reads `Global.FilterHeaders`; `listcoins` checks only `Loaded` and
-reads the coin registry, deriving confirmations from the server's header height.
-It neither waits for wallet processing nor returns its processed height/hash.
-[Wallet.Loaded](https://github.com/WalletWasabi/WalletWasabi/blob/v2.8.5/WalletWasabi/Wallets/Wallet.cs)
-is set after initial synchronization and remains true during subsequent scans.
-The [wallet filter processor](https://github.com/WalletWasabi/WalletWasabi/blob/v2.8.5/WalletWasabi/Wallets/WalletFilterProcessor.cs)
-processes filters and reorgs separately; its private reorg lock is not acquired by
-`listcoins`. Matching headers before and after the call cannot exclude a partial
-scan or stale coins during a reorg. No alternate backend or invented RPC field
-is used to hide this limitation.
+## Configuration and deployment
 
-The exposed failure surface is `bitcoinDepositsSweep`: it passes the coin array
-to `bitcoinApplySnapshot` after checking stable filter headers. Missing coins
-can trigger compensating debits, and stale coins can receive confirmation counts
-from a newer header tip before wallet processing has caught up. Synthetic RPC
-fixtures test bookkeeping behavior; they do not verify native scan completeness.
+Defaults remain unconfigured. Explicitly set:
 
-Before production activation, the native snapshot contract must identify the
-wallet and mainnet chain, and return a coherent complete coin set together with
-its processed canonical block height and hash. Filter matching, matched-block
-transaction processing and reorg undo must all finish for that same chain state.
-Snapshot acquisition must exclude concurrent scan/reorg mutation or reject and
-retry it before any ledger transaction. Confirmation counts must use that
-processed tip, and incomplete/stale synchronization must be reported explicitly.
-The set must retain spent incoming outputs. Verification must exercise delayed
-wallet processing with current headers, a reorg during snapshot acquisition,
-startup and reconnection, proving that incomplete snapshots cause no credits,
-reversals or holds. None of these guarantees is supplied by an empty `listcoins`
-array or by `loaded=true` alone.
+- `MESH_BITCOIN_BACKEND=electrum` and `MESH_BITCOIN_WALLET_PATH` to the absolute
+  path of the loaded wallet. Existing Wasabi configuration alone cannot activate
+  this adapter.
+- `MESH_BITCOIN_WALLET_RPC_URL=http://127.0.0.1:37129/` (daemon URL without wallet
+  path), `MESH_BITCOIN_WALLET_RPC_USER` and
+  `MESH_BITCOIN_WALLET_RPC_PASSWORD_FILE` (or password environment variable).
+- `MESH_BITCOIN_NETWORK=mainnet`, `MESH_BITCOIN_CONFIRMATIONS_REQUIRED=6`,
+  `MESH_BITCOIN_MINIMUM_ATOMIC_AMOUNT=1`, `MESH_BITCOIN_RECONCILE_SECONDS=60`.
+- Existing direct-purchase/issuer configuration, Monero funding ratio and fresh
+  BTC/XMR quotes. Reconciliation remains active when the purchase UI is disabled.
 
-## Configuration and live status
+Create the deterministic external plugin ZIP outside the checkout with
+`python3 scripts/electrum/package_plugin.py /tmp/mesh-deposit-plugin.zip`.
+Operations installs and authorizes it using Electrum's supported external plugin
+signing key and ZIP SHA256 checks, enables `mesh_deposit`, and loads
+the explicit wallet. The plugin is deliberately version-pinned to 4.9.0; a new
+Electrum release requires source review and native tests before activation.
+No seed import, signing, broadcasting or real payment is performed by the Go
+adapter or plugin. Wasabi/recovery backups are preserved during cutover. Private
+operations receipts describe actual installation/binding/live status separately.
 
-The implementation does not create, recover, load or start wallets, enable RPC,
-broadcast transactions, start coinjoin, or use an alternate backend. The existing
-wallet must be loaded and synchronized in Wasabi with its RPC enabled. A separate
-operations provisioner installs the official headless daemon, creates the new
-wallet and verifies a protected recovery backup. Configure:
+## Verification and sources
 
-- `MESH_BITCOIN_WALLET_RPC_URL`: exact wallet URL, e.g. `http://127.0.0.1:37128/WalletName`.
-- `MESH_BITCOIN_WALLET_RPC_USER` and `MESH_BITCOIN_WALLET_RPC_PASSWORD_FILE`
-  (or `MESH_BITCOIN_WALLET_RPC_PASSWORD`): the existing Wasabi RPC credentials.
-- `MESH_BITCOIN_NETWORK=mainnet` (the only supported receiving network).
-- `MESH_BITCOIN_CONFIRMATIONS_REQUIRED=6`, `MESH_BITCOIN_MINIMUM_ATOMIC_AMOUNT=1`
-  and `MESH_BITCOIN_RECONCILE_SECONDS=60` (defaults).
-- Existing `MESH_TOKEN_DIRECT_PURCHASES_ENABLED`, issuer signing configuration,
-  valid Monero funding ratio and fresh BTC/XMR quotes for address availability
-  and credits. Reconciliation continues for tracked deposits even if the
-  purchase UI is disabled.
+Focused Go tests cover authenticated address ownership, permanent mapping,
+restart, exact conversion, spent outputs, duplicate scans, atomic rollback,
+reorg reversal/hold/reconfirmation and incomplete snapshot rejection.
+`scripts/electrum/test_snapshot.py` uses actual Electrum 4.9.0 Standard_Wallet,
+WalletDB, Transaction, Synchronizer, SPV readiness and Merkle verification, with
+controlled remote interface/chain transport. It covers spent output retention,
+current headers with delayed proof or unprocessed history, a reorg during
+acquisition, stale proof hashes, startup, disconnect and pending notifications.
+Run it with an environment containing the verified native Electrum dependencies.
+Synthetic transactions remain local; these tests do not claim real deposits.
 
-The server wallet uses official Wasabi 2.8.5 `wassabeed`, with RPC restricted to
-authenticated loopback access. Automatic CoinJoin is disabled. It obtains network
-data through Wasabi's remote Bitcoin connectivity without a local full node.
-Setting `DustThreshold` to zero preserves visibility of small incoming outputs;
-Mesh applies its own configured credit minimum. The daemon and Mesh application
-are separate services. Installing the daemon does not enable Mesh public payment
-capability: binding the live Mesh configuration, synchronization checks and a
-verified recovery backup are separate deployment checks.
+Local verification on 2026-12-16: seven native Electrum tests passed (0.155s),
+Bitcoin/Walt/startup/config regression selections passed, including `-race`
+(server 16.002s, settings 1.042s), golangci-lint 2.14.0 with `mesh_embedded`
+reported zero issues, and the native `make -f Makefile build` passed. These
+are local checks; live binding and real payment verification are separate.
 
-Owner recovery material includes the twelve words, exact passphrase, encrypted
-native wallet JSON, checksums and a README. Recovery verification uses Wasabi's
-native `recoverwallet` on a temporary unloaded wallet and compares its master
-fingerprint, BIP84/BIP86 account public keys and chain code with the original.
-The temporary wallet is removed while the daemon is stopped. An independent
-owner-controlled backup protects against loss of the server. Credentials and
-recovery words must never enter source control, logs or chat. Server paths and
-installation receipts belong in the private operations repository.
-
-Wasabi documents these native calls at
-<https://docs.wasabiwallet.io/using-wasabi/RPC.html>; current source is
-<https://github.com/WalletWasabi/WalletWasabi/blob/master/WalletWasabi.Client/Rpc/WasabiJsonRpcService.cs>.
-
-Spent-coin retention source:
-<https://github.com/WalletWasabi/WalletWasabi/blob/master/WalletWasabi/Blockchain/TransactionOutputs/CoinsRegistry.cs>.
+Official source archive: <https://download.electrum.org/4.9.0/electrum-4.9.0.tar.gz>,
+SHA256 `7a95be4b0f68b5e20dd160c00d17294bc5367841c8ec1bf2440efd5184f1ecdf`.
+Native interfaces reviewed in `electrum/commands.py` (`plugin_command`),
+`plugin.py` (external ZIP/hash loading), `address_synchronizer.py`
+(`get_addr_outputs`, processing state), `synchronizer.py`, `verifier.py`,
+`wallet_db.py`, `wallet.py` and `daemon.py` from that release. No native provider
+field is invented: the versioned JSON above is the explicitly audited plugin's
+own contract.
