@@ -70,6 +70,12 @@ func schemaCatalog(t *testing.T, store *Store) []map[string]any {
 			continue
 		}
 		name := entry["tbl_name"].(string)
+		// Bitcoin adds independent tables and a deletion trigger; BTC tests cover
+		// persistence, uniqueness, transactional credits and account deletion.
+		if name == "bitcoin_wallet_identity" || name == "bitcoin_account_addresses" || name == "bitcoin_deposits" || entry["name"] == "bitcoin_disable_deleted_account" {
+			continue
+		}
+
 		// The Stars schema extends the released schema. The Stars tests cover
 		// invoice and refund uniqueness, launch binding, and settlement rollback.
 		switch entry["name"] {

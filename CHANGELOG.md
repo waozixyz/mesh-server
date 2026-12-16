@@ -2,9 +2,15 @@
 
 ## [Unreleased]
 
+- Receive arbitrary Bitcoin amounts into persistent account addresses from the
+  configured full Wasabi wallet. Credit confirmed satoshis to Dew through signed,
+  idempotent ledger receipts, with exact BTC/XMR funding conversion, reorg
+  reversal and spending holds. Receiving stays unavailable without wallet RPC
+  configuration and fresh rates; this change does not enable a live wallet.
+
 - Add independent, timestamp-validated BTC/USD quotes to the existing public
   rates endpoint, using Coinbase and Bitstamp. Preserve the XMR/Dew fields and
-  funding ratio; no BTC deposits or automatic credits are enabled.
+  funding ratio.
 
 - Transcribe signed-in Lumi voice messages on the node with a local Whisper model. Audio submitted for transcription stays out of account storage.
 

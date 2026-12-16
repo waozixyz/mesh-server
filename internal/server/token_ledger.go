@@ -158,6 +158,17 @@ func tokenLedgerBalance(database *sql.DB, ctx context.Context, accountID string,
 }
 
 func tokenLedgerAvailableTx(transaction *sql.Tx, ctx context.Context, accountID string, appID string, sourceType string, sourceRef string) tokenLedgerBalanceResult {
+	if sourceType != "bitcoin_reorg" {
+		var held bool
+		err := transaction.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM bitcoin_deposits WHERE account_id=?1 AND status='reorg_hold' AND receipt_id<>'')", accountID).Scan(&held)
+		if err != nil {
+			return tokenLedgerBalanceResult{Error: err}
+		}
+		if held {
+			return tokenLedgerBalanceResult{Error: errors.New("Bitcoin deposit reorganization hold")}
+		}
+	}
+
 	available := ledger.TokenAllocationAvailableTx(transaction, ctx, accountID, appID, sourceType, sourceRef)
 	var result tokenLedgerBalanceResult
 	result.Value = available.Value

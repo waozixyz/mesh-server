@@ -21,6 +21,8 @@ func (server *Server) registerTokens(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/admin/tokens/purchases/telegram/reconcile", server.handleTelegramStarsReconcile)
 	mux.HandleFunc("POST /api/v1/tokens/purchases/monero/invoices", server.handleMoneroInvoicesCreate)
 	mux.HandleFunc("GET /api/v1/tokens/purchases/monero/invoices/", server.handleMoneroInvoicesRead)
+	mux.HandleFunc("GET /api/v1/tokens/purchases/bitcoin/address", server.handleBitcoinAddress)
+	mux.HandleFunc("GET /api/v1/tokens/purchases/bitcoin/deposits", server.handleBitcoinDeposits)
 	mux.HandleFunc("GET /api/v1/tokens/purchases/monero/address", server.handleMoneroDepositsAddress)
 	mux.HandleFunc("GET /api/v1/tokens/purchases/monero/address/", server.handleMoneroDepositsAddress)
 	mux.HandleFunc("GET /api/v1/tokens/purchases/monero/deposits", server.handleMoneroDepositsDeposits)

@@ -30,6 +30,7 @@ import (
 type Worker func(*Server, context.Context)
 
 type Workers struct {
+	Bitcoin   Worker
 	Invoices  Worker
 	Mesh      Worker
 	Discovery Worker
@@ -128,6 +129,7 @@ func startupLocalHTTPURL(address string) string {
 
 func startupNativeWorkers() Workers {
 	return Workers{
+		Bitcoin:   startupRunBitcoin,
 		Invoices:  startupRunInvoices,
 		Mesh:      startupRunMesh,
 		Discovery: startupRunDiscovery,
@@ -140,6 +142,9 @@ func startupNativeWorkers() Workers {
 
 func startupStartWorkers(server *Server, ctx context.Context, group *sync.WaitGroup, workers Workers) {
 	startupStartWorker(group, workers.Referrals, server, ctx)
+	if server.Cfg.BitcoinWalletRPCURL != "" {
+		startupStartWorker(group, workers.Bitcoin, server, ctx)
+	}
 	if googlePlayHasVerifier(server.Cfg) {
 		startupStartWorker(group, workers.Google, server, ctx)
 	}

@@ -28,6 +28,7 @@ type Server struct {
 	Limiter             *transport.RateLimiter
 	Metrics             *transport.ServerMetrics
 	Node                NodeIdentity
+	BitcoinWalletMutex  sync.Mutex
 	MoneroAddressLocks  sync.Map
 	MoneroStuckNotified sync.Map
 	voiceWorker         sync.Mutex

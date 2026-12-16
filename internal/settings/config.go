@@ -59,6 +59,13 @@ type Config struct {
 	GoogleOAuthClientJSON           string
 	GoogleSignInClientIDs           []string
 	GoogleOAuthRefreshToken         string
+	BitcoinWalletRPCURL             string
+	BitcoinWalletRPCUser            string
+	BitcoinWalletRPCPassword        string
+	BitcoinNetwork                  string
+	BitcoinMinimumAtomicAmount      int64
+	BitcoinConfirmationsRequired    int64
+	BitcoinReconcileSeconds         int
 	MoneroWalletRPCURL              string
 	MoneroWalletRPCUser             string
 	MoneroWalletRPCPassword         string
@@ -375,6 +382,13 @@ func ForCommand(serving bool) Config {
 	result.GoogleOAuthClientJSON = EnvStringOrFile("MESH_GOOGLE_OAUTH_CLIENT_JSON", "MESH_GOOGLE_OAUTH_CLIENT_JSON_FILE", "")
 	result.GoogleSignInClientIDs = clientIDList(ConfigGetenv("MESH_GOOGLE_SIGNIN_CLIENT_IDS"))
 	result.GoogleOAuthRefreshToken = EnvStringOrFile("MESH_GOOGLE_OAUTH_REFRESH_TOKEN", "MESH_GOOGLE_OAUTH_REFRESH_TOKEN_FILE", "")
+	result.BitcoinWalletRPCURL = EnvString("MESH_BITCOIN_WALLET_RPC_URL", "")
+	result.BitcoinWalletRPCUser = EnvString("MESH_BITCOIN_WALLET_RPC_USER", "")
+	result.BitcoinWalletRPCPassword = EnvStringOrFile("MESH_BITCOIN_WALLET_RPC_PASSWORD", "MESH_BITCOIN_WALLET_RPC_PASSWORD_FILE", "")
+	result.BitcoinNetwork = EnvString("MESH_BITCOIN_NETWORK", "mainnet")
+	result.BitcoinMinimumAtomicAmount = EnvInt64("MESH_BITCOIN_MINIMUM_ATOMIC_AMOUNT", 1)
+	result.BitcoinConfirmationsRequired = EnvInt64("MESH_BITCOIN_CONFIRMATIONS_REQUIRED", 6)
+	result.BitcoinReconcileSeconds = EnvInt("MESH_BITCOIN_RECONCILE_SECONDS", 60)
 	result.MoneroWalletRPCURL = EnvString("MONERO_WALLET_RPC_URL", "")
 	result.MoneroWalletRPCUser = EnvString("MONERO_WALLET_RPC_USER", "")
 	result.MoneroWalletRPCPassword = EnvStringOrFile("MONERO_WALLET_RPC_PASSWORD", "MONERO_WALLET_RPC_PASSWORD_FILE", "")

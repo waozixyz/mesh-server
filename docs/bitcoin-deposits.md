@@ -1,0 +1,92 @@
+# Direct Bitcoin deposits
+
+Bitcoin receiving uses the existing owner's full Wasabi wallet through Wasabi's
+native authenticated JSON-RPC. Other-coin swaps belong to Trocador; Bitcoin
+receiving never calls a swap provider. The Monero implementation remains in place.
+
+`GET /api/v1/tokens/purchases/bitcoin/address` requires the account bearer token.
+It returns:
+
+```json
+{
+  "account_id": "<authenticated account>",
+  "asset_id": "waozi:token",
+  "network": "mainnet",
+  "address": "<permanent wallet-generated bc1q address>",
+  "uri": "bitcoin:<address>",
+  "rate": {"btc_atomic_units": 1, "token_units": 10750},
+  "confirmations_required": 6,
+  "minimum_atomic_amount": 1
+}
+```
+
+The example ratio corresponds to BTC/USD 43000, XMR/USD 400 and 10000 Dew/XMR.
+One Dew is 1000000 token units. Both ratio integers are reduced by GCD and must
+fit JavaScript's exact integer range. The ratio is computed using the existing
+configured Monero funding ratio and independently fresh BTC/USD and XMR/USD
+quotes. Credit is `floor(satoshis * token_units / btc_atomic_units)` with integer
+arithmetic. Each output keeps its first available rate snapshot across retries
+and reorgs. A missing rate leaves the deposit in `awaiting_rate`; a later scan
+can price and credit it. There are no fixed purchase amounts or client-supplied
+amounts to trust. Below-minimum or sub-microDew outputs are not credited.
+
+`GET /api/v1/tokens/purchases/bitcoin/deposits` requires the same bearer token.
+It returns `{"deposits": []}` or up to 100 deposits newest first. Each has `tx_id`,
+`output_index`, `account_id`, `amount_atomic` (satoshis), `confirmations`, `status`
+and `first_seen_at`. Positive `token_units`, `block_height`, `confirmed_at`,
+`credited_at` and the signed `receipt` are included when available. States are
+`confirming`, `awaiting_rate`, `below_minimum`, `credited`, `missing`, `reorg_hold`
+and `reversed`. Both endpoints return `Cache-Control: private, no-store`.
+
+The server calls `getwalletinfo`, `getstatus`, `getnewaddress(label,false)` and
+`listcoins`. It checks the explicit wallet name, non-watch-only/non-hardware
+wallet, mainnet, native SegWit checksum, synchronization and a stable chain tip
+around the snapshot. `listcoins` includes spent outputs, unlike
+`listunspentcoins`, so spending or coinjoining a received output cannot lose or
+repeat its credit. The native `CoinsRegistry.Spend` moves a received coin into
+its spent registry; `AsAllCoinsView` concatenates both registries, and that is
+what the RPC returns. `spentBy` never invalidates a confirmed deposit.
+Wallet identity is persisted; changing wallets fails closed.
+Account deletion disables the durable receiving mapping and stops new credits.
+
+Deposit observation, payment deduplication, signed receipt and allocation changes
+commit in a single SQLite transaction. Outpoints, not whole transactions, identify
+deposits. Every credited output stays under reconciliation. A missing or
+under-confirmed output gets an idempotent signed compensating debit. If its Dew
+has already been spent and cannot be fully debited, the receipt stays in
+`reorg_hold` and blocks further spending. Reconfirmation clears an unresolved
+hold without issuing another credit. A fully reversed output can be credited
+once again after reconfirmation, under a new durable settlement generation.
+An RPC failure, unsynchronized wallet, changed tip, malformed response, conflicting
+outpoint or wallet mismatch makes no balance changes.
+
+## Configuration and live status
+
+The implementation does not create, recover, load or start wallets, enable RPC,
+broadcast transactions, start coinjoin, or use an alternate backend. The existing
+wallet must be loaded and synchronized in Wasabi with its RPC enabled. Configure:
+
+- `MESH_BITCOIN_WALLET_RPC_URL`: exact wallet URL, e.g. `http://127.0.0.1:37128/WalletName`.
+- `MESH_BITCOIN_WALLET_RPC_USER` and `MESH_BITCOIN_WALLET_RPC_PASSWORD_FILE`
+  (or `MESH_BITCOIN_WALLET_RPC_PASSWORD`): the existing Wasabi RPC credentials.
+- `MESH_BITCOIN_NETWORK=mainnet` (the only supported receiving network).
+- `MESH_BITCOIN_CONFIRMATIONS_REQUIRED=6`, `MESH_BITCOIN_MINIMUM_ATOMIC_AMOUNT=1`
+  and `MESH_BITCOIN_RECONCILE_SECONDS=60` (defaults).
+- Existing `MESH_TOKEN_DIRECT_PURCHASES_ENABLED`, issuer signing configuration,
+  valid Monero funding ratio and fresh BTC/XMR quotes for address availability
+  and credits. Reconciliation continues for tracked deposits even if the
+  purchase UI is disabled.
+
+Read-only inspection on Omega found `~/.walletwasabi/client/Config.json`, RPC
+**disabled**, loopback port 37128 prefixes and existing RPC credentials. No wallet
+name or running Wasabi process/version was established. No configuration,
+wallet/service state or live balance was changed. Fixture tests verify protocol
+behavior; a live connection to the explicitly selected owner wallet remains to
+be configured and verified separately before use.
+
+Wasabi documents these native calls at
+<https://docs.wasabiwallet.io/using-wasabi/RPC.html>; current source is
+<https://github.com/WalletWasabi/WalletWasabi/blob/master/WalletWasabi.Client/Rpc/WasabiJsonRpcService.cs>.
+
+Spent-coin retention source:
+<https://github.com/WalletWasabi/WalletWasabi/blob/master/WalletWasabi/Blockchain/TransactionOutputs/CoinsRegistry.cs>.

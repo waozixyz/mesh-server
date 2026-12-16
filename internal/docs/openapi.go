@@ -274,6 +274,31 @@ func Spec() map[string]any {
 					},
 				},
 			},
+
+			"/api/v1/tokens/purchases/bitcoin/address": map[string]any{
+				"get": map[string]any{
+					"summary":     "Get the account's permanent mainnet Bitcoin receiving address",
+					"description": "Uses the configured loaded full Wasabi wallet. Returns account_id, asset_id, network, address, uri, rate {btc_atomic_units, token_units}, confirmations_required and minimum_atomic_amount. Rate integers form a reduced exact satoshi to microDew ratio. No fixed purchase amount is required.",
+					"security":    []map[string]any{{"bearerAuth": []string{}}},
+					"responses": map[string]any{
+						"200": map[string]any{"description": "Persistent account receiving address and fresh funding ratio"},
+						"401": map[string]any{"description": "Authentication required"},
+						"429": map[string]any{"description": "Too many address requests"},
+						"503": map[string]any{"description": "Wallet, network, or current funding rates unavailable"},
+					},
+				},
+			},
+			"/api/v1/tokens/purchases/bitcoin/deposits": map[string]any{
+				"get": map[string]any{
+					"summary":     "List the authenticated account's Bitcoin deposit outputs",
+					"description": "Returns deposits with tx_id, output_index, amount_atomic (satoshis), token_units (microDew), block_height, confirmations, status, timestamps and optional signed receipt. Credits use confirmed output amounts; reorg reversals are signed and idempotent. Status reorg_hold prevents further spending until reconciliation.",
+					"security":    []map[string]any{{"bearerAuth": []string{}}},
+					"responses": map[string]any{
+						"200": map[string]any{"description": "Up to 100 account deposits, newest first; deposits is an empty array when none exist"},
+						"401": map[string]any{"description": "Authentication required"},
+					},
+				},
+			},
 			"/api/v1/tokens/purchases/monero/address": map[string]any{
 				"get": map[string]any{
 					"summary":  "Get permanent Monero purchase address",
