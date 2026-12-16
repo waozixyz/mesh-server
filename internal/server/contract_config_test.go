@@ -365,6 +365,7 @@ func assertConfigurationMatchesBaseline(t *testing.T) settings.Config {
 	actualType := reflect.TypeOf(actual)
 	expectedType := reflect.TypeOf(expected)
 	extensions := []string{
+		"WaltPay",
 		"BitcoinConfirmationsRequired", "BitcoinMinimumAtomicAmount", "BitcoinNetwork",
 		"BitcoinReconcileSeconds", "BitcoinWalletRPCPassword", "BitcoinWalletRPCURL",
 		"BitcoinWalletRPCUser", "DewGiftsEnabled", "GooglePackageApps", "GoogleSignInClientIDs",

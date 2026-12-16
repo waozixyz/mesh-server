@@ -461,6 +461,9 @@ func lumiTelegramWebhook(service ChatService, entryService AccountEntries, write
 	if telegramStarsBotHandle(service.Database, service.Configuration, entryService.NodeID, writer, request, received.Value) {
 		return
 	}
+	if waltBotHandle(service, entryService.NodeID, writer, request, update) {
+		return
+	}
 	if !lumiTelegramSchema(service, request) {
 		transport.WriteError(writer, 503, "Telegram queue temporarily unavailable")
 		return

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Add disabled-by-default Walt Pay merchant intents, the existing Lumi bot bridge,
+  authenticated webhooks and bounded reconciliation with atomic issuer receipts.
+  Preserve direct Bitcoin funding and Play billing; activation requires merchant
+  credentials and confirmed product/bot eligibility. See docs/walt-pay.md.
+
 - Check database cleanup failures and report interrupted Lumi feedback recovery
   errors. Keep Bitcoin and Telegram media code passing the embedded CI linter.
 
