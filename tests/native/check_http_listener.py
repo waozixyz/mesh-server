@@ -2721,6 +2721,7 @@ def main():
         # Native rates refresh by default. Only explicit loopback providers are
         # reachable in this suite, including in its subprocess fixtures.
         os.environ.update(MESH_XMR_RATE_REFRESH_ENABLED="false",
+                          MESH_BTC_RATE_REFRESH_ENABLED="false",
                           https_proxy="http://127.0.0.1:1", HTTPS_PROXY="http://127.0.0.1:1",
                           no_proxy="127.0.0.1,localhost,::1", NO_PROXY="127.0.0.1,localhost,::1")
     with TemporaryDirectory(dir=binary.parent) as directory:

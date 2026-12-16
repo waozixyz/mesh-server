@@ -18,6 +18,7 @@ import time
 PATH = "/api/v1/rates"
 NAMES = ("coingecko", "kraken", "coinpaprika")
 MISSING = dict(xmr_usd_cents=0, updated_at=0, sources=[], xmr_atomic_units=7, token_units=3)
+MISSING.update(btc_usd_cents=0, btc_updated_at=0, btc_sources=[], btc_atomic_units=100000000)
 
 
 class Market:
@@ -74,6 +75,7 @@ def node(binary, database, market_port, **overrides):
     environment = {key: value for key, value in os.environ.items() if not key.startswith(("MESH_", "MONERO_"))}
     environment.update(MESH_ADDR="127.0.0.1:0", MESH_DB=str(database), MESH_LAN_DISCOVERY="false",
                        MESH_XMR_RATE_REFRESH_INTERVAL_SECONDS="1", MESH_TOKEN_SECRET_HEX="01" * 32,
+                       MESH_BTC_RATE_REFRESH_ENABLED="false",
                        MONERO_RATE_ATOMIC_AMOUNT="7", MONERO_RATE_TOKEN_UNITS="3",
                        no_proxy="127.0.0.1,localhost,::1", NO_PROXY="127.0.0.1,localhost,::1")
     for name in NAMES:
@@ -102,7 +104,7 @@ def rate(connection):
     connection.request("GET", PATH)
     reply = connection.getresponse()
     assert reply.status == 200
-    assert reply.getheader("Cache-Control") == "public, max-age=300"
+    assert reply.getheader("Cache-Control") == "no-store"
     assert reply.getheader("Content-Type") == "application/json"
     return json.loads(reply.read())
 
@@ -136,7 +138,7 @@ def check(binary, database, market, port):
 
         connection.request("HEAD", PATH)
         reply = connection.getresponse()
-        assert (reply.status, reply.getheader("Cache-Control"), reply.read()) == (200, "public, max-age=300", b"")
+        assert (reply.status, reply.getheader("Cache-Control"), reply.read()) == (200, "no-store", b"")
         connection.request("POST", PATH)
         reply = connection.getresponse()
         assert (reply.status, reply.getheader("Allow"), reply.read()) == (405, "GET, HEAD", b"")
@@ -174,11 +176,41 @@ def check(binary, database, market, port):
         assert not market.entered.wait(0.3)
 
 
+def check_btc(binary, database, market, port):
+    now = int(time.time())
+    market.set(coinbase=(200, json.dumps(dict(price="100123.45", time=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 20)))).encode()),
+               bitstamp=(200, json.dumps(dict(last="100125.45", timestamp=str(now - 10))).encode()))
+    overrides = dict(MESH_BTC_RATE_REFRESH_ENABLED="true",
+                     MESH_BTC_COINBASE_URL=f"http://127.0.0.1:{port}/coinbase",
+                     MESH_BTC_BITSTAMP_URL=f"http://127.0.0.1:{port}/bitstamp")
+    with node(binary, database, port, **overrides) as connection:
+        deadline = time.monotonic() + 8
+        while True:
+            value = rate(connection)
+            if value["btc_usd_cents"] == 10012445:
+                break
+            assert time.monotonic() < deadline, value
+            time.sleep(0.05)
+        expected = MISSING | dict(btc_usd_cents=10012445, btc_updated_at=now - 20,
+                                  btc_sources=["coinbase", "bitstamp"])
+        assert value == expected, value
+    # Failed providers cannot renew a quote. Restart loads the same timestamp.
+    market.set()
+    with node(binary, database, port, **overrides) as connection:
+        assert rate(connection) == expected
+    for offset in (-901, 120):
+        with closing(sqlite3.connect(database)) as connection, connection:
+            connection.execute("UPDATE exchange_rates SET updated_at=? WHERE pair='BTC/USD'", (int(time.time()) + offset,))
+        with node(binary, database, port, **overrides) as connection:
+            assert rate(connection) == MISSING
+
+
 def main():
     binary = Path(sys.argv[1]).resolve()
     market = Market()
     with TemporaryDirectory(dir=binary.parent) as directory, upstream(market) as port:
         check(binary, Path(directory) / "rates.db", market, port)
+        check_btc(binary, Path(directory) / "btc.db", market, port)
     print("Native exchange rates, restart, and refresh cancellation passed")
 
 

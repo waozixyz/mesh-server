@@ -2104,13 +2104,13 @@
   },
   "/api/v1/rates": {
     "get": {
-      "description": "Public. Returns xmr_usd_cents (integer US cents per XMR), updated_at (Unix seconds), sources (the agreeing source names), and the node's fixed Dew funding ratio xmr_atomic_units per token_units (0 when unset). The node refreshes the USD rate every ten minutes from several public sources and keeps the median of at least two that agree within 10%. Without a rate newer than two hours, xmr_usd_cents and updated_at are 0 and sources is empty. The USD rate is for display only: it never sets a price, a charge or a Dew credit.",
+      "description": "Public. Returns xmr_usd_cents (integer US cents per XMR), updated_at (Unix seconds), sources (the agreeing source names), and the node's fixed Dew funding ratio xmr_atomic_units per token_units (0 when unset). The node refreshes the USD rate every ten minutes from several public sources and keeps the median of at least two that agree within 10%. Without a rate newer than two hours, xmr_usd_cents and updated_at are 0 and sources is empty. The USD rate is for display only: it never sets a price, a charge or a Dew credit. Additive BTC fields: btc_usd_cents (integer US cents/BTC), btc_updated_at (oldest agreeing exchange timestamp, Unix seconds), btc_sources, btc_atomic_units (100000000 sats/BTC). BTC refreshes independently every minute from Coinbase and Bitstamp using the same median aggregation. Both sources must agree; source timestamps must be at most 15 minutes old and no more than 60 seconds in the future. BTC prices outside $1\u2013$100000000 are rejected. Expired or unavailable BTC yields 0 cents, 0 timestamp and an empty source list; no stale or single-source fallback. Cache-Control is no-store. For U token units (millionths of Dew), indicative sats = U*xmr_atomic_units*xmr_usd_cents*btc_atomic_units/(token_units*1000000000000*btc_usd_cents); require fresh nonzero quotes and ratio, use wide rational arithmetic and convert the final amount to integer sats. Pricing only: no BTC addresses, deposits, invoices or credits.",
       "responses": {
         "200": {
-          "description": "Current display rate; cacheable for five minutes"
+          "description": "Independent market quotes and fixed Dew ratio; no-store"
         }
       },
-      "summary": "Read the node's XMR/USD display rate and Dew funding ratio"
+      "summary": "Read XMR/USD and BTC/USD quotes and the Dew funding ratio"
     }
   },
   "/api/v1/referrals/accepted": {

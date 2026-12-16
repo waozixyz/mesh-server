@@ -100,7 +100,7 @@ func rateReply(t *testing.T, handler http.Handler) (RateReply, string, *httptest
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("rates status %d %s", recorder.Code, recorder.Body.String())
 	}
-	if recorder.Header().Get("Cache-Control") != "public, max-age=300" {
+	if recorder.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("rates cache %q", recorder.Header().Get("Cache-Control"))
 	}
 	var reply RateReply
@@ -127,12 +127,13 @@ func TestExchangeRateRefreshPersistsServesAndExpires(t *testing.T) {
 	}
 	reply, body, _ := rateReply(t, handler)
 	want := RateReply{XmrUsdCents: 54252, UpdatedAt: now, Sources: []string{"coingecko", "kraken", "coinpaprika"},
-		XmrAtomicUnits: 1000000000000, TokenUnits: 1000000000}
+		XmrAtomicUnits: 1000000000000, TokenUnits: 1000000000,
+		BtcAtomicUnits: 100000000, BtcSources: []string{}}
 	if !reflect.DeepEqual(reply, want) {
 		t.Fatalf("rates reply %s", body)
 	}
 	var fields map[string]any
-	if err := json.Unmarshal([]byte(body), &fields); err != nil || len(fields) != 5 {
+	if err := json.Unmarshal([]byte(body), &fields); err != nil || len(fields) != 9 {
 		t.Fatalf("rates reply has other fields: %s", body)
 	}
 

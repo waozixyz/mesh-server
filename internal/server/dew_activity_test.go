@@ -45,8 +45,8 @@ func TestMoneroDepositsListIsEmptyArrayWithoutDeposits(t *testing.T) {
 func TestMoneroDepositSnapshotsUSDRateAtFirstObservation(t *testing.T) {
 	server, store, wallet, handler, identity, mapping := dewActivityFixture(t)
 	now := time.Now().Unix()
-	exchangeRateRemember(XmrRate{Cents: 21500, UpdatedAt: now, Sources: []string{"coingecko", "kraken"}})
-	defer exchangeRateRemember(XmrRate{})
+	exchangeRateRemember(UsdRate{Cents: 21500, UpdatedAt: now, Sources: []string{"coingecko", "kraken"}})
+	defer exchangeRateRemember(UsdRate{})
 
 	wallet.walletHeight = 300
 	wallet.setTransfer(moneroTransfer{TxID: "tx-usd-snap", Amount: 1000000000, Confirmations: 10,
@@ -56,7 +56,7 @@ func TestMoneroDepositSnapshotsUSDRateAtFirstObservation(t *testing.T) {
 	}
 	// The rate disappears before a later reconcile of the same transfer; the
 	// snapshot from first observation must survive it.
-	exchangeRateRemember(XmrRate{})
+	exchangeRateRemember(UsdRate{})
 	if err := moneroDepositsReconcile(server.monero(), context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -84,8 +84,8 @@ func TestMoneroDepositSnapshotsUSDRateAtFirstObservation(t *testing.T) {
 // carrying their paid atomic amount and USD snapshot.
 func TestTokenActivityShowsFullDewHistoryAcrossApps(t *testing.T) {
 	server, store, wallet, handler, identity, mapping := dewActivityFixture(t)
-	exchangeRateRemember(XmrRate{Cents: 21500, UpdatedAt: time.Now().Unix(), Sources: []string{"coingecko", "kraken"}})
-	defer exchangeRateRemember(XmrRate{})
+	exchangeRateRemember(UsdRate{Cents: 21500, UpdatedAt: time.Now().Unix(), Sources: []string{"coingecko", "kraken"}})
+	defer exchangeRateRemember(UsdRate{})
 
 	wallet.walletHeight = 300
 	wallet.setTransfer(moneroTransfer{TxID: "tx-activity", Amount: 1000000000, Confirmations: 10,

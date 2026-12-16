@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add independent, timestamp-validated BTC/USD quotes to the existing public
+  rates endpoint, using Coinbase and Bitstamp. Preserve the XMR/Dew fields and
+  funding ratio; no BTC deposits or automatic credits are enabled.
+
 - Transcribe signed-in Lumi voice messages on the node with a local Whisper model. Audio submitted for transcription stays out of account storage.
 
 - Show active users over 24 hours, 7 days and 30 days, database storage,

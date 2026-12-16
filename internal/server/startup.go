@@ -95,6 +95,15 @@ func startupRunRetention(server *Server, ctx context.Context) {
 }
 
 func startupRunRates(server *Server, ctx context.Context) {
+	var workers sync.WaitGroup
+	if settings.Bool(settings.ConfigGetenv("MESH_BTC_RATE_REFRESH_ENABLED"), true) {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			exchangeRateRunMarket(server.Store.Database, ctx, exchangeRateBtcSources(), time.Minute, btcMarket)
+		}()
+	}
+	defer workers.Wait()
 	if !settings.Bool(settings.ConfigGetenv("MESH_XMR_RATE_REFRESH_ENABLED"), true) {
 		return
 	}

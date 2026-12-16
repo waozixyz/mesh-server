@@ -27,7 +27,7 @@ existing username stays with its owner when the policy changes.
 
 - `GET /api/v1/tokens/assets`
 - `GET /api/v1/tokens/products`
-- `GET /api/v1/rates` (public XMR/USD display rate and the Dew funding ratio)
+- `GET /api/v1/rates` (public XMR/USD and BTC/USD quotes and the Dew funding ratio)
 - `GET /api/v1/tokens/issuer`
 - `GET /api/v1/tokens/balance?app_id=<optional-app-id>`
 - `GET /api/v1/tokens/ledger?since=<optional-seq>&app_id=<optional-app-id>`
@@ -211,6 +211,47 @@ agree; the last rate is stored, so a restart serves it at once. Without a rate
 newer than two hours, `xmr_usd_cents` and `updated_at` are 0 and `sources` is
 empty. The USD rate is display only: it never sets a price, a charge or a
 Dew credit, which all follow the fixed funding ratio.
+
+The same response adds `btc_usd_cents` (integer US cents per BTC),
+`btc_updated_at` (Unix seconds of the oldest agreeing exchange quote),
+`btc_sources` (agreeing exchange names), and `btc_atomic_units` (always
+100000000 satoshis per BTC). BTC uses the same fetch, median, outlier rejection
+and `exchange_rates` storage as XMR, under the independent `BTC/USD` pair.
+It reads the [Coinbase BTC-USD ticker](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-ticker)
+and [Bitstamp btcusd ticker](https://www.bitstamp.net/api/) every minute.
+Both must agree within the existing 10% median tolerance; no single-source
+quote is published. Nonfinite, nonpositive, malformed, oversized or out-of-range
+prices are rejected (BTC range: $1–$100000000). Exchange timestamps must be
+present, at most 15 minutes old and no more than 60 seconds in the future.
+Refreshing never renews an old exchange timestamp. A valid stored quote survives
+a restart or a failed refresh only until its original expiry. After expiry,
+`btc_usd_cents` and `btc_updated_at` are 0 and `btc_sources` is `[]`.
+XMR and BTC refresh and expire independently; a failure for either pair does
+not discard or renew the other. Responses use `Cache-Control: no-store` so
+an HTTP cache cannot extend an expired quote's lifetime.
+
+For a Dew amount expressed as `U` integer token units (millionths of Dew),
+an indicative BTC amount in satoshis is:
+
+```text
+U * xmr_atomic_units * xmr_usd_cents * btc_atomic_units
+--------------------------------------------------
+token_units * 1000000000000 * btc_usd_cents
+```
+
+Use wide integer/rational arithmetic to avoid overflow, and convert the final
+result to integer satoshis. Both quotes and the funding ratio must be nonzero
+and fresh before calculating; recheck timestamps when using a saved response
+(XMR: two hours, BTC: 15 minutes). Prices retain cents precision without
+presentation rounding. A UI can round a final agreed payable amount cleanly;
+that does not change the quoted market rates or the Dew units credited.
+This endpoint provides pricing only, not an invoice, guaranteed exchange rate,
+BTC deposit address, payment detection or automatic credit.
+
+`MESH_BTC_RATE_REFRESH_ENABLED=false` disables BTC loading and refresh for this
+process. `MESH_BTC_COINBASE_URL` and `MESH_BTC_BITSTAMP_URL` override the market
+endpoints, primarily for loopback verification. Existing `MESH_XMR_*` settings
+retain their XMR-only scope.
 
 ### Applying a pricing change
 
