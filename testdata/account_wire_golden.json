@@ -1,0 +1,1514 @@
+[
+  {
+    "name": "challenge",
+    "request": "GET /api/v1/sync/challenge?user_id=73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"user_id_hash\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"nonce\":\"\u003cnonce\u003e\",\"expires_in_seconds\":60}\n"
+  },
+  {
+    "name": "challenge invalid user",
+    "request": "GET /api/v1/sync/challenge?user_id=nothex",
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid user_id\"}\n"
+  },
+  {
+    "name": "login registers account",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"user_id_hash\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"client_id\":\"wire-client-alpha\",\"public_key\":\"\u003cpublic key alpha\u003e\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"auth_token\":\"\u003cauth_token\u003e\",\"expires_in_seconds\":3600,\"server_time\":\u003cunix\u003e}\n"
+  },
+  {
+    "name": "login invalid json",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"user_id_hash\":",
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid json\"}\n"
+  },
+  {
+    "name": "login invalid client",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"user_id_hash\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"client_id\":\"\",\"public_key\":\"\u003cpublic key alpha\u003e\"}",
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid client_id\"}\n"
+  },
+  {
+    "name": "login missing signature",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"user_id_hash\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"client_id\":\"wire-client-alpha\",\"public_key\":\"\u003cpublic key alpha\u003e\"}",
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid signature\"}\n"
+  },
+  {
+    "name": "login short signature",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature of 4838 hex digits\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"user_id_hash\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"client_id\":\"wire-client-alpha\",\"public_key\":\"\u003cpublic key alpha\u003e\"}",
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"wrong signature size\"}\n"
+  },
+  {
+    "name": "login with the challenge rejected requests left",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"user_id_hash\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"client_id\":\"wire-client-alpha\",\"public_key\":\"\u003cpublic key alpha\u003e\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"auth_token\":\"\u003cauth_token\u003e\",\"expires_in_seconds\":3600,\"server_time\":\u003cunix\u003e}\n"
+  },
+  {
+    "name": "login with the challenge fetched first",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"user_id_hash\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"client_id\":\"wire-client-alpha\",\"public_key\":\"\u003cpublic key alpha\u003e\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"auth_token\":\"\u003cauth_token\u003e\",\"expires_in_seconds\":3600,\"server_time\":\u003cunix\u003e}\n"
+  },
+  {
+    "name": "login without outstanding challenge",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"user_id_hash\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"client_id\":\"wire-client-alpha\",\"public_key\":\"\u003cpublic key alpha\u003e\"}",
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"missing or expired challenge\"}\n"
+  },
+  {
+    "name": "alias set",
+    "request": "POST /api/v1/account/alias",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"user_id_hash\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"alias\":\"Wire_Alpha\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"alias\":\"wire_alpha\"}\n"
+  },
+  {
+    "name": "login returns alias",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"user_id_hash\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"client_id\":\"wire-client-alpha\",\"public_key\":\"\u003cpublic key alpha\u003e\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"auth_token\":\"\u003cauth_token\u003e\",\"expires_in_seconds\":3600,\"server_time\":\u003cunix\u003e,\"account_alias\":\"wire_alpha\"}\n"
+  },
+  {
+    "name": "login restore without hold",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"user_id_hash\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"client_id\":\"wire-client-alpha\",\"public_key\":\"\u003cpublic key alpha\u003e\",\"restore\":true}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"auth_token\":\"\u003cauth_token\u003e\",\"expires_in_seconds\":3600,\"server_time\":\u003cunix\u003e,\"account_alias\":\"wire_alpha\"}\n"
+  },
+  {
+    "name": "logout",
+    "request": "POST /api/v1/sync/logout",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\"}\n"
+  },
+  {
+    "name": "logout again",
+    "request": "POST /api/v1/sync/logout",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "status": 401,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid bearer token\"}\n"
+  },
+  {
+    "name": "logout without bearer",
+    "request": "POST /api/v1/sync/logout",
+    "status": 401,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"bearer token required\"}\n"
+  },
+  {
+    "name": "logout user mismatch",
+    "request": "POST /api/v1/sync/logout",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769"
+    },
+    "status": 401,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"token user mismatch\"}\n"
+  },
+  {
+    "name": "login 2fa required",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769"
+    },
+    "request_body": "{\"user_id_hash\":\"f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769\",\"client_id\":\"wire-client-gamma\",\"public_key\":\"\u003cpublic key gamma\u003e\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 401,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"2fa_required\",\"methods\":[\"totp\",\"recovery_code\"]}\n"
+  },
+  {
+    "name": "login invalid 2fa body code",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769"
+    },
+    "request_body": "{\"user_id_hash\":\"f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769\",\"client_id\":\"wire-client-gamma\",\"public_key\":\"\u003cpublic key gamma\u003e\",\"totp_code\":\"999999\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 401,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid 2fa code\"}\n"
+  },
+  {
+    "name": "login 2fa header code",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-2FA": "\u003ctotp\u003e",
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769"
+    },
+    "request_body": "{\"user_id_hash\":\"f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769\",\"client_id\":\"wire-client-gamma\",\"public_key\":\"\u003cpublic key gamma\u003e\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"auth_token\":\"\u003cauth_token\u003e\",\"expires_in_seconds\":3600,\"server_time\":\u003cunix\u003e}\n"
+  },
+  {
+    "name": "login 2fa totp_code",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769"
+    },
+    "request_body": "{\"user_id_hash\":\"f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769\",\"client_id\":\"wire-client-gamma\",\"public_key\":\"\u003cpublic key gamma\u003e\",\"totp_code\":\"\u003ctotp\u003e\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"auth_token\":\"\u003cauth_token\u003e\",\"expires_in_seconds\":3600,\"server_time\":\u003cunix\u003e}\n"
+  },
+  {
+    "name": "login 2fa two_factor_code",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769"
+    },
+    "request_body": "{\"user_id_hash\":\"f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769\",\"client_id\":\"wire-client-gamma\",\"public_key\":\"\u003cpublic key gamma\u003e\",\"two_factor_code\":\"\u003ctotp\u003e\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"auth_token\":\"\u003cauth_token\u003e\",\"expires_in_seconds\":3600,\"server_time\":\u003cunix\u003e}\n"
+  },
+  {
+    "name": "login 2fa recovery_code",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769"
+    },
+    "request_body": "{\"user_id_hash\":\"f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769\",\"client_id\":\"wire-client-gamma\",\"public_key\":\"\u003cpublic key gamma\u003e\",\"recovery_code\":\"a1b2-c3d4 e5f6-0718\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"auth_token\":\"\u003cauth_token\u003e\",\"expires_in_seconds\":3600,\"server_time\":\u003cunix\u003e}\n"
+  },
+  {
+    "name": "login 2fa recovery reuse",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769"
+    },
+    "request_body": "{\"user_id_hash\":\"f96ad32a1572c3d675140af68412cbe21a43394ad0b0ef341ca9dbcbab402769\",\"client_id\":\"wire-client-gamma\",\"public_key\":\"\u003cpublic key gamma\u003e\",\"recovery_code\":\"A1B2C3D4E5F60718\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 401,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid 2fa code\"}\n"
+  },
+  {
+    "name": "login 2fa tenth failure",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "7f6c99a3a39f7c9e4f31ff31ac2b284ddf3c0826e95a3e9f386193e1012365d1"
+    },
+    "request_body": "{\"user_id_hash\":\"7f6c99a3a39f7c9e4f31ff31ac2b284ddf3c0826e95a3e9f386193e1012365d1\",\"client_id\":\"wire-client-delta\",\"public_key\":\"\u003cpublic key delta\u003e\",\"totp_code\":\"999999\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 401,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid 2fa code\"}\n"
+  },
+  {
+    "name": "login 2fa rate limit",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "7f6c99a3a39f7c9e4f31ff31ac2b284ddf3c0826e95a3e9f386193e1012365d1"
+    },
+    "request_body": "{\"user_id_hash\":\"7f6c99a3a39f7c9e4f31ff31ac2b284ddf3c0826e95a3e9f386193e1012365d1\",\"client_id\":\"wire-client-delta\",\"public_key\":\"\u003cpublic key delta\u003e\",\"totp_code\":\"999999\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 429,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"2fa rate limit exceeded\"}\n"
+  },
+  {
+    "name": "challenge rate limit",
+    "request": "GET /api/v1/sync/challenge?user_id=d2e70ba040fc9f384c089cc94de742b641881d4cfec3d2b10f6c2f57239d9557",
+    "status": 429,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"rate limit exceeded\"}\n"
+  },
+  {
+    "name": "login rate limit",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "d2e70ba040fc9f384c089cc94de742b641881d4cfec3d2b10f6c2f57239d9557"
+    },
+    "request_body": "{\"user_id_hash\":\"d2e70ba040fc9f384c089cc94de742b641881d4cfec3d2b10f6c2f57239d9557\",\"client_id\":\"wire-client-epsilon\",\"public_key\":\"\u003cpublic key epsilon\u003e\"}",
+    "status": 429,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"rate limit exceeded\"}\n"
+  },
+  {
+    "name": "account delete",
+    "request": "POST /api/v1/account/delete",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "54c9f063bd93b32894369bfc024f11b2e831bec265d904bdac0b3977c588ff60"
+    },
+    "request_body": "{\"user_id_hash\":\"54c9f063bd93b32894369bfc024f11b2e831bec265d904bdac0b3977c588ff60\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/account/delete\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"deleted\"}\n"
+  },
+  {
+    "name": "login held account without restore",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "54c9f063bd93b32894369bfc024f11b2e831bec265d904bdac0b3977c588ff60"
+    },
+    "request_body": "{\"user_id_hash\":\"54c9f063bd93b32894369bfc024f11b2e831bec265d904bdac0b3977c588ff60\",\"client_id\":\"wire-client-zeta\",\"public_key\":\"\u003cpublic key zeta\u003e\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"auth_token\":\"\u003cauth_token\u003e\",\"expires_in_seconds\":3600,\"server_time\":\u003cunix\u003e,\"held_until\":\u003cunix\u003e}\n"
+  },
+  {
+    "name": "account delete again",
+    "request": "POST /api/v1/account/delete",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "54c9f063bd93b32894369bfc024f11b2e831bec265d904bdac0b3977c588ff60"
+    },
+    "request_body": "{\"user_id_hash\":\"54c9f063bd93b32894369bfc024f11b2e831bec265d904bdac0b3977c588ff60\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/account/delete\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"deleted\"}\n"
+  },
+  {
+    "name": "login held account with restore",
+    "request": "POST /api/v1/sync/login",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "54c9f063bd93b32894369bfc024f11b2e831bec265d904bdac0b3977c588ff60"
+    },
+    "request_body": "{\"user_id_hash\":\"54c9f063bd93b32894369bfc024f11b2e831bec265d904bdac0b3977c588ff60\",\"client_id\":\"wire-client-zeta\",\"public_key\":\"\u003cpublic key zeta\u003e\",\"restore\":true}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"auth_token\":\"\u003cauth_token\u003e\",\"expires_in_seconds\":3600,\"server_time\":\u003cunix\u003e}\n"
+  },
+  {
+    "name": "backup status empty",
+    "request": "GET /api/v1/account/backup",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"stored\":false,\"updated_at\":0}\n"
+  },
+  {
+    "name": "backup store",
+    "request": "POST /api/v1/account/backup",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"backup\":\"waozi-account-backup-v3\\nalgorithm=ML-DSA-44\\nkdf=Argon2id\\nmemory_kib=65536\\npasses=3\\nlanes=1\\nsalt=11111111111111111111111111111111\\nnonce=333333333333333333333333\\nciphertext=4444444444444444444444444444444444444444\",\"salt\":\"11111111111111111111111111111111\",\"verifier\":\"9f72ea0cf49536e3c66c787f705186df9a4378083753ae9536d65b3ad7fcddc4\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"stored\":true,\"updated_at\":\u003cunix\u003e}\n"
+  },
+  {
+    "name": "backup store invalid",
+    "request": "POST /api/v1/account/backup",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"backup\":\"x\",\"salt\":\"00\",\"verifier\":\"00\"}",
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid account backup\"}\n"
+  },
+  {
+    "name": "backup status stored",
+    "request": "GET /api/v1/account/backup",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"stored\":true,\"updated_at\":\u003cunix\u003e}\n"
+  },
+  {
+    "name": "backup status without bearer",
+    "request": "GET /api/v1/account/backup",
+    "status": 401,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"bearer token required\"}\n"
+  },
+  {
+    "name": "backup salt by alias",
+    "request": "POST /api/v1/account-backup/salt",
+    "request_body": "{\"account\":\"@Wire_Alpha\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"salt\":\"11111111111111111111111111111111\"}\n"
+  },
+  {
+    "name": "backup salt by account id",
+    "request": "POST /api/v1/account-backup/salt",
+    "request_body": "{\"account\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"salt\":\"11111111111111111111111111111111\"}\n"
+  },
+  {
+    "name": "backup salt unknown",
+    "request": "POST /api/v1/account-backup/salt",
+    "request_body": "{\"account\":\"wire_nobody\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"salt\":\"36bac74b17c0f9042075e012a38c6c9f\"}\n"
+  },
+  {
+    "name": "backup salt unknown again",
+    "request": "POST /api/v1/account-backup/salt",
+    "request_body": "{\"account\":\"wire_nobody\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"salt\":\"36bac74b17c0f9042075e012a38c6c9f\"}\n"
+  },
+  {
+    "name": "backup salt account without copy",
+    "request": "POST /api/v1/account-backup/salt",
+    "request_body": "{\"account\":\"5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"salt\":\"1b7cf29606f25f4a5ced0caa3689a0ad\"}\n"
+  },
+  {
+    "name": "backup salt invalid",
+    "request": "POST /api/v1/account-backup/salt",
+    "request_body": "{\"account\":\"\"}",
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid account\"}\n"
+  },
+  {
+    "name": "backup salt unknown field",
+    "request": "POST /api/v1/account-backup/salt",
+    "request_body": "{\"account\":\"wire_alpha\",\"extra\":1}",
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid account\"}\n"
+  },
+  {
+    "name": "backup open",
+    "request": "POST /api/v1/account-backup/open",
+    "request_body": "{\"account\":\"wire_alpha\",\"proof\":\"2222222222222222222222222222222222222222222222222222222222222222\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"account_id\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"backup\":\"waozi-account-backup-v3\\nalgorithm=ML-DSA-44\\nkdf=Argon2id\\nmemory_kib=65536\\npasses=3\\nlanes=1\\nsalt=11111111111111111111111111111111\\nnonce=333333333333333333333333\\nciphertext=4444444444444444444444444444444444444444\"}\n"
+  },
+  {
+    "name": "backup open invalid proof",
+    "request": "POST /api/v1/account-backup/open",
+    "request_body": "{\"account\":\"wire_alpha\",\"proof\":\"12\"}",
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid proof\"}\n"
+  },
+  {
+    "name": "backup open wrong proof 1",
+    "request": "POST /api/v1/account-backup/open",
+    "request_body": "{\"account\":\"wire_alpha\",\"proof\":\"9999999999999999999999999999999999999999999999999999999999999999\"}",
+    "status": 403,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"wrong username or password\"}\n"
+  },
+  {
+    "name": "backup open wrong proof 2",
+    "request": "POST /api/v1/account-backup/open",
+    "request_body": "{\"account\":\"wire_alpha\",\"proof\":\"9999999999999999999999999999999999999999999999999999999999999999\"}",
+    "status": 403,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"wrong username or password\"}\n"
+  },
+  {
+    "name": "backup open wrong proof 3",
+    "request": "POST /api/v1/account-backup/open",
+    "request_body": "{\"account\":\"wire_alpha\",\"proof\":\"9999999999999999999999999999999999999999999999999999999999999999\"}",
+    "status": 403,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"wrong username or password\"}\n"
+  },
+  {
+    "name": "backup open wrong proof 4",
+    "request": "POST /api/v1/account-backup/open",
+    "request_body": "{\"account\":\"wire_alpha\",\"proof\":\"9999999999999999999999999999999999999999999999999999999999999999\"}",
+    "status": 403,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"wrong username or password\"}\n"
+  },
+  {
+    "name": "backup open fifth wrong proof locks",
+    "request": "POST /api/v1/account-backup/open",
+    "request_body": "{\"account\":\"wire_alpha\",\"proof\":\"9999999999999999999999999999999999999999999999999999999999999999\"}",
+    "status": 403,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"wrong username or password\"}\n"
+  },
+  {
+    "name": "backup open while locked",
+    "request": "POST /api/v1/account-backup/open",
+    "request_body": "{\"account\":\"wire_alpha\",\"proof\":\"2222222222222222222222222222222222222222222222222222222222222222\"}",
+    "status": 429,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "Retry-After": "\u003cfirst lock\u003e",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"too many attempts\",\"retry_after\":\u003cfirst lock\u003e}\n"
+  },
+  {
+    "name": "backup open unknown name",
+    "request": "POST /api/v1/account-backup/open",
+    "request_body": "{\"account\":\"wire_nobody\",\"proof\":\"2222222222222222222222222222222222222222222222222222222222222222\"}",
+    "status": 403,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"wrong username or password\"}\n"
+  },
+  {
+    "name": "passkey store",
+    "request": "POST /api/v1/account/passkeys",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"credential\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"label\":\"Wire key\",\"verifier\":\"9f72ea0cf49536e3c66c787f705186df9a4378083753ae9536d65b3ad7fcddc4\",\"wrapper\":\"waozi-account-passkey-v1\\nalgorithm=ML-DSA-44\\nkdf=WebAuthn-PRF-SHA-256\\ncredential=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\\nsealed-copy\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"stored\":true}\n"
+  },
+  {
+    "name": "passkey list",
+    "request": "GET /api/v1/account/passkeys",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"passkeys\":[{\"credential\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"label\":\"Wire key\",\"created_at\":\u003cunix\u003e}]}\n"
+  },
+  {
+    "name": "passkey open",
+    "request": "POST /api/v1/account-backup/passkey/open",
+    "request_body": "{\"account\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"credential\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"proof\":\"2222222222222222222222222222222222222222222222222222222222222222\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"account_id\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"wrapper\":\"waozi-account-passkey-v1\\nalgorithm=ML-DSA-44\\nkdf=WebAuthn-PRF-SHA-256\\ncredential=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\\nsealed-copy\"}\n"
+  },
+  {
+    "name": "passkey open wrong proof",
+    "request": "POST /api/v1/account-backup/passkey/open",
+    "request_body": "{\"account\":\"73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618\",\"credential\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"proof\":\"9999999999999999999999999999999999999999999999999999999999999999\"}",
+    "status": 403,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"passkey not recognized\"}\n"
+  },
+  {
+    "name": "passkey open invalid",
+    "request": "POST /api/v1/account-backup/passkey/open",
+    "request_body": "{\"account\":\"x\",\"credential\":\"\",\"proof\":\"\"}",
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid passkey request\"}\n"
+  },
+  {
+    "name": "passkey remove",
+    "request": "POST /api/v1/account/passkeys/remove",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"credential\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"deleted\":true}\n"
+  },
+  {
+    "name": "sign-in methods",
+    "request": "GET /api/v1/account-backup/methods",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{}\n"
+  },
+  {
+    "name": "google lookup unconfigured",
+    "request": "POST /api/v1/account-backup/google",
+    "request_body": "{\"id_token\":\"wire\"}",
+    "status": 404,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"sign in with google is not set up on this node\"}\n"
+  },
+  {
+    "name": "alias rename",
+    "request": "POST /api/v1/account/alias",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "request_body": "{\"alias\":\"wire_alpha_two\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"alias\":\"wire_alpha_two\"}\n"
+  },
+  {
+    "name": "backup salt old alias after rename",
+    "request": "POST /api/v1/account-backup/salt",
+    "request_body": "{\"account\":\"wire_alpha\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"salt\":\"15017323fa968fb8a59239f8cbc13209\"}\n"
+  },
+  {
+    "name": "backup salt new alias after rename",
+    "request": "POST /api/v1/account-backup/salt",
+    "request_body": "{\"account\":\"wire_alpha_two\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"salt\":\"11111111111111111111111111111111\"}\n"
+  },
+  {
+    "name": "backup delete",
+    "request": "DELETE /api/v1/account/backup",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"deleted\":true}\n"
+  },
+  {
+    "name": "backup delete again",
+    "request": "DELETE /api/v1/account/backup",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"deleted\":false}\n"
+  },
+  {
+    "name": "backup status after delete",
+    "request": "GET /api/v1/account/backup",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"stored\":false,\"updated_at\":0}\n"
+  },
+  {
+    "name": "alias quote free",
+    "request": "GET /api/v1/account/alias?alias=Wire_Beta",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"alias\":\"wire_beta\",\"enabled\":false,\"available\":true,\"owned\":false,\"premium\":false,\"category\":\"standard\",\"price_units\":0,\"units_per_dew\":1000000,\"minimum_length\":4,\"maximum_length\":32}\n"
+  },
+  {
+    "name": "alias quote owned",
+    "request": "GET /api/v1/account/alias?alias=wire_alpha_two",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "73b76c5430d8795d073f223320dbd323d9d3ff70732781713e831f03a6bcb618"
+    },
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"alias\":\"wire_alpha_two\",\"enabled\":false,\"available\":false,\"owned\":true,\"premium\":false,\"category\":\"standard\",\"price_units\":0,\"units_per_dew\":1000000,\"minimum_length\":4,\"maximum_length\":32}\n"
+  },
+  {
+    "name": "alias quote taken",
+    "request": "GET /api/v1/account/alias?alias=wire_alpha_two",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"alias\":\"wire_alpha_two\",\"enabled\":false,\"available\":false,\"owned\":false,\"premium\":false,\"category\":\"standard\",\"price_units\":0,\"units_per_dew\":1000000,\"minimum_length\":4,\"maximum_length\":32}\n"
+  },
+  {
+    "name": "alias quote invalid",
+    "request": "GET /api/v1/account/alias?alias=ab",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"alias quote unavailable\"}\n"
+  },
+  {
+    "name": "alias quote without bearer",
+    "request": "GET /api/v1/account/alias?alias=wire_beta",
+    "status": 401,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"bearer token required\"}\n"
+  },
+  {
+    "name": "alias claim taken",
+    "request": "POST /api/v1/account/alias",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "request_body": "{\"alias\":\"wire_alpha_two\"}",
+    "status": 409,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"alias unavailable\"}\n"
+  },
+  {
+    "name": "alias claim invalid",
+    "request": "POST /api/v1/account/alias",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "request_body": "{\"alias\":\"ab\"}",
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid alias\"}\n"
+  },
+  {
+    "name": "alias claim premium name while free",
+    "request": "POST /api/v1/account/alias",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "request_body": "{\"alias\":\"zeta\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"alias\":\"zeta\"}\n"
+  },
+  {
+    "name": "alias purchase free",
+    "request": "POST /api/v1/account/alias/purchase",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "request_body": "{\"alias\":\"wire_beta\",\"price_units\":0,\"request_id\":\"wire-claim-0001\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"alias\":\"wire_beta\",\"price_units\":0}\n"
+  },
+  {
+    "name": "alias quote premium",
+    "request": "GET /api/v1/account/alias?alias=google",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"alias\":\"google\",\"enabled\":true,\"available\":true,\"owned\":false,\"premium\":true,\"category\":\"brand\",\"price_units\":1000000000,\"units_per_dew\":1000000,\"minimum_length\":4,\"maximum_length\":32}\n"
+  },
+  {
+    "name": "alias quote four characters",
+    "request": "GET /api/v1/account/alias?alias=wxyz",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"alias\":\"wxyz\",\"enabled\":true,\"available\":true,\"owned\":false,\"premium\":true,\"category\":\"four_character\",\"price_units\":100000000,\"units_per_dew\":1000000,\"minimum_length\":4,\"maximum_length\":32}\n"
+  },
+  {
+    "name": "alias claim premium",
+    "request": "POST /api/v1/account/alias",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "request_body": "{\"alias\":\"google\"}",
+    "status": 402,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"premium alias requires explicit purchase at the quoted price\"}\n"
+  },
+  {
+    "name": "alias claim keeps current",
+    "request": "POST /api/v1/account/alias",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "request_body": "{\"alias\":\"wire_beta\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"alias\":\"wire_beta\"}\n"
+  },
+  {
+    "name": "alias purchase insufficient balance",
+    "request": "POST /api/v1/account/alias/purchase",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "request_body": "{\"alias\":\"google\",\"price_units\":1000000000,\"request_id\":\"wire-claim-0002\"}",
+    "status": 402,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"insufficient balance\"}\n"
+  },
+  {
+    "name": "alias purchase changed price",
+    "request": "POST /api/v1/account/alias/purchase",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "request_body": "{\"alias\":\"google\",\"price_units\":5,\"request_id\":\"wire-claim-0003\"}",
+    "status": 409,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"alias price changed; request a new quote\"}\n"
+  },
+  {
+    "name": "alias purchase standard",
+    "request": "POST /api/v1/account/alias/purchase",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "request_body": "{\"alias\":\"wire_beta_two\",\"price_units\":0,\"request_id\":\"wire-claim-0004\"}",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"alias\":\"wire_beta_two\",\"price_units\":0}\n"
+  },
+  {
+    "name": "alias purchase invalid",
+    "request": "POST /api/v1/account/alias/purchase",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "request_body": "{\"alias\":\"wire_beta_two\",\"price_units\":0,\"request_id\":\"x\"}",
+    "status": 400,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"invalid alias purchase\"}\n"
+  },
+  {
+    "name": "alias purchase taken",
+    "request": "POST /api/v1/account/alias/purchase",
+    "request_headers": {
+      "Authorization": "Bearer \u003cauth_token\u003e",
+      "X-Mesh-User": "5c76c3d72dbe706fb4f0ccf3f1c4714d3e6e553f3d35581de7e73c4c4135b230"
+    },
+    "request_body": "{\"alias\":\"wire_alpha_two\",\"price_units\":0,\"request_id\":\"wire-claim-0005\"}",
+    "status": 409,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"alias unavailable\"}\n"
+  },
+  {
+    "name": "node capabilities",
+    "request": "GET /api/v1/node (status and capabilities only)",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "Vary": "Accept-Encoding",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"capabilities\":[\"aliases\",\"friends\",\"v3-typed-sync\",\"v4-encrypted-records\",\"v4-dual-write-transition\",\"v5-encrypted-primary\",\"v5-private-hierarchy\",\"v5-dual-read\",\"v5-legacy-encrypted-collections\",\"protocol-v1-v5-valid-through-2027-12-12\",\"protocol-previous-version-grace-days-365\",\"v6-signed-transactions\",\"v6-signed-app-manifests\",\"profile-stats\",\"pub-relay\",\"node-mesh-encrypted-records\",\"node-identity-v1\",\"node-pairing-v1\",\"trust-space-names-v1\",\"monero-account-addresses\",\"monero-gifts\",\"record-pages-metadata-v1\",\"http-gzip-v1\",\"record-gzip-v1\",\"basic-storage-free-v1\",\"http-zstd-v1\"]}"
+  },
+  {
+    "name": "node capabilities with premium usernames",
+    "request": "GET /api/v1/node (status and capabilities only)",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "Vary": "Accept-Encoding",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"ok\",\"capabilities\":[\"aliases\",\"friends\",\"v3-typed-sync\",\"v4-encrypted-records\",\"v4-dual-write-transition\",\"v5-encrypted-primary\",\"v5-private-hierarchy\",\"v5-dual-read\",\"v5-legacy-encrypted-collections\",\"protocol-v1-v5-valid-through-2027-12-12\",\"protocol-previous-version-grace-days-365\",\"v6-signed-transactions\",\"v6-signed-app-manifests\",\"profile-stats\",\"pub-relay\",\"node-mesh-encrypted-records\",\"node-identity-v1\",\"node-pairing-v1\",\"trust-space-names-v1\",\"monero-account-addresses\",\"monero-gifts\",\"record-pages-metadata-v1\",\"http-gzip-v1\",\"record-gzip-v1\",\"basic-storage-free-v1\",\"http-zstd-v1\",\"premium-usernames-v1\"]}"
+  },
+  {
+    "name": "password status on an old node",
+    "request": "GET /api/v1/account/password",
+    "status": 404,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"error\":\"not found\"}\n"
+  },
+  {
+    "name": "password enrollment on an old node",
+    "request": "POST /api/v1/account/password",
+    "request_body": "{}",
+    "status": 405,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Allow": "GET, HEAD",
+      "Cache-Control": "no-store",
+      "Content-Type": "text/plain; charset=utf-8",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "Method Not Allowed\n"
+  },
+  {
+    "name": "password salt on an old node",
+    "request": "POST /api/v1/account/password/salt",
+    "request_body": "{\"name\":\"wire_alpha\"}",
+    "status": 405,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Allow": "GET, HEAD",
+      "Cache-Control": "no-store",
+      "Content-Type": "text/plain; charset=utf-8",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "Method Not Allowed\n"
+  },
+  {
+    "name": "password verify on an old node",
+    "request": "POST /api/v1/account/password/verify",
+    "request_body": "{}",
+    "status": 405,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Allow": "GET, HEAD",
+      "Cache-Control": "no-store",
+      "Content-Type": "text/plain; charset=utf-8",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "Method Not Allowed\n"
+  },
+  {
+    "name": "password change on an old node",
+    "request": "POST /api/v1/account/password/change",
+    "request_body": "{}",
+    "status": 405,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Allow": "GET, HEAD",
+      "Cache-Control": "no-store",
+      "Content-Type": "text/plain; charset=utf-8",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "Method Not Allowed\n"
+  }
+]
