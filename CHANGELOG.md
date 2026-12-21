@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Document the existing Entity profile and game-progress record kinds.
+
 - Move the Mesh server repository to [waozi/mesh-server](https://git.waozi.xyz/waozi/mesh-server)
   because it owns Waozi account, payment, token and app policies. Production and
   website deployment gates now require the new repository path.

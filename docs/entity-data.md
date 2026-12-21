@@ -63,6 +63,18 @@ node stores them once. MeshClient's `entity.zi` implements these rules.
 
 ## Kinds
 
+`private.entity.v1.profile` holds account profile details under schema
+`entity.profile.v1`, record ID `00000000000000000000000000000008`.
+The same kind carries appearance (`entity.profile-appearance.v1`, ID
+`00000000000000000000000000000001`) and picture-unlock records. The old
+profile details ID `00000000000000000000000000000002` remains readable
+for migration. Profile clocks resolve edits; ties keep the local value.
+
+`private.entity.v1.game-progress` holds one record per game under schema
+`entity.game-progress.v1`: `game`, `unlocked`, `completed` and `updated_at`.
+The client derives the record ID from the game name; progress merges across
+apps and devices without changing the collection or key ID.
+
 `private.entity.v1.photos`: one record per photo, with record ID `H`, the
 lowercase SHA-256 of the original bytes, and schema `entity.photo.v1`:
 
