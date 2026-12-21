@@ -1010,10 +1010,11 @@ func Spec() map[string]any {
 					"type":     "object",
 					"required": []string{"user_id_hash", "client_id"},
 					"properties": map[string]any{
-						"user_id_hash": map[string]any{"type": "string", "pattern": "^[0-9a-f]{64}$"},
-						"client_id":    map[string]any{"type": "string"},
-						"public_key":   map[string]any{"type": "string", "description": "ML-DSA-44 public key as hex or base64; required on first login."},
-						"restore":      map[string]any{"type": "boolean", "description": "Bring back this key's deleted account while it is on hold, before any new data. Without it, a login during the hold starts an empty account and the held data is deleted when the hold ends."},
+						"user_id_hash":   map[string]any{"type": "string", "pattern": "^[0-9a-f]{64}$"},
+						"client_id":      map[string]any{"type": "string"},
+						"public_key":     map[string]any{"type": "string", "description": "ML-DSA-44 public key as hex or base64; required on first login."},
+						"restore":        map[string]any{"type": "boolean", "description": "Bring back this key's deleted account while it is on hold, before any new data. Without it, a login during the hold starts an empty account and the held data is deleted when the hold ends."},
+						"password_grant": map[string]any{"type": "string", "description": "Optional grant from POST /api/v1/account/password/verify. After the signature and 2FA pass, the login spends it; it must be unused, unexpired and bound to this account, client_id and origin, otherwise 401 invalid password grant. Without it login is unchanged."},
 					},
 				},
 				"SyncRequest": map[string]any{

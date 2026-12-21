@@ -262,6 +262,11 @@ func releasedDocsSpec(spec map[string]any) map[string]any {
 	} {
 		delete(paths, path)
 	}
+	// The optional login grant is covered by the password credential tests.
+	components := spec["components"].(map[string]any)
+	schemas := components["schemas"].(map[string]any)
+	login := schemas["LoginRequest"].(map[string]any)
+	delete(login["properties"].(map[string]any), "password_grant")
 	return spec
 }
 func releasedDocsBytes(t *testing.T, body []byte) []byte {

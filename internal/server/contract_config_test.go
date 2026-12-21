@@ -371,7 +371,7 @@ func assertConfigurationMatchesBaseline(t *testing.T) settings.Config {
 		"BitcoinWalletRPCUser", "DewGiftsEnabled", "GooglePackageApps", "GoogleSignInClientIDs",
 		"LumiFeedbackVisionModel", "LumiGroupID", "PremiumAliasesEnabled", "ShoveyIslandLaunchAt",
 		"StoragePlansEnabled", "TelegramStarsApps", "TelegramStarsPrices", "TrashPurgeDays",
-		"UnlockTrialUntil", "WhisperCLI", "WhisperModel",
+		"UnlockTrialUntil", "WhisperCLI", "WhisperModel", "AccountPasswords",
 	}
 	if actualType.NumField() != expectedType.NumField()+len(extensions) {
 		t.Fatal("configuration fields changed")

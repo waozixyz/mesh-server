@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"database/sql"
 	"encoding/hex"
 	"errors"
@@ -117,6 +118,10 @@ func accountAccessLogin(access AccountAccess, writer http.ResponseWriter, reques
 		transport.WriteError(writer, 400, "invalid client_id")
 		return
 	}
+	if value.PasswordGrant != "" && !access.Configuration.AccountPasswords {
+		transport.WriteError(writer, 400, "invalid password grant")
+		return
+	}
 	window := time.Minute
 	if !accountAccessAllow(access, "login:ip:", netutil.ClientAddressFromRequest(request), 40, window) || !accountAccessAllow(access, "login:user:", accountAccessUserBucket(value.UserIDHash, request), 20, window) {
 		transport.WriteError(writer, 429, "rate limit exceeded")
@@ -130,6 +135,13 @@ func accountAccessLogin(access AccountAccess, writer http.ResponseWriter, reques
 	ctx := request.Context()
 	if !verifyTwoFactor(access.Database, ctx, access.Limiter, request, access.Configuration.TokenSecret, value.UserIDHash, accountAccessTwoFactorBodyCode(value.TotpCode, value.RecoveryCode, value.TwoFactorCode), time.Now().Unix(), writer) {
 		return
+	}
+	if value.PasswordGrant != "" {
+		err = accountPasswordUseGrant(access, request, value.PasswordGrant, value.UserIDHash, value.ClientID)
+		if err != nil {
+			passwordWriteFailure(writer, err, "use password grant", value.UserIDHash)
+			return
+		}
 	}
 	if value.Restore {
 		restored := accountHoldRestore(access.Database, ctx, access.Configuration.DBPath, value.UserIDHash)
@@ -145,49 +157,59 @@ func accountAccessLogin(access AccountAccess, writer http.ResponseWriter, reques
 		transport.WriteError(writer, 500, "login failed")
 		return
 	}
-	err = syncClientsRecordLogin(access.Database, ctx, value.UserIDHash, value.ClientID)
-	if err != nil {
-		slog.Error("record login client", "user", transport.LogText(value.UserIDHash), "client", transport.LogText(value.ClientID), "error", err)
-		transport.WriteError(writer, 500, "login failed")
+	result, issued := accountAccessIssueSession(access, writer, ctx, value.UserIDHash, value.ClientID)
+	if !issued {
 		return
 	}
+	transport.WriteJSON(writer, 200, result)
+}
+
+// accountAccessIssueSession records the installation's login and issues its
+// bearer session. On failure it has already written the error reply.
+func accountAccessIssueSession(access AccountAccess, writer http.ResponseWriter, ctx context.Context, user string, clientID string) (protocol.LoginResponse, bool) {
+	var result protocol.LoginResponse
+	err := syncClientsRecordLogin(access.Database, ctx, user, clientID)
+	if err != nil {
+		slog.Error("record login client", "user", transport.LogText(user), "client", transport.LogText(clientID), "error", err)
+		transport.WriteError(writer, 500, "login failed")
+		return result, false
+	}
 	issued := authn.TokenIssueAuthToken(access.Configuration.TokenSecret,
-		value.UserIDHash,
+		user,
 		time.Now().Add(access.Configuration.TokenTTL).Unix())
 	if issued.Error != "" {
-		slog.Error("issue auth token", "user", transport.LogText(value.UserIDHash), "error", issued.Error)
+		slog.Error("issue auth token", "user", transport.LogText(user), "error", issued.Error)
 		transport.WriteError(writer, 500, "login failed")
-		return
+		return result, false
 	}
 	err = authn.Initialize(access.Database, ctx, access.Configuration.TokenTTL)
 	if err != nil {
-		slog.Error("initialize auth sessions", "user", transport.LogText(value.UserIDHash), "error", err)
+		slog.Error("initialize auth sessions", "user", transport.LogText(user), "error", err)
 		transport.WriteError(writer, 500, "login failed")
-		return
+		return result, false
 	}
-	err = authn.RecordIssued(access.Database, ctx, access.Configuration.TokenSecret, issued.Value, value.ClientID)
+	err = authn.RecordIssued(access.Database, ctx, access.Configuration.TokenSecret, issued.Value, clientID)
 	if err != nil {
-		slog.Error("record auth session", "user", transport.LogText(value.UserIDHash), "error", err)
+		slog.Error("record auth session", "user", transport.LogText(user), "error", err)
 		transport.WriteError(writer, 500, "login failed")
-		return
+		return result, false
 	}
-	alias := accountProfileAlias(access.Database, ctx, value.UserIDHash)
+	alias := accountProfileAlias(access.Database, ctx, user)
 	if alias.Error != nil {
-		slog.Error("load account alias", "user", transport.LogText(value.UserIDHash), "error", alias.Error)
+		slog.Error("load account alias", "user", transport.LogText(user), "error", alias.Error)
 		transport.WriteError(writer, 500, "alias failed")
-		return
+		return result, false
 	}
-	icon := accountProfileIcon(access.Database, ctx, value.UserIDHash)
+	icon := accountProfileIcon(access.Database, ctx, user)
 	if icon.Error != nil {
-		slog.Error("load profile icon", "user", transport.LogText(value.UserIDHash), "error", icon.Error)
+		slog.Error("load profile icon", "user", transport.LogText(user), "error", icon.Error)
 		transport.WriteError(writer, 500, "profile icon failed")
-		return
+		return result, false
 	}
-	held := accountHoldHeldUntil(access.Database, ctx, value.UserIDHash)
+	held := accountHoldHeldUntil(access.Database, ctx, user)
 	if held.Error != nil {
-		slog.Error("load account hold", "user", transport.LogText(value.UserIDHash), "error", held.Error)
+		slog.Error("load account hold", "user", transport.LogText(user), "error", held.Error)
 	}
-	var result protocol.LoginResponse
 	result.Status = "ok"
 	result.HeldUntil = held.Value
 	result.AuthToken = issued.Value
@@ -196,7 +218,7 @@ func accountAccessLogin(access AccountAccess, writer http.ResponseWriter, reques
 	result.ServerTime = time.Now().Unix()
 	result.AccountAlias = alias.Value
 	result.ProfileIcon = icon.Value
-	transport.WriteJSON(writer, 200, result)
+	return result, true
 }
 
 func accountAccessLogout(access AccountAccess, writer http.ResponseWriter, request *http.Request) {

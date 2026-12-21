@@ -107,6 +107,9 @@ func operationalHTTPNode(operations Operations, writer http.ResponseWriter, requ
 	if configuration.PremiumAliasesEnabled {
 		capabilities = append(capabilities, "premium-usernames-v1")
 	}
+	if configuration.AccountPasswords {
+		capabilities = append(capabilities, passwordCapability)
+	}
 	value := map[string]any{
 		"status":          "ok",
 		"node_id":         operations.Identity.ID,

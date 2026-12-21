@@ -60,6 +60,10 @@ func storeOpenInitialize(database *sql.DB, ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	passwords := dbutil.Exec(database, ctx, schema.AccountPasswordSQL, nil)
+	if passwords.Error != nil {
+		return passwords.Error
+	}
 	err = schema.StoreTimestampsCanonicalize(database, ctx)
 	if err != nil {
 		return err

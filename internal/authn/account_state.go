@@ -127,17 +127,23 @@ func AccountStateRegister(database *sql.DB, ctx context.Context, userID string, 
 		return opened.Error
 	}
 	defer dbutil.IgnoreCleanupError(opened.Value.Rollback)
-	var arguments [1]any
-	arguments[0] = userID
-	removed := dbutil.ExecTx(opened.Value, ctx, "DELETE FROM server_account_tombstones WHERE user_id_hash=?1", arguments[:1:1])
-	if removed.Error != nil {
-		return removed.Error
-	}
-	err := AccountStateUpsert(opened.Value, ctx, userID, publicKey)
+	err := AccountStateRegisterTx(opened.Value, ctx, userID, publicKey)
 	if err != nil {
 		return err
 	}
 	return opened.Value.Commit()
+}
+
+// AccountStateRegisterTx registers an account inside a caller's transaction,
+// clearing a deletion tombstone the way a signed login does.
+func AccountStateRegisterTx(transaction *sql.Tx, ctx context.Context, userID string, publicKey []byte) error {
+	var arguments [1]any
+	arguments[0] = userID
+	removed := dbutil.ExecTx(transaction, ctx, "DELETE FROM server_account_tombstones WHERE user_id_hash=?1", arguments[:1:1])
+	if removed.Error != nil {
+		return removed.Error
+	}
+	return AccountStateUpsert(transaction, ctx, userID, publicKey)
 }
 
 func AccountStateDelete(database *sql.DB, ctx context.Context, userID string) error {

@@ -101,7 +101,8 @@ func schemaCatalog(t *testing.T, store *Store) []map[string]any {
 			entry["name"] == "server_record_page_order" || strings.HasPrefix(name, "server_record_packing") ||
 			strings.HasPrefix(entry["name"].(string), "server_record_packing_") ||
 			name == "server_account_holds" || name == "server_account_backups" || name == "server_account_backup_secret" ||
-			name == "server_account_passkeys" || name == "server_account_google" || strings.HasPrefix(entry["name"].(string), "server_encrypted_records_tombstone_") {
+			name == "server_account_passkeys" || name == "server_account_google" ||
+			strings.HasPrefix(name, "server_account_password") || strings.HasPrefix(entry["name"].(string), "server_encrypted_records_tombstone_") {
 			continue
 		}
 		legacy = append(legacy, entry)

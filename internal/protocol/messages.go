@@ -13,6 +13,7 @@ type LoginRequest struct {
 	ClientID      string `json:"client_id"`
 	PublicKey     string `json:"public_key,omitempty"`
 	Restore       bool   `json:"restore,omitempty"`
+	PasswordGrant string `json:"password_grant,omitempty"`
 	TotpCode      string `json:"totp_code,omitempty"`
 	RecoveryCode  string `json:"recovery_code,omitempty"`
 	TwoFactorCode string `json:"two_factor_code,omitempty"`

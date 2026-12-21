@@ -33,6 +33,20 @@ func (server *Server) registerAccounts(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/v1/account", server.handleDeleteAccount)
 	mux.HandleFunc("POST /api/v1/account/delete", server.handleDeleteAccount)
 	mux.HandleFunc("POST /api/v1/account/delete-with-key", server.handleDeleteAccountWithKey)
+	server.registerAccountPasswords(mux)
+}
+
+// registerAccountPasswords adds the password credential routes only when the
+// node offers them; otherwise the paths answer as on a node without them.
+func (server *Server) registerAccountPasswords(mux *http.ServeMux) {
+	if !server.Cfg.AccountPasswords {
+		return
+	}
+	mux.HandleFunc("POST /api/v1/account/password/salt", server.handleAccountPasswordSalt)
+	mux.HandleFunc("POST /api/v1/account/password/verify", server.handleAccountPasswordVerify)
+	mux.HandleFunc("POST /api/v1/account/password", server.handleAccountPasswordEnroll)
+	mux.HandleFunc("POST /api/v1/account/password/change", server.handleAccountPasswordChange)
+	mux.HandleFunc("GET /api/v1/account/password", server.handleAccountPasswordStatus)
 }
 
 func (server *Server) handleAccountHTTPAlias(writer http.ResponseWriter, request *http.Request) {

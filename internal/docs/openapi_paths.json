@@ -527,6 +527,137 @@
       "summary": "Remove one of the signed-in account's passkey copies"
     }
   },
+  "/api/v1/account/password": {
+    "get": {
+      "description": "Bearer token. Returns {\"enrolled\": bool, \"updated_at\": Unix seconds or 0}.",
+      "responses": {
+        "200": {
+          "description": "Password status"
+        },
+        "401": {
+          "description": "Bearer token required"
+        }
+      },
+      "summary": "Show whether the signed-in account has a password"
+    },
+    "post": {
+      "description": "Signed with a challenge like POST /api/v1/sync/login over this path; 2FA through X-Mesh-2FA. Body: {\"user_id_hash\", \"public_key\", \"client_id\", \"operation_id\": 32 hex, \"username\": alias or empty, \"salt\": 32 hex, \"proof\": 64 hex}. In one transaction the node registers the account on first use, claims the username under the free-claim rules (empty keeps the current alias; an existing alias must match) and stores the credential. A retry with the same operation_id and proof succeeds again. Returns the login response plus account_id and issues a session.",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-Mesh-User",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-Mesh-Signature",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Password stored and session issued"
+        },
+        "400": {
+          "description": "Invalid request or username"
+        },
+        "401": {
+          "description": "Signature or 2FA rejected"
+        },
+        "409": {
+          "description": "username mismatch, username taken, username premium or password exists"
+        },
+        "429": {
+          "description": "Rate limit exceeded"
+        }
+      },
+      "summary": "Enroll a password for the signed account"
+    }
+  },
+  "/api/v1/account/password/change": {
+    "post": {
+      "description": "Signed with a challenge over this path; 2FA through X-Mesh-2FA. Body: {\"user_id_hash\", \"client_id\", \"operation_id\": 32 hex, \"proof\": current 64 hex, \"salt\": new 32 hex, \"new_proof\": 64 hex}. In one transaction the node replaces the salt and verifier, spends every outstanding grant and revokes every session not issued to this client_id. A retry of the last change succeeds again. Wrong current proofs count toward the verify limit. Returns {\"status\": \"ok\"}.",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-Mesh-User",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "header",
+          "name": "X-Mesh-Signature",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Password changed"
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "401": {
+          "description": "Signature, 2FA or current password rejected"
+        },
+        "404": {
+          "description": "No password"
+        },
+        "429": {
+          "description": "Rate limit exceeded"
+        }
+      },
+      "summary": "Change the signed account's password"
+    }
+  },
+  "/api/v1/account/password/salt": {
+    "post": {
+      "description": "Public; offered when GET /api/v1/node lists account-password-v1. Body: {\"name\": username or 64-hex public ID}. Answers {\"salt\": 32 hex}: the credential's salt, or a stable decoy when the name is unknown or its account has no password, so the answer does not tell which names have one. An account's ID and its current alias answer alike; a renamed alias no longer resolves. Limited to 60 requests a minute per address.",
+      "responses": {
+        "200": {
+          "description": "Salt"
+        },
+        "400": {
+          "description": "Invalid name"
+        },
+        "429": {
+          "description": "Rate limit exceeded"
+        }
+      },
+      "summary": "Get the salt for a password sign-in"
+    }
+  },
+  "/api/v1/account/password/verify": {
+    "post": {
+      "description": "Public. Body: {\"name\", \"proof\": 64 hex, \"client_id\", \"origin\": scheme://host[:port] the client used}. The proof is SHA-256(\"mesh-account-password-v1\\n\" || Argon2id(password, salt, 64 MiB, 3 passes, 1 lane, 32 bytes)); the node keeps only SHA-256 of it. Returns {\"account_id\", \"alias\", \"grant\", \"expires_at\"}. The grant lasts 5 minutes, is bound to the account, client ID and origin, is spent by one POST /api/v1/sync/login carrying it as password_grant after the key signature and 2FA pass, and is never a bearer token. Unknown names, accounts without a password and wrong proofs all answer 401. Limited to 20 requests a minute per address and 10 failures per account or name in 15 minutes.",
+      "responses": {
+        "200": {
+          "description": "Grant issued"
+        },
+        "400": {
+          "description": "Invalid name, proof, client_id or origin"
+        },
+        "401": {
+          "description": "Invalid password"
+        },
+        "429": {
+          "description": "Rate limit exceeded"
+        }
+      },
+      "summary": "Check a password proof and get a single-use login grant"
+    }
+  },
   "/api/v1/admin/feedback": {
     "get": {
       "description": "Requires X-Mesh-Admin with the feedback token or the existing admin token. Disabled when neither is configured.",

@@ -54,6 +54,7 @@ Accounts can grant access to specific data.
 - `POST /api/v1/sync/login`
 - `POST /api/v1/sync`
 - `POST /api/v1/account/delete`
+- `POST /api/v1/account/password/salt`, `POST /api/v1/account/password/verify`, `POST /api/v1/account/password`, `POST /api/v1/account/password/change` and `GET /api/v1/account/password` when the node lists `account-password-v1` (see [account passwords](account-passwords.md))
 - `GET /api/v1/apps`
 - `POST /api/v1/apps` with `X-Mesh-Admin` when `MESH_ADMIN_TOKEN` is set
 - `POST /api/v1/apps/register-signed`

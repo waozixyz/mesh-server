@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- Add password credentials (`account-password-v1`, `MESH_ACCOUNT_PASSWORDS`, on
+  by default). Clients derive an Argon2id proof; the node stores its SHA-256 and
+  answers decoy salts for unknown names. A matching proof yields a five-minute,
+  single-use grant bound to the account, installation and origin. A signed login
+  spends it and nothing else accepts it. Enrollment claims the username and
+  stores the credential in one transaction. A change revokes the account's other
+  sessions. Existing login, logout, backup, alias and 2FA replies are frozen by a
+  golden wire transcript. See docs/account-passwords.md.
+
 - Document the existing Entity profile and game-progress record kinds.
 
 - Move the Mesh server repository to [waozi/mesh-server](https://git.waozi.xyz/waozi/mesh-server)

@@ -37,6 +37,7 @@ type Config struct {
 	TrashPurgeDays                  int
 	StoragePlansEnabled             bool
 	PremiumAliasesEnabled           bool
+	AccountPasswords                bool
 	DewGiftsEnabled                 bool
 	UnlockTrialUntil                int64
 	ShoveyIslandLaunchAt            int64
@@ -362,6 +363,8 @@ func ForCommand(serving bool) Config {
 		false)
 	result.DewGiftsEnabled = Bool(EnvString("MESH_DEW_GIFTS_ENABLED", ""),
 		false)
+	result.AccountPasswords = Bool(EnvString("MESH_ACCOUNT_PASSWORDS", ""),
+		true)
 	result.UnlockTrialUntil = EnvInt64("MESH_UNLOCK_TRIAL_UNTIL", 0)
 	result.ShoveyIslandLaunchAt = EnvInt64("MESH_SHOVEY_ISLAND_LAUNCH_AT", 0)
 	result.NodeRegistryPublicKey = nodeRegistryPublic

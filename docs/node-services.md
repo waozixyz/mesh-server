@@ -11,6 +11,7 @@ Upgrades retain the values already configured on that machine.
 
 | Setting | What it controls |
 | --- | --- |
+| `MESH_ACCOUNT_PASSWORDS` | Password sign-in checks, advertised as `account-password-v1`. On by default. See [account passwords](account-passwords.md). |
 | `MESH_PREMIUM_ALIASES_ENABLED` | Paid username claims. Off by default. See [username policy](premium-usernames.md). |
 | `MESH_STORAGE_PLANS_ENABLED` | Prepaid storage upgrades. Off by default. |
 | `MESH_DEW_GIFTS_ENABLED` | Transfers between friends. Off by default. |

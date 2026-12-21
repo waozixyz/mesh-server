@@ -198,6 +198,20 @@ WHERE user_id_hash=?1 AND session_id=?2 AND revoked_at=''
 	return nil
 }
 
+// RevokeOtherClientsTx revokes every session of the account that was not issued
+// to clientID, including legacy v1 bearers, which carry no client binding.
+func RevokeOtherClientsTx(transaction *sql.Tx, ctx context.Context, accountID string, clientID string) error {
+	arguments := [2]any{accountID, clientID}
+	revoked := dbutil.ExecTx(transaction, ctx, `UPDATE server_auth_sessions
+SET revoked_at=CURRENT_TIMESTAMP
+WHERE user_id_hash=?1 AND client_id<>?2 AND revoked_at=''
+`, arguments[:2:2])
+	if revoked.Error != nil {
+		return revoked.Error
+	}
+	return revokeLegacyTx(transaction, ctx, accountID)
+}
+
 func revokeDeviceTx(transaction *sql.Tx, ctx context.Context, accountID string, clientID string) error {
 	arguments := [2]any{accountID, clientID}
 	revoked := dbutil.ExecTx(transaction, ctx, `UPDATE server_auth_sessions
