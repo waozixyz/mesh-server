@@ -2223,7 +2223,7 @@ def check_node_status(binary, database):
         assert status["status"] == "ok" and status["node_name"] == "Fixture node"
         assert status["protocol"] == {"min_supported": 1, "latest": 6} and status["build_version"]
         # The exact Go order: node and sync responses share it, then configured extras.
-        assert status["capabilities"] == NODE_CAPABILITIES + ["http-zstd-v1"], status["capabilities"]
+        assert status["capabilities"] == NODE_CAPABILITIES + ["http-zstd-v1", "account-password-v1"], status["capabilities"]
         assert status["known_nodes"] == [
             {"name": "mirror", "url": "http://127.0.0.1:43201", "sync": {
                 "direction": "pull", "collections": ["private.stats.*"], "data": ["encrypted_records"]}},
