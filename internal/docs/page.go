@@ -98,7 +98,7 @@ const SpamWarning = `<p class="note warning">Possible spam or repeated retries.<
 const PageFooter = `
 <details>
 <summary>API reference</summary>
-<p><a href="https://git.waozi.xyz/ziran/mesh-server/src/branch/master/docs/developer-quickstart.md">Developer quickstart</a> · <a href="/openapi.json">Full OpenAPI specification</a></p>
+<p><a href="https://git.waozi.xyz/waozi/mesh-server/src/branch/master/docs/developer-quickstart.md">Developer quickstart</a> · <a href="/openapi.json">Full OpenAPI specification</a></p>
 <div class="endpoint"><strong>GET</strong> <code>/api/v1/apps</code><p>Lists registered apps, collection prefixes, visibility classes, and capabilities.</p></div>
 <div class="endpoint"><strong>POST</strong> <code>/api/v1/apps</code><p>Registers or updates an app when the admin token is set and <code>X-Mesh-Admin</code> matches it. <code>X-Ksync-Admin</code> remains accepted for compatibility.</p></div>
 <div class="endpoint"><strong>GET</strong> <code>/api/v1/sync/challenge?user_id=&lt;sha256-public-key-hex&gt;</code><p>Issues a single-use 32-byte challenge nonce encoded as lowercase hex.</p></div>
@@ -144,7 +144,7 @@ const PageFooter = `
 &lt;challenge nonce hex&gt;</pre>
 <p>Send <code>X-Mesh-User</code>, <code>X-Mesh-Signature</code> and <code>Content-Type: application/json</code>.</p>
 </details>
-<footer><span>&copy; 2026 <a href="https://ziran-lang.org">Ziran</a></span><a href="https://git.waozi.xyz/ziran/mesh-server">Source code</a></footer>
+<footer><span>&copy; 2026 <a href="https://ziran-lang.org">Ziran</a></span><a href="https://git.waozi.xyz/waozi/mesh-server">Source code</a></footer>
 </main>
 </body>
 </html>`

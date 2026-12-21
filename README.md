@@ -8,7 +8,7 @@ One Go executable runs the server and stores records in SQLite. You can use
 one node on its own or pair it with other nodes and choose which apps and
 collections they share.
 
-[Source code](https://git.waozi.xyz/ziran/mesh-server) · [Report an issue](https://git.waozi.xyz/ziran/mesh-server/issues)
+[Source code](https://git.waozi.xyz/waozi/mesh-server) · [Report an issue](https://git.waozi.xyz/waozi/mesh-server/issues)
 
 ## Run a local node
 

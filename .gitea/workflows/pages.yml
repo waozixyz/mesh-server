@@ -47,7 +47,7 @@ jobs:
     needs: build
     if: >-
       (github.server_url == 'https://git.waozi.xyz' || github.server_url == 'https://git.waozi.xyz/') &&
-      github.repository == 'ziran/mesh-server' && github.ref == 'refs/heads/master' &&
+      github.repository == 'waozi/mesh-server' && github.ref == 'refs/heads/master' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       vars.MESH_PAGES_READY == 'true'
     runs-on: build-native

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Move the Mesh server repository to [waozi/mesh-server](https://git.waozi.xyz/waozi/mesh-server)
+  because it owns Waozi account, payment, token and app policies. Production and
+  website deployment gates now require the new repository path.
+
 - Document private Telegram support images and the Electrum receiving backend;
   refresh intentional API contract additions and stabilize dashboard route checks
   against changing filesystem capacity.
@@ -63,7 +67,7 @@
   deployment finishes safely.
 
 - Move Mesh server development, issue tracking and website publishing to
-  [Gitea](https://git.waozi.xyz/ziran/mesh-server). The GitHub archive preserves
+  [Gitea](https://git.waozi.xyz/waozi/mesh-server). The GitHub archive preserves
   the last mirrored revision.
 
 - Preserve the operator's username policy, app IDs and sign-in settings during
