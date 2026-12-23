@@ -54,6 +54,9 @@ modifying upstream code. Supported commands are:
   Each coin has `txid`, `index`, integer satoshi `amount`, `address`, boolean
   `confirmed`, integer `confirmations`, and string `spentBy`. An empty complete
   wallet returns `coins:[]`; missing/null coins or incomplete metadata fail closed.
+- `mesh_deposit_identity` with `{wallet_path:absolute-path}`. Result:
+  `{network:"mainnet",wallet_id:64hex}`. Handing out an address needs only the
+  wallet's name, so it does not wait for a snapshot.
 - `mesh_deposit_address` with `{wallet_path:absolute-path,label:"mesh-account-…"}`.
   Result: `{address,wallet_id}`. It creates a fresh native SegWit v0 key, labels
   it and saves the native wallet DB before returning. Ambiguous allocations are
@@ -66,11 +69,14 @@ a changed wallet or account ownership mismatch fails closed.
 
 Snapshot acquisition runs on Electrum's asyncio loop. It captures the selected
 interface and canonical chain tip, requires the wallet, Synchronizer and SPV
-verifier to be synchronized on that interface, then explicitly refreshes every
-wallet address's history from that same server (at most eight concurrent
-requests). It acquires the native header-processing
+verifier to be synchronized on that interface and every address's processed
+history to match the status hash the server last announced for it. It then asks
+that same server again for the histories of addresses with a payment below 100
+confirmations (at most eight concurrent requests), so the network cost follows
+the open payments, not the addresses ever handed out. It acquires the native header-processing
 `bhi_lock(priority=BHI_LOCK_PRIO_LOW)` context and wallet/ADB
-RLock before checking the same interface, chain, height, hash and address set.
+RLock before checking the same interface, chain, height, hash, announced
+statuses and addresses; one allocated meanwhile has no payments yet.
 All refreshed histories must equal the native processed DB histories; raw
 transactions must be present, confirmed transactions must have native SPV
 proofs and their recorded header hashes must match the canonical chain. Missing
@@ -82,7 +88,9 @@ cached wallet `up_to_date` alone are never accepted as processing evidence.
 
 Native `AddressSynchronizer.get_addr_outputs` retains spent incoming outputs;
 UTXO-only APIs are deliberately unsuitable. Spending a received output cannot
-lose its payment identity or issue another credit. An incomplete snapshot never
+lose its payment identity or issue another credit. An output whose transaction
+was replaced or dropped stays in Electrum as a local transaction; the snapshot
+leaves it out, and it does not stop other accounts' payments. An incomplete snapshot never
 reaches `bitcoinApplySnapshot`, so it cannot credit, reverse or place a hold.
 Remote servers can censor or delay histories (an inherent SPV trust boundary);
 Merkle proofs authenticate inclusion, not global server honesty.
@@ -123,7 +131,9 @@ Create the deterministic external plugin ZIP outside the checkout with
 `python3 scripts/electrum/package_plugin.py /tmp/mesh-deposit-plugin.zip`.
 Operations installs and authorizes it using Electrum's supported external plugin
 signing key and ZIP SHA256 checks, enables `mesh_deposit`, and loads
-the explicit wallet. The plugin is deliberately version-pinned to 4.9.0; a new
+the explicit wallet. Its authorization password in `/etc/mesh/electrum-wallet` is
+root-only (0700/0600); neither service reads it, and deployments leave it alone.
+The plugin is deliberately version-pinned to 4.9.0; a new
 Electrum release requires source review and native tests before activation.
 No seed import, signing, broadcasting or real payment is performed by the Go
 adapter or plugin. Wasabi/recovery backups are preserved during cutover. Private

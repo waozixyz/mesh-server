@@ -119,8 +119,19 @@ func bitcoinWalletSnapshot(ctx context.Context, cfg settings.Config) (bitcoinSna
 }
 
 func bitcoinWalletIdentity(ctx context.Context, cfg settings.Config) (string, error) {
-	snapshot, err := bitcoinWalletSnapshot(ctx, cfg)
-	return snapshot.WalletID, err
+	// Handing out an address needs the wallet's name only, not its payments.
+	var named struct {
+		Network  string `json:"network"`
+		WalletID string `json:"wallet_id"`
+	}
+	err := bitcoinWalletRequest(ctx, cfg, "mesh_deposit_identity", map[string]any{"wallet_path": cfg.BitcoinWalletPath}, &named)
+	if err != nil {
+		return "", err
+	}
+	if named.Network != "mainnet" || !bitcoinHashValid(named.WalletID) {
+		return "", errors.New("invalid Electrum wallet identity")
+	}
+	return named.WalletID, nil
 }
 
 func bitcoinHashValid(hash string) bool {

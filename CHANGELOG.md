@@ -8,6 +8,8 @@
 - Encrypted account key export and client-signed account deletion.
 - ML-DSA-44 device keys. Ed25519 clients work through December 12, 2027 UTC.
 - Bitcoin top-ups through Electrum with confirmation, reorg and spending-hold checks. Off until a wallet is configured.
+- A Bitcoin address is handed out without waiting for the wallet's payments, and a replaced payment no longer stops the others.
+- Deployments keep the wallet credentials in `/etc/mesh/electrum-wallet` readable by root only.
 - Walt Pay top-ups, off by default. See docs/walt-pay.md.
 - Telegram Stars and Google Play purchases and refunds settle in the account wallet.
 - BTC/USD quotes on the public rates endpoint.

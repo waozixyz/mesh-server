@@ -16,7 +16,7 @@ from electrum.commands import Commands
 from electrum.interface import BHI_LOCK_PRIO_HIGH
 from electrum.simple_config import SimpleConfig
 from electrum.storage import WalletStorage
-from electrum.synchronizer import Synchronizer
+from electrum.synchronizer import Synchronizer, history_status
 from electrum.verifier import SPV, _verify_tx_is_in_block
 from electrum.wallet import Standard_Wallet
 from electrum.wallet_db import WalletDB
@@ -75,6 +75,7 @@ class SnapshotTests(unittest.IsolatedAsyncioTestCase):
             setattr(sync, name, set())
         sync.status_queue = asyncio.Queue()
         sync.interface = self.interface
+        sync._last_announced_status = {}
         spv = SPV.__new__(SPV)
         spv.wallet = adb
         spv.requested_merkle = set()
@@ -82,12 +83,19 @@ class SnapshotTests(unittest.IsolatedAsyncioTestCase):
         spv.interface = self.interface
         spv.blockchain = self.chain
         adb.synchronizer = sync
+        self.announce()
         adb.verifier = spv
 
     async def asyncTearDown(self):
         util.callback_mgr.clear_all_callbacks()
         util._asyncio_event_loop = None
         self.temp.cleanup()
+
+    def announce(self):
+        # What a server tells a synchronizer that has processed everything.
+        for address in self.wallet.get_addresses():
+            self.wallet.adb.synchronizer._last_announced_status[address] = \
+                history_status(self.wallet.db.get_addr_history(address))
 
     def deposit(self, spent=False):
         script = bitcoin.address_to_script(self.addr).hex()
@@ -120,6 +128,7 @@ class SnapshotTests(unittest.IsolatedAsyncioTestCase):
             self.wallet.adb._history_local[self.addr].add(spending)
         self.wallet.synchronize()
         self.wallet.adb.synchronizer._adding_addrs.clear()
+        self.announce()
         return txid
 
     async def test_complete_native_outputs_including_spent(self):
@@ -166,6 +175,8 @@ class SnapshotTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(selected, [self.storage_path])
         self.assertTrue(result['complete'])
         self.assertEqual(result['version'], 1)
+        named = await commands.mesh_deposit_identity(wallet_path=self.storage_path)
+        self.assertEqual(named, {'network': 'mainnet', 'wallet_id': result['wallet_id']})
         with self.assertRaises(util.UserFacingException):
             await commands.mesh_deposit_snapshot(wallet_path=self.storage_path + '-unloaded')
 
@@ -188,6 +199,16 @@ class SnapshotTests(unittest.IsolatedAsyncioTestCase):
             await module.snapshot(self.wallet)
 
     async def test_unprocessed_history_with_current_headers_rejected(self):
+        status = self.wallet.adb.synchronizer._last_announced_status
+        status[self.addr] = history_status([('ab'*32, 100)])
+        with self.assertRaises(util.UserFacingException):
+            await module.snapshot(self.wallet)
+        del status[self.addr]
+        with self.assertRaises(util.UserFacingException):
+            await module.snapshot(self.wallet)
+
+    async def test_recent_payment_is_asked_for_again(self):
+        self.deposit()
         self.histories[bitcoin.address_to_scripthash(self.addr)] = [dict(tx_hash='ab'*32, height=100)]
         with self.assertRaises(util.UserFacingException):
             await module.snapshot(self.wallet)
@@ -220,6 +241,59 @@ class SnapshotTests(unittest.IsolatedAsyncioTestCase):
                 self.wallet.adb._held_txs.clear()
         self.connected = True
         self.assertTrue((await module.snapshot(self.wallet))['complete'])
+
+
+    def pay(self, address, amount, source):
+        script = bitcoin.address_to_script(address)
+        return Transaction('0200000001' + source * 32 + '0000000000fdffffff01' +
+            amount.to_bytes(8, 'little').hex() + bytes([len(script)]).hex() + script.hex() + '00000000')
+
+    def serve(self, address, history, *received):
+        self.histories[bitcoin.address_to_scripthash(address)] = [
+            dict(tx_hash=txid, height=height) for txid, height in history]
+        self.wallet.adb.receive_history_callback(address, history, {})
+        for tx in received:
+            self.wallet.adb.receive_tx_callback(tx)
+        self.wallet.synchronize()
+        self.wallet.adb.synchronizer._adding_addrs.clear()
+        self.announce()
+
+    async def test_vanished_payment_does_not_stop_other_accounts(self):
+        lost = self.pay(self.addr, 1000, '11')
+        self.serve(self.addr, [(lost.txid(), 0)], lost)
+        self.assertEqual([coin['txid'] for coin in (await module.snapshot(self.wallet))['coins']],
+                         [lost.txid()])
+        # Its sender replaced it with one that pays somebody else.
+        self.serve(self.addr, [])
+        self.assertEqual((await module.snapshot(self.wallet))['coins'], [])
+        other = self.wallet.get_receiving_addresses()[1]
+        paid = self.pay(other, 5000, '22')
+        self.serve(other, [(paid.txid(), 0)], paid)
+        self.assertEqual([coin['txid'] for coin in (await module.snapshot(self.wallet))['coins']],
+                         [paid.txid()])
+
+    async def test_replacement_to_the_same_address_counts_once(self):
+        first, second = self.pay(self.addr, 1000, '11'), self.pay(self.addr, 2000, '11')
+        self.serve(self.addr, [(first.txid(), 0)], first)
+        self.serve(self.addr, [(second.txid(), 0)], second)
+        coins = (await module.snapshot(self.wallet))['coins']
+        self.assertEqual([(coin['txid'], coin['amount']) for coin in coins],
+                         [(second.txid(), 2000)])
+
+    async def test_requests_follow_open_payments_not_addresses(self):
+        for _ in range(30):
+            module.allocate(self.wallet, 'mesh-account-fixture')
+        self.wallet.adb.synchronizer._adding_addrs.clear()
+        paid = self.pay(self.addr, 1000, '11')
+        self.serve(self.addr, [(paid.txid(), 0)], paid)
+        asked, history = [], self.interface.get_history_for_scripthash
+
+        async def count(sh):
+            asked.append(sh)
+            return await history(sh)
+        self.interface.get_history_for_scripthash = count
+        self.assertEqual(len((await module.snapshot(self.wallet))['coins']), 1)
+        self.assertEqual(asked, [bitcoin.address_to_scripthash(self.addr)])
 
 
 if __name__ == '__main__':

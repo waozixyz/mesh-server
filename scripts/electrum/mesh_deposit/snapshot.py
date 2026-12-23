@@ -1,7 +1,10 @@
 """Audited against official Electrum 4.9.0; no upstream source modifications.
 
-History refresh is a processing barrier, not a header-tip heuristic. No await
-occurs while copying DB state under the wallet lock and header-processing lock.
+Every address must match the status its server last announced; that check is
+local. Addresses with a recent payment are also refreshed from the server, as a
+processing barrier rather than a header-tip heuristic, so the network cost of a
+snapshot follows the open payments and not the addresses ever handed out. No
+await occurs while copying DB state under the wallet lock and header lock.
 """
 import asyncio
 import hashlib
@@ -10,7 +13,13 @@ from electrum import bitcoin, constants, util
 from electrum.blockchain import hash_header
 from electrum.interface import BHI_LOCK_PRIO_LOW
 from electrum.transaction import PartialTransaction
+from electrum.address_synchronizer import TX_HEIGHT_LOCAL
+from electrum.synchronizer import history_status
 from electrum.version import ELECTRUM_VERSION
+
+# Payments with fewer confirmations are asked for again in every snapshot. An
+# older one can only change in a reorganization, which Electrum follows itself.
+SETTLED_CONFIRMATIONS = 100
 
 
 def require(condition):
@@ -41,6 +50,20 @@ def ready(wallet, interface, chain, height, tip):
     require(not network.config.NETWORK_SKIPMERKLECHECK)
 
 
+def announced(wallet, addresses):
+    # The synchronizer subscribes to every address; the server announces a hash
+    # of its history whenever it changes. Compare it with what was processed.
+    status = wallet.adb.synchronizer._last_announced_status
+    for address in addresses:
+        require(address in status)
+        require(status[address] == history_status(wallet.db.get_addr_history(address)))
+
+
+def recent(wallet, address, height):
+    return any(claimed <= 0 or height - claimed + 1 < SETTLED_CONFIRMATIONS
+               for _, claimed in wallet.db.get_addr_history(address))
+
+
 async def snapshot(wallet):
     require(asyncio.get_running_loop() is util.get_asyncio_loop())
     wallet_id = identity(wallet)
@@ -54,27 +77,36 @@ async def snapshot(wallet):
             tip = chain.get_hash(height)
             ready(wallet, interface, chain, height, tip)
             addresses = tuple(wallet.get_addresses())
-    # Explicitly refresh ALL address histories on the same interface. Pending
+            announced(wallet, addresses)
+            refresh = tuple(address for address in addresses
+                            if recent(wallet, address, height))
+    # Refresh the histories with recent payments on the same interface. Pending
     # notifications, raw transactions or proofs make the final barrier fail.
     histories = {}
-    for start in range(0, len(addresses), 8):
-        batch = addresses[start:start + 8]
+    for start in range(0, len(refresh), 8):
+        batch = refresh[start:start + 8]
         results = await asyncio.gather(*(interface.get_history_for_scripthash(
             bitcoin.address_to_scripthash(address)) for address in batch))
         histories.update(zip(batch, results))
     async with network.bhi_lock(priority=BHI_LOCK_PRIO_LOW):
         with wallet.lock:
             ready(wallet, interface, chain, height, tip)
-            require(tuple(wallet.get_addresses()) == addresses)
+            # Another account may get an address meanwhile; it has no payments.
+            require(set(addresses) <= set(wallet.get_addresses()))
+            announced(wallet, addresses)
             require(wallet.synchronize() == 0)
             coins = []
             adb = wallet.adb
             for address in addresses:
-                history = histories[address]
-                refreshed = [(item['tx_hash'], item['height']) for item in history]
+                stored = [tuple(item) for item in wallet.db.get_addr_history(address)]
+                if address in histories:
+                    refreshed = [(item['tx_hash'], item['height'])
+                                 for item in histories[address]]
+                else:
+                    refreshed = stored
                 history_txids = {txid for txid, _ in refreshed}
                 require(len(refreshed) == len(history_txids))
-                require(sorted(refreshed) == sorted(wallet.db.get_addr_history(address)))
+                require(sorted(refreshed) == sorted(stored))
                 for txid, claimed_height in refreshed:
                     tx = wallet.db.get_transaction(txid)
                     require(tx is not None and not isinstance(tx, PartialTransaction))
@@ -91,7 +123,12 @@ async def snapshot(wallet):
                 # would lose settled payments after an ordinary wallet spend.
                 for outpoint, output in adb.get_addr_outputs(address).items():
                     txid = outpoint.txid.hex()
-                    require(txid in history_txids)
+                    if txid not in history_txids:
+                        # Its sender replaced it or the network dropped it.
+                        # Electrum keeps it as a local transaction; the server
+                        # no longer reports it, so it is no payment.
+                        require(adb.get_tx_height(txid).height() == TX_HEIGHT_LOCAL)
+                        continue
                     verified = wallet.db.get_verified_tx(txid)
                     confirmations = height - verified._height + 1 if verified else 0
                     require(0 <= confirmations <= height)

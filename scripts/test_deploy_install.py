@@ -154,8 +154,31 @@ pathlib.Path(sys.argv[1]).write_text("new environment")
         self.assertIn("--system --uid 987 --gid mesh", accounts)
         # Only the data directory is owned by the service; configuration stays root's.
         self.assertIn(f"-R mesh:mesh {self.root}/var/lib/daochi", accounts)
-        self.assertIn(f"-R mesh {self.root}/etc/mesh", accounts)
+        self.assertRegex(accounts, rf"(?m)^-h mesh {self.root}/etc/mesh( |$)")
         self.assertNotIn(f"mesh:mesh {self.root}/etc/mesh", accounts)
+
+    def test_wallet_credentials_stay_readable_by_root_only(self):
+        config = self.root / "etc/mesh"
+        wallet = config / "electrum-wallet"
+        (config / "keys").mkdir(mode=0o700)
+        wallet.mkdir(mode=0o700)
+        secrets = [wallet / name for name in ("plugin-authorization-password", "rpc-password", "rpc-user")]
+        shared = [config / "electrum-wallet-notes", config / "keys/node"]
+        for path in (*secrets, *shared):
+            path.write_text("fixture")
+            path.chmod(0o600)
+        for _ in range(2):
+            subprocess.run(["sh", str(self.root / "opt/mesh-src/deploy/harden-service.sh"), "apply", "--skip-account"],
+                           env=self.environment, check=True, timeout=10)
+            self.assertEqual(wallet.stat().st_mode & 0o777, 0o700)
+            for path in secrets:
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600, path)
+            for path in shared:
+                self.assertEqual(path.stat().st_mode & 0o777, 0o640, path)
+            self.assertEqual((config / "keys").stat().st_mode & 0o777, 0o750)
+        changed = {path for line in (self.root / "accounts.log").read_text().splitlines() for path in line.split()}
+        self.assertFalse(changed & {str(path) for path in (wallet, *secrets)})
+        self.assertLessEqual({str(path) for path in (config, *shared)}, changed)
 
     def test_failed_install_restores_the_previous_ownership_and_unit(self):
         self.sandbox().write_text("old sandbox")

@@ -74,6 +74,11 @@ func newBitcoinTestServer(t *testing.T) (*Server, *Store, *bitcoinFixture, http.
 			for key, value := range f.snapshotPatch {
 				result.(map[string]any)[key] = value
 			}
+		case "mesh_deposit_identity":
+			if call.Params["wallet_path"] != "/wallets/OwnerWallet" {
+				t.Error("missing selected wallet")
+			}
+			result = map[string]any{"network": f.network, "wallet_id": f.fingerprint}
 		case "mesh_deposit_address":
 			if call.Params["wallet_path"] != "/wallets/OwnerWallet" || !strings.HasPrefix(call.Params["label"].(string), "mesh-account-") {
 				t.Error("wrong Electrum address params")

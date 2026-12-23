@@ -15,3 +15,10 @@ async def snapshot(self, plugin=None, wallet=None):
 async def address(self, label, plugin=None, wallet=None):
     """Allocate and persist a fresh receiving key, never a transaction."""
     return allocate(wallet, label)
+
+
+@plugin_command('w', 'mesh_deposit')
+async def identity(self, plugin=None, wallet=None):
+    """Name the receiving wallet without looking at its payments."""
+    from .snapshot import identity as name
+    return {'network': 'mainnet', 'wallet_id': name(wallet)}

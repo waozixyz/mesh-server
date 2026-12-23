@@ -6,7 +6,7 @@
 #   restore STAMP   put back the saved owner/mode and remove the drop-in
 #
 # The root-owned configuration stays root-owned and readable by the mesh
-# group. Only the data directory and the deploy backup directory are writable.
+# group, except the wallet's credentials, which only root reads. Only the data directory and the deploy backup directory are writable.
 # The origin identifies the account by name and fixed id so a reinstall keeps
 # the same uid and gid.
 set -eu
@@ -18,6 +18,8 @@ GROUP_ID=987
 DATA_DIR=/var/lib/daochi
 BACKUP_DIR=/var/lib/mesh/backups
 CONFIG_DIR=/etc/mesh
+# Root alone approves wallet plugins; the service must not read that password.
+WALLET_DIR=/etc/mesh/electrum-wallet
 DROPIN_DIR=/etc/systemd/system/mesh.service.d
 DROPIN=$DROPIN_DIR/10-sandbox.conf
 MANIFEST_DIR=/var/lib/mesh/backups
@@ -60,10 +62,10 @@ apply() {
     install -d -m 0750 -o "$ACCOUNT" -g "$GROUP" "$BACKUP_DIR"
     # Root keeps configuration ownership; the service only needs to read it.
     if [ -d "$CONFIG_DIR" ]; then
-        chgrp -R "$GROUP" "$CONFIG_DIR"
+        find "$CONFIG_DIR" -path "$WALLET_DIR" -prune -o -exec chgrp -h "$GROUP" {} +
         chmod 0750 "$CONFIG_DIR"
-        find "$CONFIG_DIR" -type d -exec chmod g+rx {} +
-        find "$CONFIG_DIR" -type f -exec chmod g+r {} +
+        find "$CONFIG_DIR" -path "$WALLET_DIR" -prune -o -type d -exec chmod g+rx {} +
+        find "$CONFIG_DIR" -path "$WALLET_DIR" -prune -o -type f -exec chmod g+r {} +
     fi
     install -d -m 0755 "$DROPIN_DIR"
     cat > "$DROPIN_DIR/10-sandbox.new" <<'UNIT'
