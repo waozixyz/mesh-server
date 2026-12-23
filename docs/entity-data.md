@@ -91,7 +91,8 @@ lowercase SHA-256 of the original bytes, and schema `entity.photo.v1`:
 chunk's address and sealed size, in chunk order. The preview is content of its
 own under kind `photos`, keyed by its own hash. Optional fields that apps keep
 when they know them: `name` (original file name), `trashed` (true while in the
-trash; its blobs are trashed too, see above), `day` (capture day `YYYY-MM-DD` on the camera's clock), `taken`
+trash; its blobs are trashed too, see above), `from` (the app that added it, such as
+`diary`), `trashed_from` (the app that trashed it), `day` (capture day `YYYY-MM-DD` on the camera's clock), `taken`
 (capture time as local ISO 8601 with its offset), `capture` (true when the
 camera recorded the date), and what the person said about the photo:
 `favorite`, `hidden` and `archived` (true or false), `caption`, `tags` (an
