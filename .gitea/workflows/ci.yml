@@ -40,6 +40,7 @@ jobs:
           TMPDIR="$PWD/build/test-tmp" python3 -m unittest discover -s scripts -p 'test_mesh*.py'
           python3 -B scripts/test_migrate_env.py
           python3 -B scripts/test_provision_mesh_site.py
+          python3 -B scripts/test_configure_paypal.py
       - name: Validate workflow permissions and dependencies
         run: |
           python3 -B scripts/test_gitea_workflow.py

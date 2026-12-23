@@ -11,6 +11,7 @@
 - A Bitcoin address is handed out without waiting for the wallet's payments, and a replaced payment no longer stops the others.
 - Deployments keep the wallet credentials in `/etc/mesh/electrum-wallet` readable by root only.
 - Walt Pay top-ups, off by default. See docs/walt-pay.md.
+- PayPal top-ups, off until the node has a PayPal app's keys. See docs/paypal.md.
 - Telegram Stars and Google Play purchases and refunds settle in the account wallet.
 - BTC/USD quotes on the public rates endpoint.
 - Shovey Island unlock, a coin log per account at `/api/v1/game-coins`, and one daily Wurm reward per UTC day.

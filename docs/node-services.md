@@ -284,3 +284,5 @@ account.
 ## Other integrations
 
 See [Telegram Mini Apps and Stars](telegram-stars.md) for authentication and payment recovery.
+
+PayPal is optional and off by default. See [Dew with PayPal](paypal.md).

@@ -31,6 +31,7 @@ type Worker func(*Server, context.Context)
 
 type Workers struct {
 	Walt      Worker
+	PayPal    Worker
 	Bitcoin   Worker
 	Invoices  Worker
 	Mesh      Worker
@@ -131,6 +132,7 @@ func startupLocalHTTPURL(address string) string {
 func startupNativeWorkers() Workers {
 	return Workers{
 		Walt:      startupRunWalt,
+		PayPal:    startupRunPayPal,
 		Bitcoin:   startupRunBitcoin,
 		Invoices:  startupRunInvoices,
 		Mesh:      startupRunMesh,
@@ -145,6 +147,9 @@ func startupNativeWorkers() Workers {
 func startupStartWorkers(server *Server, ctx context.Context, group *sync.WaitGroup, workers Workers) {
 	if server.Cfg.WaltPay.Store != "" && server.Cfg.WaltPay.Key != "" {
 		startupStartWorker(group, workers.Walt, server, ctx)
+	}
+	if server.Cfg.PayPal.Configured() {
+		startupStartWorker(group, workers.PayPal, server, ctx)
 	}
 	startupStartWorker(group, workers.Referrals, server, ctx)
 	if server.Cfg.BitcoinWalletRPCURL != "" {

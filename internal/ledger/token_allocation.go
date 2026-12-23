@@ -302,7 +302,7 @@ func tokenAllocationRecord(transaction *sql.Tx, ctx context.Context, receipt pro
 		return errors.New("insufficient balance")
 	}
 	var amount = 0 - receipt.AmountDelta
-	if receipt.SourceType == "google_play" || receipt.SourceType == "telegram_stars" {
+	if receipt.SourceType == "google_play" || receipt.SourceType == "telegram_stars" || receipt.SourceType == "paypal" {
 		return tokenAllocationRefundTx(transaction, ctx, receipt, amount)
 	}
 	if receipt.SourceType == "referral_reversal" {

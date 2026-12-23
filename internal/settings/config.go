@@ -20,6 +20,7 @@ import (
 )
 
 type Config struct {
+	PayPal                          PayPal
 	WaltPay                         WaltPay
 	Addr                            string
 	BaseURL                         string
@@ -413,6 +414,7 @@ func ForCommand(serving bool) Config {
 	result.FeedbackToken = EnvStringOrFile("MESH_FEEDBACK_TOKEN", "MESH_FEEDBACK_TOKEN_FILE", "")
 	result.WhisperCLI = EnvString("MESH_WHISPER_CLI", "whisper-cli")
 	result.WhisperModel = EnvString("MESH_WHISPER_MODEL", "")
+	result.PayPal = payPalEnvironment()
 	result.WaltPay = waltPayEnvironment()
 	result.LumiBotToken = EnvStringOrFile("MESH_LUMI_BOT_TOKEN", "MESH_LUMI_BOT_TOKEN_FILE", "")
 	result.LumiWebhookSecret = EnvStringOrFile("MESH_LUMI_WEBHOOK_SECRET", "MESH_LUMI_WEBHOOK_SECRET_FILE", "")

@@ -4,6 +4,7 @@ import "net/http"
 
 func (server *Server) registerTokens(mux *http.ServeMux) {
 	server.registerWalt(mux)
+	server.registerPayPal(mux)
 	mux.HandleFunc("GET /api/v1/tokens/assets", server.handleTokenHTTPAssets)
 	mux.HandleFunc("GET /api/v1/tokens/products", server.handleTokenHTTPProducts)
 	mux.HandleFunc("GET /api/v1/tokens/issuer", server.handleTokenHTTPIssuer)
