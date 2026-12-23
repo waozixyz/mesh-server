@@ -6,6 +6,7 @@
 - Google sign-in where the node enables it, passkey-sealed account copies, and sealed account backups the node cannot open.
 - Signing out or revoking a device ends its sessions at once, including open sync connections.
 - Encrypted account key export and client-signed account deletion.
+- For 30 days a deleted account comes back only when its owner asks to restore it; other devices no longer start it again.
 - ML-DSA-44 device keys. Ed25519 clients work through December 12, 2027 UTC.
 - Bitcoin top-ups through Electrum with confirmation, reorg and spending-hold checks. Off until a wallet is configured.
 - A Bitcoin address is handed out without waiting for the wallet's payments, and a replaced payment no longer stops the others.

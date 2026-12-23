@@ -400,9 +400,9 @@ func accountWireSyncScript(recorder *accountWireRecorder) {
 	recorder.challenge(zeta)
 	recorder.send(accountWireCall{Name: "account delete", Actor: zeta, Method: http.MethodPost, Path: "/api/v1/account/delete", Headers: recorder.signedHeaders(zeta, ""), Body: `{"user_id_hash":"` + zeta.UserID + `"}`, Signed: true})
 	recorder.login("login held account without restore", zeta, "", "")
+	recorder.login("login held account with restore", zeta, "", `,"restore":true`)
 	recorder.challenge(zeta)
 	recorder.send(accountWireCall{Name: "account delete again", Actor: zeta, Method: http.MethodPost, Path: "/api/v1/account/delete", Headers: recorder.signedHeaders(zeta, ""), Body: `{"user_id_hash":"` + zeta.UserID + `"}`, Signed: true})
-	recorder.login("login held account with restore", zeta, "", `,"restore":true`)
 }
 
 func accountWireBackupScript(recorder *accountWireRecorder) {

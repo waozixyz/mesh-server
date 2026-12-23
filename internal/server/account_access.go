@@ -102,6 +102,24 @@ func accountAccessChallenge(access AccountAccess, writer http.ResponseWriter, re
 	transport.WriteJSON(writer, 200, value)
 }
 
+// AccountDeletedResponse answers every request that would start a deleted
+// account again while it is on hold.
+type AccountDeletedResponse struct {
+	Message   string `json:"error"`
+	HeldUntil int64  `json:"held_until"`
+}
+
+// accountAccessRespondHeld answers for a deleted account on hold and reports
+// whether err was one.
+func accountAccessRespondHeld(writer http.ResponseWriter, err error) bool {
+	var held *authn.AccountHeldError
+	if !errors.As(err, &held) {
+		return false
+	}
+	transport.WriteJSON(writer, 403, AccountDeletedResponse{Message: held.Error(), HeldUntil: held.HeldUntil})
+	return true
+}
+
 func accountAccessLogin(access AccountAccess, writer http.ResponseWriter, request *http.Request) {
 	read := syncRequestReadLogin(writer, request, access.Configuration.MaxBodyBytes)
 	if read.Error != nil {
@@ -152,6 +170,9 @@ func accountAccessLogin(access AccountAccess, writer http.ResponseWriter, reques
 		}
 	}
 	err = authn.AccountStateRegister(access.Database, ctx, value.UserIDHash, authenticated.Value)
+	if accountAccessRespondHeld(writer, err) {
+		return
+	}
 	if err != nil {
 		slog.Error("register sync user", "user", transport.LogText(value.UserIDHash), "error", err)
 		transport.WriteError(writer, 500, "login failed")

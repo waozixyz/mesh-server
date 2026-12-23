@@ -343,6 +343,9 @@ func passwordWriteFailure(writer http.ResponseWriter, err error, action string, 
 		transport.WriteError(writer, failure.Status, failure.Message)
 		return
 	}
+	if accountAccessRespondHeld(writer, err) {
+		return
+	}
 	slog.Error(action, "user", transport.LogText(user), "error", err)
 	transport.WriteError(writer, 500, "password unavailable")
 }

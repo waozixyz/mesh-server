@@ -736,3 +736,25 @@ func TestAccountPasswordFollowsAccountHold(t *testing.T) {
 	}
 	harness.grant("pw_held", proof, "pw-device-a", passwordOrigin)
 }
+
+func TestPasswordEnrollRefusesADeletedAccountOnHold(t *testing.T) {
+	harness := newPasswordHarness(t)
+	alpha := harness.account(0x61)
+	enroll := func(operation byte) *httptest.ResponseRecorder {
+		return harness.enroll(alpha, "client-a", passwordHex(operation, 32), "alpha", passwordHex(0x11, 32), passwordHex(0x21, 64), "")
+	}
+	if response := enroll(1); response.Code != http.StatusOK {
+		t.Fatalf("enroll: %d %s", response.Code, response.Body.String())
+	}
+	deleted := harness.signed(alpha, "/api/v1/account/delete", `{"user_id_hash":"`+alpha.UserID+`"}`, "")
+	if deleted.Code != http.StatusOK {
+		t.Fatalf("delete: %d %s", deleted.Code, deleted.Body.String())
+	}
+	refused := enroll(2)
+	if refused.Code != http.StatusForbidden || !strings.Contains(refused.Body.String(), `"error":"account deleted"`) {
+		t.Fatalf("enroll during the hold: %d %s", refused.Code, refused.Body.String())
+	}
+	if holdCount(t, harness.store.Database, "SELECT COUNT(*) FROM server_users") != 0 {
+		t.Fatal("setting a password started the deleted account again")
+	}
+}

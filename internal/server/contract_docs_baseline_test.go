@@ -550,6 +550,7 @@ func baselineOpenAPISpec() map[string]any {
 						"200": map[string]any{"description": "Bearer token issued", "content": map[string]any{"application/json": map[string]any{"schema": map[string]any{"$ref": "#/components/schemas/LoginResponse"}}}},
 						"400": map[string]any{"description": "Invalid request or missing challenge"},
 						"401": map[string]any{"description": "Signature rejected"},
+						"403": map[string]any{"description": "This key's account was deleted and is still on hold until held_until (error: account deleted). Ask its owner, then log in with restore."},
 					},
 				},
 			},
@@ -1034,7 +1035,7 @@ func baselineOpenAPISpec() map[string]any {
 						"user_id_hash": map[string]any{"type": "string", "pattern": "^[0-9a-f]{64}$"},
 						"client_id":    map[string]any{"type": "string"},
 						"public_key":   map[string]any{"type": "string", "description": "ML-DSA-44 public key as hex or base64; required on first login."},
-						"restore":      map[string]any{"type": "boolean", "description": "Bring back this key's deleted account while it is on hold, before any new data. Without it, a login during the hold starts an empty account and the held data is deleted when the hold ends."},
+						"restore":      map[string]any{"type": "boolean", "description": "Bring back this key's deleted account while it is on hold, before any new data. Without it, a login during the hold is refused with 403."},
 					},
 				},
 				"SyncRequest": map[string]any{

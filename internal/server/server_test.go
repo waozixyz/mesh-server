@@ -705,6 +705,10 @@ func TestPostAccountDeleteRouteMatchesKryonClient(t *testing.T) {
 	}
 	assertCount(t, store, "server_users", 0)
 
+	// The key may start a new account once the deleted one is no longer on hold.
+	if _, err := store.Database.Exec("UPDATE server_account_holds SET purge_after=0 WHERE user_id_hash=?1", userID); err != nil {
+		t.Fatal(err)
+	}
 	recreatedToken, _ := loginWithKey(t, handler, "", userID, publicKeyHex, signature)
 	assertCount(t, store, "server_users", 1)
 	recreatedRequest := httptest.NewRequest(http.MethodGet, "/api/v1/tokens/balance", nil)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"time"
 
 	"mesh/internal/date"
 	"mesh/internal/dbutil"
@@ -108,6 +109,35 @@ func AccountStateTouch(transaction *sql.Tx, ctx context.Context, userID string, 
 	return inserted.Error
 }
 
+// AccountHeldError says that this key's account was deleted and is still on
+// hold. Only a login that asks to restore it may bring the account back.
+type AccountHeldError struct {
+	HeldUntil int64
+}
+
+func (held *AccountHeldError) Error() string {
+	return "account deleted"
+}
+
+// accountStateRefuseHeld refuses to register a key whose account is on hold,
+// unless a live account of that key exists already.
+func accountStateRefuseHeld(transaction *sql.Tx, ctx context.Context, userID string) error {
+	var heldUntil int64
+	row := transaction.QueryRowContext(ctx, `SELECT purge_after FROM server_account_holds
+WHERE user_id_hash=?1 AND NOT EXISTS(SELECT 1 FROM server_users WHERE user_id_hash=?1)`, userID)
+	err := row.Scan(&heldUntil)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if heldUntil <= time.Now().Unix() {
+		return nil
+	}
+	return &AccountHeldError{HeldUntil: heldUntil}
+}
+
 func AccountStateUpsert(transaction *sql.Tx, ctx context.Context, userID string, publicKey []byte) error {
 	var arguments [3]any
 	arguments[0] = userID
@@ -142,6 +172,10 @@ func AccountStateRegisterTx(transaction *sql.Tx, ctx context.Context, userID str
 	removed := dbutil.ExecTx(transaction, ctx, "DELETE FROM server_account_tombstones WHERE user_id_hash=?1", arguments[:1:1])
 	if removed.Error != nil {
 		return removed.Error
+	}
+	refused := accountStateRefuseHeld(transaction, ctx, userID)
+	if refused != nil {
+		return refused
 	}
 	return AccountStateUpsert(transaction, ctx, userID, publicKey)
 }

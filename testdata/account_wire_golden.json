@@ -522,7 +522,7 @@
     },
     "request_body": "{\"user_id_hash\":\"54c9f063bd93b32894369bfc024f11b2e831bec265d904bdac0b3977c588ff60\",\"client_id\":\"wire-client-zeta\",\"public_key\":\"\u003cpublic key zeta\u003e\"}",
     "signed": "mesh-sync-v1\nPOST\n/api/v1/sync/login\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
-    "status": 200,
+    "status": 403,
     "headers": {
       "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
       "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
@@ -530,26 +530,7 @@
       "Content-Type": "application/json",
       "X-Content-Type-Options": "nosniff"
     },
-    "body": "{\"status\":\"ok\",\"auth_token\":\"\u003cauth_token\u003e\",\"expires_in_seconds\":3600,\"server_time\":\u003cunix\u003e,\"held_until\":\u003cunix\u003e}\n"
-  },
-  {
-    "name": "account delete again",
-    "request": "POST /api/v1/account/delete",
-    "request_headers": {
-      "X-Mesh-Signature": "\u003csignature\u003e",
-      "X-Mesh-User": "54c9f063bd93b32894369bfc024f11b2e831bec265d904bdac0b3977c588ff60"
-    },
-    "request_body": "{\"user_id_hash\":\"54c9f063bd93b32894369bfc024f11b2e831bec265d904bdac0b3977c588ff60\"}",
-    "signed": "mesh-sync-v1\nPOST\n/api/v1/account/delete\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
-    "status": 200,
-    "headers": {
-      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
-      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-      "Cache-Control": "no-store",
-      "Content-Type": "application/json",
-      "X-Content-Type-Options": "nosniff"
-    },
-    "body": "{\"status\":\"deleted\"}\n"
+    "body": "{\"error\":\"account deleted\",\"held_until\":\u003cunix\u003e}\n"
   },
   {
     "name": "login held account with restore",
@@ -569,6 +550,25 @@
       "X-Content-Type-Options": "nosniff"
     },
     "body": "{\"status\":\"ok\",\"auth_token\":\"\u003cauth_token\u003e\",\"expires_in_seconds\":3600,\"server_time\":\u003cunix\u003e}\n"
+  },
+  {
+    "name": "account delete again",
+    "request": "POST /api/v1/account/delete",
+    "request_headers": {
+      "X-Mesh-Signature": "\u003csignature\u003e",
+      "X-Mesh-User": "54c9f063bd93b32894369bfc024f11b2e831bec265d904bdac0b3977c588ff60"
+    },
+    "request_body": "{\"user_id_hash\":\"54c9f063bd93b32894369bfc024f11b2e831bec265d904bdac0b3977c588ff60\"}",
+    "signed": "mesh-sync-v1\nPOST\n/api/v1/account/delete\n\u003csha256 of request body\u003e\n\u003cnonce\u003e\n",
+    "status": 200,
+    "headers": {
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding, X-Mesh-User, X-Mesh-Signature, X-Mesh-Tx, X-Mesh-Delegate, X-Mesh-Client, X-Mesh-Since-Version, X-Mesh-Limit, X-Mesh-Admin, X-Ksync-User, X-Ksync-Signature, X-Ksync-Client, X-Ksync-Since-Version, X-Ksync-Limit, X-Ksync-Admin, X-Inbe-User, X-Inbe-Signature, X-Daochi-User, X-Daochi-Signature, X-Daochi-Tx, X-Daochi-Delegate, X-Daochi-Client, X-Daochi-Since-Version, X-Daochi-Limit, X-Daochi-Admin",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "body": "{\"status\":\"deleted\"}\n"
   },
   {
     "name": "backup status empty",

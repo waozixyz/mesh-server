@@ -280,7 +280,7 @@ func TestAccountDeletionHoldsEveryCascadedTableAndRestoresOnRequest(t *testing.T
 	assertStorageUsage(t, store, account.userID, friend.userID)
 }
 
-func TestAccountHoldPlainLoginStartsEmptyAndPurgesAfterThirtyDays(t *testing.T) {
+func TestAccountHoldRefusesAPlainLoginAndPurgesAfterThirtyDays(t *testing.T) {
 	server, store, _ := testServer(t)
 	handler := server.Routes()
 	account := newHoldAccount(0x53)
@@ -290,32 +290,50 @@ func TestAccountHoldPlainLoginStartsEmptyAndPurgesAfterThirtyDays(t *testing.T) 
 	seedHeldAccount(t, server, store, account, friend)
 	account.delete(t, handler)
 
-	// A login without restore starts an empty account and reports the hold.
-	login, status := account.login(t, handler, false)
-	if status != http.StatusOK || login.HeldUntil == 0 {
-		t.Fatalf("plain login during the hold = %d %#v", status, login)
+	// Nothing but a login with restore starts the account again.
+	assertHeld := func(what string, response *httptest.ResponseRecorder) {
+		t.Helper()
+		var answer AccountDeletedResponse
+		if err := json.Unmarshal(response.Body.Bytes(), &answer); err != nil {
+			t.Fatal(err)
+		}
+		if response.Code != http.StatusForbidden || answer.Message != "account deleted" || answer.HeldUntil <= time.Now().Unix() {
+			t.Fatalf("%s during the hold = %d %s", what, response.Code, response.Body.String())
+		}
+		if holdCount(t, store.Database, "SELECT COUNT(*) FROM server_users WHERE user_id_hash=?1", account.userID) != 0 ||
+			holdCount(t, store.Database, "SELECT COUNT(*) FROM server_account_tombstones WHERE user_id_hash=?1", account.userID) != 1 {
+			t.Fatalf("%s started the deleted account again", what)
+		}
 	}
-	if holdCount(t, store.Database, "SELECT COUNT(*) FROM server_encrypted_records WHERE user_id_hash=?1", account.userID) != 0 {
-		t.Fatal("a plain login brought held data back")
+	signed := func(path string, body string) *httptest.ResponseRecorder {
+		t.Helper()
+		issueChallenge(t, handler, "", account.userID)
+		request := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+		request.Header.Set("Content-Type", "application/json")
+		request.Header.Set("X-Ksync-User", account.userID)
+		request.Header.Set("X-Ksync-Signature", account.signature)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		return response
 	}
-	// A restore cannot overwrite the new account.
-	if _, status := account.login(t, handler, true); status != http.StatusOK {
-		t.Fatalf("restore over a live account = %d", status)
-	}
-	if holdCount(t, store.Database, "SELECT COUNT(*) FROM server_encrypted_records WHERE user_id_hash=?1", account.userID) != 0 {
-		t.Fatal("a restore merged held data into a live account")
+	key := `"user_id_hash":"` + account.userID + `","client_id":"test-client-1","public_key":"` + account.publicKey + `"`
+	refused := signed("/api/v1/sync/login", "{"+key+"}")
+	assertHeld("a plain login", refused)
+	var held AccountDeletedResponse
+	if err := json.Unmarshal(refused.Body.Bytes(), &held); err != nil {
+		t.Fatal(err)
 	}
 
 	file := server.Cfg.DBPath + ".held/" + account.userID + ".db"
 	blobs := server.Cfg.DBPath + ".held/" + account.userID + ".blobs"
-	early := time.Unix(login.HeldUntil-1, 0)
+	early := time.Unix(held.HeldUntil-1, 0)
 	if err := retentionPruneFiles(store.Database, t.Context(), server.Cfg.DBPath, early, 30); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(file); err != nil {
 		t.Fatalf("hold purged before 30 days: %v", err)
 	}
-	if err := retentionPruneFiles(store.Database, t.Context(), server.Cfg.DBPath, time.Unix(login.HeldUntil, 0), 30); err != nil {
+	if err := retentionPruneFiles(store.Database, t.Context(), server.Cfg.DBPath, time.Unix(held.HeldUntil, 0), 30); err != nil {
 		t.Fatal(err)
 	}
 	for _, path := range []string{file, blobs} {
@@ -326,9 +344,9 @@ func TestAccountHoldPlainLoginStartsEmptyAndPurgesAfterThirtyDays(t *testing.T) 
 	if holdCount(t, store.Database, "SELECT COUNT(*) FROM server_account_holds") != 0 {
 		t.Fatal("the hold row survived the purge")
 	}
-	login, _ = account.login(t, handler, false)
-	if login.HeldUntil != 0 {
-		t.Fatalf("purged hold still reported: %#v", login)
+	login, status := account.login(t, handler, false)
+	if status != http.StatusOK || login.HeldUntil != 0 {
+		t.Fatalf("login after the hold = %d %#v", status, login)
 	}
 }
 
@@ -344,7 +362,7 @@ func TestAccountHoldRestoreWithoutHoldIsAPlainLogin(t *testing.T) {
 	}
 	// A second deletion replaces an earlier hold of the same key.
 	account.delete(t, handler)
-	account.login(t, handler, false)
+	account.login(t, handler, true)
 	account.delete(t, handler)
 	if holdCount(t, store.Database, "SELECT COUNT(*) FROM server_account_holds WHERE user_id_hash=?1", account.userID) != 1 {
 		t.Fatal("repeated deletion did not keep exactly one hold")

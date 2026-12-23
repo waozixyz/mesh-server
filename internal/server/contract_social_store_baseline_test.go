@@ -24,6 +24,15 @@ func (s *Store) baselineSocialRegisterUser(ctx context.Context, userID string, p
 	if _, err := tx.ExecContext(ctx, `DELETE FROM server_account_tombstones WHERE user_id_hash=?1`, userID); err != nil {
 		return err
 	}
+	var heldUntil int64
+	err = tx.QueryRowContext(ctx, `SELECT purge_after FROM server_account_holds
+WHERE user_id_hash=?1 AND NOT EXISTS(SELECT 1 FROM server_users WHERE user_id_hash=?1)`, userID).Scan(&heldUntil)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if heldUntil > time.Now().Unix() {
+		return &authn.AccountHeldError{HeldUntil: heldUntil}
+	}
 	if err := baselineSocialUpsertUser(ctx, tx, userID, publicKey); err != nil {
 		return err
 	}
