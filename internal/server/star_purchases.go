@@ -38,9 +38,6 @@ func purchasedStars(ctx context.Context, db *sql.Tx, account string) (int64, err
 // The lifetime total only increases. Each confirmed total identifies one
 // purchase slot, even across devices, repeated POSTs and lost responses.
 func buyStars(accounts Accounts, ctx context.Context, account string, offer unlockOffer, command UnlockCommand) UnlockResult {
-	if command.ExpectedUnits != offer.Units {
-		return UnlockResult{Error: errors.New("price changed; confirm a fresh quote")}
-	}
 	opened := dbutil.Begin(accounts.Database, ctx, nil)
 	if opened.Error != nil {
 		return UnlockResult{Error: opened.Error}
@@ -63,11 +60,15 @@ func buyStars(accounts Accounts, ctx context.Context, account string, offer unlo
 		if err != nil {
 			return UnlockResult{Error: err}
 		}
+		// A retry confirms the price on the original receipt, even after a catalog change.
 		previous := unlockSettledTx(tx, ctx, account, offer.Product, receipt)
-		if previous.Error != nil || previous.PriceUnits != offer.Units {
+		if previous.Error != nil || previous.PriceUnits != command.ExpectedUnits {
 			return UnlockResult{Error: errStarTotalChanged}
 		}
 		return previous
+	}
+	if command.ExpectedUnits != offer.Units {
+		return UnlockResult{Error: errors.New("price changed; confirm a fresh quote")}
 	}
 	event := ledger.TokenEventInput{
 		AccountID: account, AppID: offer.AppId, EventType: "debit",

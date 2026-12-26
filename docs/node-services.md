@@ -105,13 +105,15 @@ with a `<sha256>.zx.product` file beside it naming a product is gated: it is
 served, uncached, only at `/api/v2/packages/<app>/<sha256>.zx/<grant>` with an
 unexpired grant for that product. Legacy `.zib` artifacts are gated the same way.
 
-Practice sells `practice.ember` permanently for 4 Dew and repeatable
-`practice.stars.40`, `.110` and `.240` packs for 2, 5 and 10 Dew respectively.
+Practice sells `practice.ember` permanently for 40 Dew and repeatable
+`practice.stars.40`, `.110` and `.240` packs for 20, 50 and 100 Dew respectively.
 Confirm `expected_units` in millionths of Dew for all four. A pack also requires
 `expected_stars`, the **lifetime** `purchased_stars` from the account read.
-For example, the first 40 stars cost
-`{"product":"practice.stars.40","expected_units":2000000,"expected_stars":0}`.
-Retrying that confirmation returns the same receipt. A different pack at that
+To buy the first 40 stars for 20 Dew, send
+`{"product":"practice.stars.40","expected_units":20000000,"expected_stars":0}`.
+New purchases at an outdated price return 409. Existing Ember unlocks and
+purchased stars remain valid. Retrying the original pack confirmation returns
+the same receipt even after a price change. A different pack or price at that
 same total returns 409. Refresh after every purchase, including uncertain results.
 
 Subtract `star_spends` values from the lifetime total for available purchased

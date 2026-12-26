@@ -28,6 +28,10 @@ ISLAND = "shovey.island"
 PRIVATE = "private, no-store"
 BASE_BYTES = 1000
 DEW = 1_000_000
+PRACTICE_PRICES = (
+    ("practice.ember", 40 * DEW), ("practice.stars.40", 20 * DEW),
+    ("practice.stars.110", 50 * DEW), ("practice.stars.240", 100 * DEW),
+)
 
 
 def get(connection, path, *, token=None, cache=PRIVATE):
@@ -76,7 +80,7 @@ def check_disabled(binary, oracle, root):
         prices = get(connection, PRODUCTS, cache="no-store")
         assert prices == {"products": [
             {"product": name, "price_units": regular, "regular_price_units": regular, "trial_until": 0}
-            for name, regular in ((TAI_CHI, 100 * DEW), (ISLAND, 85 * DEW))
+            for name, regular in ((TAI_CHI, 100 * DEW), (ISLAND, 85 * DEW), *PRACTICE_PRICES)
         ]}
         for path, method in ((PLAN, "GET"), (PLAN, "POST"), (UNLOCKS, "GET"), (UNLOCKS, "POST"), (GRANT, "POST")):
             _, error = request(connection, method, path, 401, headers=ADMIN_HEADERS)
@@ -88,7 +92,9 @@ def check_disabled(binary, oracle, root):
         assert status["free_bytes"] == status["used_bytes"] == 0
         assert status["monthly_units"] == 20 * DEW and status["yearly_units"] == 200 * DEW
         assert status["monthly_xmr_atomic_units"] == status["yearly_xmr_atomic_units"] == 0
-        assert get(connection, UNLOCKS, token=token) == {"unlocks": [], **prices}
+        assert get(connection, UNLOCKS, token=token) == {
+            "unlocks": [], "purchased_stars": 0, "star_spends": {}, **prices,
+        }
         response, empty = request(connection, "HEAD", PRODUCTS)
         assert empty is None and response.getheader("Cache-Control") == "no-store"
         response, _ = request(connection, "GET", GRANT, 405)
@@ -168,8 +174,7 @@ def check_unlocks(connection, database, owner, token, trial_end, root, oracle):
     quote = get(connection, PRODUCTS, cache="no-store")["products"]
     assert [(row["product"], row["price_units"], row["trial_until"]) for row in quote] == [
         (TAI_CHI, 60 * DEW, trial_end), (ISLAND, 51 * DEW, 0),
-        ("practice.ember", 4 * DEW, 0), ("practice.stars.40", 2 * DEW, 0),
-        ("practice.stars.110", 5 * DEW, 0), ("practice.stars.240", 10 * DEW, 0),
+        *((name, price, 0) for name, price in PRACTICE_PRICES),
     ]
     assert post(connection, UNLOCKS, 402, body={"product": TAI_CHI}, token=outsider) == {"error": "insufficient balance"}
     assert post(connection, UNLOCKS, 404, body={"product": "not.sold"}, token=token) == {"error": "unknown product"}

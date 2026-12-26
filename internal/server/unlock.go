@@ -70,10 +70,10 @@ const ember = "practice.ember"
 var Catalog = [...]unlockOffer{
 	{Product: TaiChi, AppId: "inbe", Units: 100 * UnitsPerDew},
 	{Product: ShoveyIsland, AppId: "shovey", Units: IslandRegularUnits},
-	{Product: ember, AppId: "inbe", Units: 4 * UnitsPerDew},
-	{Product: "practice.stars.40", AppId: "inbe", Units: 2 * UnitsPerDew, Stars: 40},
-	{Product: "practice.stars.110", AppId: "inbe", Units: 5 * UnitsPerDew, Stars: 110},
-	{Product: "practice.stars.240", AppId: "inbe", Units: 10 * UnitsPerDew, Stars: 240},
+	{Product: ember, AppId: "inbe", Units: 40 * UnitsPerDew},
+	{Product: "practice.stars.40", AppId: "inbe", Units: 20 * UnitsPerDew, Stars: 40},
+	{Product: "practice.stars.110", AppId: "inbe", Units: 50 * UnitsPerDew, Stars: 110},
+	{Product: "practice.stars.240", AppId: "inbe", Units: 100 * UnitsPerDew, Stars: 240},
 }
 
 func unlockFind(product string) unlockOffer {
