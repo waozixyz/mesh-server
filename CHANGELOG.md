@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Large encrypted sync batches reuse a prepared database statement to reduce upload time.
 - Sign in with a password (`account-password-v1`, on by default). The node stores only a hash of the client's proof. See docs/account-passwords.md.
 - Google sign-in where the node enables it, passkey-sealed account copies, and sealed account backups the node cannot open.
 - Signing out or revoking a device ends its sessions at once, including open sync connections.
