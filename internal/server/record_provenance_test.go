@@ -263,3 +263,27 @@ func TestLegacyDelegatedWriterMigration(t *testing.T) {
 		t.Fatal("expired delegated-writer trust was accepted")
 	}
 }
+
+func TestRecordProvenanceLegacyOwnerSignatureCutoff(t *testing.T) {
+	fixture := newRecordProvenanceFixture(t)
+	mutation := provenanceMutation(fixture)
+	message := recordProvenanceCanonicalRecordProvenanceMessageWithDomain("daochi-record-provenance-v1", mutation)
+	signed := mlDsa44Sign([]byte(message), fixture.key.PrivateKey)
+	if signed.Error != nil {
+		t.Fatal(signed.Error)
+	}
+	legacy := mutation
+	legacy.Signature = hex.EncodeToString(signed.Value)
+	fixture.authorization.Now = 1_826_928_000
+	if result := verifyProvenance(fixture, legacy, nil); !result.Verified || result.Error != nil {
+		t.Fatalf("legacy signature rejected at cutoff: %v", result.Error)
+	}
+	fixture.authorization.Now++
+	if result := verifyProvenance(fixture, legacy, nil); result.Verified || result.Error == nil {
+		t.Fatal("legacy signature accepted one second after cutoff")
+	}
+	current := signProvenance(t, fixture, mutation)
+	if result := verifyProvenance(fixture, current, nil); !result.Verified || result.Error != nil {
+		t.Fatalf("current signature rejected after cutoff: %v", result.Error)
+	}
+}
