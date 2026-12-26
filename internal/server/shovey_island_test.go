@@ -34,7 +34,7 @@ func TestIslandQuoteAndCalendarSale(t *testing.T) {
 	var prices struct {
 		Products []UnlockProduct `json:"products"`
 	}
-	if res.Code != 200 || json.Unmarshal(res.Body.Bytes(), &prices) != nil || len(prices.Products) != 2 {
+	if res.Code != 200 || json.Unmarshal(res.Body.Bytes(), &prices) != nil || len(prices.Products) != len(Catalog) {
 		t.Fatalf("catalog: %d %s", res.Code, res.Body.String())
 	}
 	island := prices.Products[1]

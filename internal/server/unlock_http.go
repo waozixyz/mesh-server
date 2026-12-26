@@ -11,6 +11,8 @@ import (
 
 type UnlockCommand struct {
 	Product       string `json:"product"`
+	SpendStars    int64  `json:"spend_stars,omitempty"`
+	ExpectedStars *int64 `json:"expected_stars,omitempty"`
 	ExpectedUnits int64  `json:"expected_units,omitempty"`
 }
 
@@ -38,10 +40,34 @@ func unlockHTTPHandle(accounts Accounts, writer http.ResponseWriter, request *ht
 			transport.WriteError(writer, 400, "invalid unlock")
 			return
 		}
-		unlocked := unlockConfirmed(accounts.Database, request.Context(), accounts.Configuration.WaoziIssuerPrivateKey, user.Value, command.Product, now, trialUntil, accounts.Configuration.ShoveyIslandLaunchAt, command.ExpectedUnits)
+		offer := unlockFind(command.Product)
+		var unlocked UnlockResult
+		if cost := starPrices[command.Product]; cost > 0 {
+			if command.SpendStars <= 0 || command.SpendStars > cost || command.ExpectedUnits != 0 || command.ExpectedStars != nil {
+				transport.WriteError(writer, 400, "invalid star spend")
+				return
+			}
+			unlocked = spendStars(accounts, request.Context(), user.Value, command)
+		} else if command.SpendStars != 0 {
+			transport.WriteError(writer, 400, "unexpected star spend")
+			return
+		} else if offer.Stars > 0 {
+			if command.ExpectedStars == nil || *command.ExpectedStars < 0 {
+				transport.WriteError(writer, 400, "invalid star total")
+				return
+			}
+			unlocked = buyStars(accounts, request.Context(), user.Value, offer, command)
+		} else if command.ExpectedStars != nil {
+			transport.WriteError(writer, 400, "unexpected star total")
+			return
+		} else {
+			unlocked = unlockConfirmed(accounts.Database, request.Context(), accounts.Configuration.WaoziIssuerPrivateKey, user.Value, command.Product, now, trialUntil, accounts.Configuration.ShoveyIslandLaunchAt, command.ExpectedUnits)
+		}
 		if unlocked.Error != nil {
 			if unlocked.Error.Error() == "unknown product" {
 				transport.WriteError(writer, 404, "unknown product")
+			} else if unlocked.Error == errStarTotalChanged {
+				transport.WriteError(writer, 409, errStarTotalChanged.Error())
 			} else if unlocked.Error.Error() == "insufficient balance" {
 				transport.WriteError(writer, 402, "insufficient balance")
 			} else if unlocked.Error.Error() == "price changed; confirm a fresh quote" {

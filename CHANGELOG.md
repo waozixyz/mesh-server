@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Practice accounts can buy Ember once or exchange Dew for stars and use them across devices.
 - Shovey replay accepts valid colored portal crossings and paths cleared by pushing barrels.
 - Large encrypted sync batches reuse a prepared database statement to reduce upload time.
 - Sign in with a password (`account-password-v1`, on by default). The node stores only a hash of the client's proof. See docs/account-passwords.md.

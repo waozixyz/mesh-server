@@ -35,9 +35,11 @@ type UnlockResult struct {
 }
 
 type UnlocksResult struct {
-	Unlocks  []AccountUnlock `json:"unlocks"`
-	Products []UnlockProduct `json:"products"`
-	Error    error           `json:"-"`
+	StarSpends     map[string]int64 `json:"star_spends"`
+	PurchasedStars int64            `json:"purchased_stars"`
+	Unlocks        []AccountUnlock  `json:"unlocks"`
+	Products       []UnlockProduct  `json:"products"`
+	Error          error            `json:"-"`
 }
 
 type UnlockPrices struct {
@@ -53,6 +55,7 @@ type unlockOffer struct {
 	Product string
 	AppId   string
 	Units   int64
+	Stars   int64
 }
 
 var TaiChi = "inbe.practice.taichi"
@@ -62,21 +65,24 @@ const IslandRegularUnits = 85000000
 const IslandSaleUnits = 51000000
 const TrialDiscountPercent = 40
 
-var Catalog [2]string = [2]string{"inbe.practice.taichi", "shovey.island"}
+const ember = "practice.ember"
+
+var Catalog = [...]unlockOffer{
+	{Product: TaiChi, AppId: "inbe", Units: 100 * UnitsPerDew},
+	{Product: ShoveyIsland, AppId: "shovey", Units: IslandRegularUnits},
+	{Product: ember, AppId: "inbe", Units: 4 * UnitsPerDew},
+	{Product: "practice.stars.40", AppId: "inbe", Units: 2 * UnitsPerDew, Stars: 40},
+	{Product: "practice.stars.110", AppId: "inbe", Units: 5 * UnitsPerDew, Stars: 110},
+	{Product: "practice.stars.240", AppId: "inbe", Units: 10 * UnitsPerDew, Stars: 240},
+}
 
 func unlockFind(product string) unlockOffer {
-	var result unlockOffer
-	if product == "inbe.practice.taichi" {
-		result.Product = "inbe.practice.taichi"
-		result.AppId = "inbe"
-		result.Units = 100000000
+	for _, offer := range Catalog {
+		if offer.Product == product {
+			return offer
+		}
 	}
-	if product == "shovey.island" {
-		result.Product = "shovey.island"
-		result.AppId = "shovey"
-		result.Units = 85000000
-	}
-	return result
+	return unlockOffer{}
 }
 
 func unlockSettledTx(transaction *sql.Tx, ctx context.Context, account string, product string, receiptID string) UnlockResult {
@@ -117,7 +123,7 @@ func unlockRegularPrice(product string) int64 {
 
 func unlockPrice(product string, now int64, trialUntil int64) int64 {
 	regular := unlockRegularPrice(product)
-	if product != "shovey.island" && now < trialUntil {
+	if product == TaiChi && now < trialUntil {
 		return (regular * 60) / 100
 	}
 	return regular
@@ -146,13 +152,13 @@ func unlockProducts(now int64, trialUntil int64) []UnlockProduct {
 
 func unlockProductsAt(now int64, trialUntil int64, islandStart int64) []UnlockProduct {
 	result := make([]UnlockProduct, 0)
-	for index := int64(0); index < 2; index++ {
-		name := Catalog[index]
+	for _, offer := range Catalog {
+		name := offer.Product
 		var item UnlockProduct
 		item.Product = name
 		item.PriceUnits = unlockProductPrice(name, now, trialUntil, islandStart)
 		item.RegularPriceUnits = unlockRegularPrice(name)
-		if name != "shovey.island" && now < trialUntil {
+		if name == TaiChi && now < trialUntil {
 			item.TrialUntil = trialUntil
 		}
 		result = append(result, item)
@@ -178,8 +184,24 @@ func unlockList(database *sql.DB, ctx context.Context, account string, now int64
 	var result UnlocksResult
 	result.Unlocks = make([]AccountUnlock, 0)
 	result.Products = unlockProducts(now, trialUntil)
+	// Keep the pack total, spends and permanent unlocks on one snapshot.
+	opened := dbutil.Begin(database, ctx, nil)
+	if opened.Error != nil {
+		result.Error = opened.Error
+		return result
+	}
+	tx := opened.Value
+	defer dbutil.IgnoreCleanupError(tx.Rollback)
+	result.StarSpends, result.Error = starSpends(ctx, tx, account)
+	if result.Error != nil {
+		return result
+	}
+	result.PurchasedStars, result.Error = purchasedStars(ctx, tx, account)
+	if result.Error != nil {
+		return result
+	}
 	arguments := []any{account}
-	queried := dbutil.Query(database, ctx, "SELECT product,receipt_id,created_at FROM account_unlocks WHERE account_id=?1 ORDER BY created_at,product", arguments)
+	queried := dbutil.QueryTx(tx, ctx, "SELECT product,receipt_id,created_at FROM account_unlocks WHERE account_id=?1 ORDER BY created_at,product", arguments)
 	result.Error = queried.Error
 	if result.Error != nil {
 		return result
@@ -206,7 +228,7 @@ func unlockConfirmed(database *sql.DB, ctx context.Context, signer ed25519.Priva
 	var result UnlockResult
 	result.Product = product
 	offer := unlockFind(product)
-	if offer.Units <= 0 {
+	if offer.Units <= 0 || offer.Stars != 0 {
 		result.Error = errors.New("unknown product")
 		return result
 	}
@@ -242,7 +264,7 @@ func unlockConfirmed(database *sql.DB, ctx context.Context, signer ed25519.Priva
 	}
 	if paid != nil {
 		price := unlockProductPrice(product, now, trialUntil, islandStart)
-		if product == "shovey.island" && (expectedUnits <= 0 || expectedUnits != price) {
+		if (product == ShoveyIsland || product == ember) && (expectedUnits <= 0 || expectedUnits != price) {
 			result.Error = errors.New("price changed; confirm a fresh quote")
 			return result
 		}

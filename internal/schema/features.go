@@ -82,6 +82,10 @@ var Unlocks = `CREATE TABLE IF NOT EXISTS account_unlocks (
  product TEXT NOT NULL, receipt_id TEXT NOT NULL, created_at INTEGER NOT NULL,
  PRIMARY KEY(account_id,product)
 );
+CREATE TABLE IF NOT EXISTS practice_star_spends (
+ account_id TEXT NOT NULL, product TEXT NOT NULL, stars INTEGER NOT NULL CHECK(stars>0),
+ PRIMARY KEY(account_id,product)
+);
 `
 var TokenRescales = `CREATE TABLE IF NOT EXISTS token_rescales (
  provider TEXT PRIMARY KEY, factor INTEGER NOT NULL, accounts INTEGER NOT NULL,
@@ -313,12 +317,7 @@ CREATE TABLE IF NOT EXISTS server_storage_purchases (
  receipt_id TEXT NOT NULL, size TEXT NOT NULL DEFAULT '1gb', PRIMARY KEY(user_id,request_id)
 );
 `
-	statements[5] = `CREATE TABLE IF NOT EXISTS account_unlocks (
- account_id TEXT NOT NULL REFERENCES server_users(user_id_hash) ON DELETE CASCADE,
- product TEXT NOT NULL, receipt_id TEXT NOT NULL, created_at INTEGER NOT NULL,
- PRIMARY KEY(account_id,product)
-);
-`
+	statements[5] = Unlocks
 	statements[6] = `CREATE TABLE IF NOT EXISTS token_rescales (
  provider TEXT PRIMARY KEY, factor INTEGER NOT NULL, accounts INTEGER NOT NULL,
  units_before INTEGER NOT NULL, units_after INTEGER NOT NULL,

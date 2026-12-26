@@ -99,12 +99,28 @@ Unlocks are priced by the node, never by the client. `GET /api/v1/unlocks`
 lists the account's unlocks and each product's current and regular price;
 `POST` with `{"product":"inbe.practice.taichi"}` debits the price once (100 Dew)
 and records the unlock in the same transaction. Setting
-`MESH_UNLOCK_TRIAL_UNTIL` to a Unix time sells every unlock at 90% off until
-then. `POST /api/v1/unlocks/grant` returns a one-hour download grant, signed by
+`MESH_UNLOCK_TRIAL_UNTIL` to a Unix time discounts Tai Chi by 40% until then. `POST /api/v1/unlocks/grant` returns a one-hour download grant, signed by
 the Dew issuer, for a product the account has unlocked. A package artifact
 with a `<sha256>.zx.product` file beside it naming a product is gated: it is
 served, uncached, only at `/api/v2/packages/<app>/<sha256>.zx/<grant>` with an
 unexpired grant for that product. Legacy `.zib` artifacts are gated the same way.
+
+Practice sells `practice.ember` permanently for 4 Dew and repeatable
+`practice.stars.40`, `.110` and `.240` packs for 2, 5 and 10 Dew respectively.
+Confirm `expected_units` in millionths of Dew for all four. A pack also requires
+`expected_stars`, the **lifetime** `purchased_stars` from the account read.
+For example, the first 40 stars cost
+`{"product":"practice.stars.40","expected_units":2000000,"expected_stars":0}`.
+Retrying that confirmation returns the same receipt. A different pack at that
+same total returns 409. Refresh after every purchase, including uncertain results.
+
+Subtract `star_spends` values from the lifetime total for available purchased
+stars. `{"product":"practice.tidal","spend_stars":35}` spends the purchased
+portion once and records ownership. The node checks availability and caps
+contributions at 60 for Tidal, 100 for `practice.orbit` and 120 for
+`practice.bloom`. Practice accounts for the remaining locally earned stars.
+The node cannot verify local rewards. Duplicate requests for the same skin and
+amount succeed without another deduction. A different amount returns 409.
 
 Shovey Island (`shovey.island`, app `entity`) uses the same atomic unlock
 transaction at **85 Dew** regular and **51 Dew** at launch (40% off). Set

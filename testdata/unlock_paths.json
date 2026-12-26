@@ -2,7 +2,7 @@
   "/api/v1/unlocks": {
     "get": {
       "summary": "List the account's unlocks and the node's unlock prices",
-      "description": "Account bearer required. Lists unlocks and current/regular prices in millionths of Dew. Island: 85000000 regular, 51000000 launch; trial_until is 0.",
+      "description": "Account bearer required. Lists unlocks and current/regular prices in millionths of Dew. Island: 85000000 regular, 51000000 launch; trial_until is 0. Includes lifetime purchased_stars and star_spends by skin.",
       "responses": {
         "200": {
           "description": "Account unlocks and current prices; no-store"
@@ -17,7 +17,7 @@
     },
     "post": {
       "summary": "Unlock a product with Dew at the node's price",
-      "description": "Atomic node-priced debit and unlock. Paid products restore the original receipt without charging. Island requires exact expected_units; stale quotes return 409.",
+      "description": "Permanent purchases restore the original receipt. Confirm expected_units for Island, Ember and star packs. Packs require expected_stars. A star skin takes spend_stars once. Stale confirmations return 409.",
       "requestBody": {
         "required": true,
         "content": {
@@ -34,7 +34,17 @@
                 },
                 "expected_units": {
                   "type": "integer",
-                  "description": "Island only: confirmed current price_units."
+                  "description": "Confirmed current price in millionths of Dew."
+                },
+                "expected_stars": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Lifetime purchased_stars before buying this pack."
+                },
+                "spend_stars": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Purchased stars to use for a star skin."
                 }
               }
             }
@@ -61,7 +71,7 @@
           "description": "Unlocks unavailable"
         },
         "409": {
-          "description": "Price changed; fetch and confirm a fresh quote before purchase"
+          "description": "Price or star balance changed. Refresh before confirming."
         }
       }
     }

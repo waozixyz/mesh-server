@@ -168,6 +168,8 @@ def check_unlocks(connection, database, owner, token, trial_end, root, oracle):
     quote = get(connection, PRODUCTS, cache="no-store")["products"]
     assert [(row["product"], row["price_units"], row["trial_until"]) for row in quote] == [
         (TAI_CHI, 60 * DEW, trial_end), (ISLAND, 51 * DEW, 0),
+        ("practice.ember", 4 * DEW, 0), ("practice.stars.40", 2 * DEW, 0),
+        ("practice.stars.110", 5 * DEW, 0), ("practice.stars.240", 10 * DEW, 0),
     ]
     assert post(connection, UNLOCKS, 402, body={"product": TAI_CHI}, token=outsider) == {"error": "insufficient balance"}
     assert post(connection, UNLOCKS, 404, body={"product": "not.sold"}, token=token) == {"error": "unknown product"}
