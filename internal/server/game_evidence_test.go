@@ -146,26 +146,47 @@ func TestGameEvidenceRejectsSolidsJumpsAndInventedCount(t *testing.T) {
 	}
 }
 
+func TestGameEvidencePushableBarrel(t *testing.T) {
+	layers, err := hex.DecodeString(evidenceMap())
+	if err != nil {
+		t.Fatal(err)
+	}
+	layers[37] = 0 // Space to push the barrel south.
+	layers[480+25] = 141
+	board := hex.EncodeToString(layers)
+	if err := shovey.Validate(evidenceAttempt(1, board, true), board); err != nil {
+		t.Fatal(err)
+	}
+	layers[480+25] = 142
+	board = hex.EncodeToString(layers)
+	if shovey.Validate(evidenceAttempt(1, board, true), board) == nil {
+		t.Fatal("walked through a blocking decoration")
+	}
+}
+
 func TestGameEvidenceAllowsExactPortalPairWithoutInterpolatingWalls(t *testing.T) {
 	layers, err := hex.DecodeString(evidenceMap())
 	if err != nil {
 		t.Fatal(err)
 	}
 	layers[14] = 0
-	layers[25], layers[200], layers[199] = 8, 8, 7
-	layers[240+200], layers[240+199] = 0, 0
-	board := hex.EncodeToString(layers)
-	c := shovey.Completion{Game: "shovey.classic", Level: 1, MapHash: shovey.MapHash("shovey.classic", 1, board),
-		Moves: 2, Actions: "30", Trace: "0d19c8c7", EvidenceComplete: true}
-	if err := shovey.Validate(c, board); err != nil {
-		t.Fatalf("paired portal crossing rejected: %v", err)
-	}
-	// A third same-colour portal cannot license an arbitrary jump.
-	layers[40], layers[240+40] = 8, 0
-	board = hex.EncodeToString(layers)
-	c.MapHash = shovey.MapHash("shovey.classic", 1, board)
-	if shovey.Validate(c, board) == nil {
-		t.Fatal("ambiguous portal group permitted a jump")
+	for _, kind := range []byte{8, 73, 74, 75, 85, 86, 87} {
+		layers[40] = 12
+		layers[25], layers[200], layers[199] = kind, kind, 7
+		layers[240+200], layers[240+199] = 0, 0
+		board := hex.EncodeToString(layers)
+		c := shovey.Completion{Game: "shovey.classic", Level: 1, MapHash: shovey.MapHash("shovey.classic", 1, board),
+			Moves: 2, Actions: "30", Trace: "0d19c8c7", EvidenceComplete: true}
+		if err := shovey.Validate(c, board); err != nil {
+			t.Fatalf("portal %d crossing rejected: %v", kind, err)
+		}
+		// A third same-colour portal cannot license an arbitrary jump.
+		layers[40], layers[240+40] = kind, 0
+		board = hex.EncodeToString(layers)
+		c.MapHash = shovey.MapHash("shovey.classic", 1, board)
+		if shovey.Validate(c, board) == nil {
+			t.Fatal("ambiguous portal group permitted a jump")
+		}
 	}
 }
 
@@ -204,7 +225,7 @@ func TestGameEvidenceActualCapturedRoutes(t *testing.T) {
 			t.Fatal(err)
 		}
 		if err := shovey.Validate(c, byHash[c.MapHash]); err != nil {
-			t.Fatalf("actual level %d: %v", c.Level, err)
+			t.Errorf("actual level %d: %v", c.Level, err)
 		}
 		count++
 	}

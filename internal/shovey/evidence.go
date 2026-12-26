@@ -97,7 +97,7 @@ func hexText(value string, size int32) bool {
 }
 
 func solid(kind int32) bool {
-	return kind == 12 || kind == 63 || kind == 76 || kind == 84 || (kind >= 95 && kind <= 98) || kind == 106 || kind == 122 || (kind >= 139 && kind <= 142)
+	return kind == 12 || kind == 63 || kind == 76 || blockingDecoration(kind) || (kind >= 95 && kind <= 98)
 }
 
 func gameEvidenceMovable(kind int32) bool {
@@ -117,7 +117,7 @@ func blocked(entries string, cell int32) bool {
 }
 
 func portal(kind int32) bool {
-	return kind == 8 || (kind >= 85 && kind <= 87)
+	return kind == 8 || colorPortal(kind)
 }
 
 func adjacent(first int32, second int32) bool {
