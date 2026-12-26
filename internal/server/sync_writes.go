@@ -154,19 +154,30 @@ ON CONFLICT(user_id_hash,collection,id) DO UPDATE SET
 	server_version=excluded.server_version
 WHERE excluded.updated_at >= server_encrypted_records.updated_at OR server_encrypted_records.updated_at > ?13`
 
-func syncWritesUpsertRecord(transaction *sql.Tx, ctx context.Context, userID string, item protocol.EncryptedRecord) SyncWriteResult {
-	return syncWritesRecord(transaction, nil, ctx, userID, item)
+// AccountStateTouch and AccountStateUpsert establish the row in this transaction.
+// A stale write still consumes its position, just as with AccountStateNextVersion.
+func reserveRecordVersions(tx *sql.Tx, ctx context.Context, userID string, count int) (int64, error) {
+	var end int64
+	err := tx.QueryRowContext(ctx, `UPDATE server_sync_state SET server_version=server_version+?2
+ WHERE user_id_hash=?1 RETURNING server_version`, userID, count).Scan(&end)
+	if err != nil {
+		return 0, err
+	}
+	return end - int64(count), nil
 }
 
-func syncWritesRecord(transaction *sql.Tx, statement *sql.Stmt, ctx context.Context, userID string, item protocol.EncryptedRecord) SyncWriteResult {
-	var result SyncWriteResult
+func syncWritesUpsertRecord(transaction *sql.Tx, ctx context.Context, userID string, item protocol.EncryptedRecord) SyncWriteResult {
 	version := authn.AccountStateNextVersion(transaction, ctx, userID)
-	result.Error = version.Error
-	if result.Error != nil {
-		return result
+	if version.Error != nil {
+		return SyncWriteResult{Error: version.Error}
 	}
+	return syncWritesRecord(transaction, nil, ctx, userID, item, version.Value)
+}
+
+func syncWritesRecord(transaction *sql.Tx, statement *sql.Stmt, ctx context.Context, userID string, item protocol.EncryptedRecord, version int64) SyncWriteResult {
+	var result SyncWriteResult
 	now := time.Now()
-	arguments := [14]any{userID, item.Collection, item.ID, item.KeyID, item.Nonce, item.Ciphertext, date.NormalizeWriteTime(item.UpdatedAt, now), item.DeletedAt, item.ContentHash, item.SchemaVersion, item.ParentID, version.Value, date.WriteTimeLimit(now), item.FreeBytes}
+	arguments := [14]any{userID, item.Collection, item.ID, item.KeyID, item.Nonce, item.Ciphertext, date.NormalizeWriteTime(item.UpdatedAt, now), item.DeletedAt, item.ContentHash, item.SchemaVersion, item.ParentID, version, date.WriteTimeLimit(now), item.FreeBytes}
 	var written sql.Result
 	if statement == nil {
 		written, result.Error = transaction.ExecContext(ctx, encryptedRecordUpsertSQL, arguments[:]...)

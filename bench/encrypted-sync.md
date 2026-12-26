@@ -51,3 +51,17 @@ Filter trace column two to each logged Unix nanosecond window converted to secon
 These nonblocking calls showed no OS lock contention. The single connection serializes handlers before SQLite. Checkpoint holds include I/O, nested lock calls, scheduling and tracer overhead while the connection is occupied. They estimate checkpoint stalls and cannot be added to syscall time or attributed to the optimization. In the separate positive control a second connection reached SQLITE_BUSY after about five seconds, then acquired the writer in 8–23 µs after rollback in untraced runs. No checkpoint or durability settings changed.
 
 `TestEncryptedBatchRollbackAndConflict` under `sync_profile` checks quota rollback, stale duplicate handling, applied count and version order on retry.
+
+## Follow-up on version allocation
+
+Starting from `ea8c94f`, the prepared upsert still needed three SQL statements per record to allocate a version. Account setup already creates the sync state row. Multi-record sync now increments that row once with `UPDATE … RETURNING` inside the existing write transaction and assigns the range in input order. This reduces version allocation from 4,800 SQL statements to eight for this workload. A stale write consumes its position. Rollback discards the entire reservation. Single-record and delegated writes retain their existing allocation path.
+
+The profile command above now checks all eight disjoint version ranges, record order and the final account version of 26,600. After verification it replays each 200-record batch twice under new IDs, alternating which allocator runs first. Each pass starts a transaction, prepares the same upsert, times allocation and execution, then rolls back. The separate allocation probe measures only the version operations. All durations below are totals for 1,600 records in milliseconds.
+
+| Run | Write loop per record allocation | Write loop batch allocation | Allocation alone per record | Allocation alone per batch |
+|---|---:|---:|---:|---:|
+| 1 | 71.07 | 37.72 | 20.41 | 0.104 |
+| 2 | 53.69 | 32.93 | 20.30 | 0.111 |
+| 3 | 63.50 | 36.08 | 27.33 | 0.194 |
+
+Median write-loop time fell **43%**, from 63.50 to 36.08 ms. The paired measurement excludes authentication, preparation, commit and checkpoint time. In separate signed handler runs, upload wall times were 942.61, 1,017.08 and 2,109.99 ms before the change and 106.63, 128.79 and 167.31 ms after it. The final runs with the paired probe after verification took 113.18, 273.82 and 417.12 ms for uploads. Machine load varied substantially across those runs, so the wall-time difference cannot be attributed to version allocation alone.

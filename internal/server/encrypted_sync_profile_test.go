@@ -271,23 +271,61 @@ func profileUploads(t *testing.T, handler http.Handler, store *Store, client pro
 	after := store.Database.Stats()
 	profileCheckpoint(t, store, "after", "NOOP")
 	profileCheckpoint(t, store, "after", "PASSIVE")
+	var assigned [workers]bool
 	for i, result := range results {
 		var response RecordSyncResponse
 		if result.Code != http.StatusOK || json.Unmarshal(result.Body.Bytes(), &response) != nil || !response.EncryptedRecordsOnly || response.Applied.EncryptedRecords != batch {
 			t.Fatalf("upload %d status=%d applied=%d body=%.160s", i, result.Code, response.Applied.EncryptedRecords, result.Body.Bytes())
 		}
-		for _, record := range records[i] {
+		var first int
+		for j, record := range records[i] {
+			var version int
 			var key, nonce, ciphertext string
-			err := store.Database.QueryRow(`SELECT key_id,nonce,ciphertext FROM server_encrypted_records
- WHERE user_id_hash=? AND collection=? AND id=?`, client.user, collection, record.ID).Scan(&key, &nonce, &ciphertext)
+			err := store.Database.QueryRow(`SELECT key_id,nonce,ciphertext,server_version FROM server_encrypted_records
+ WHERE user_id_hash=? AND collection=? AND id=?`, client.user, collection, record.ID).Scan(&key, &nonce, &ciphertext, &version)
 			if err != nil {
 				t.Fatal(err)
+			}
+			if j == 0 {
+				first = version
+				offset := first - since - 1
+				if offset < 0 || offset >= workers*batch || offset%batch != 0 || assigned[offset/batch] {
+					t.Fatalf("unexpected first version %d for upload %d", first, i)
+				}
+				assigned[offset/batch] = true
+			}
+			if version != first+j {
+				t.Fatalf("version %d for %s, want %d", version, record.ID, first+j)
 			}
 			if key != record.KeyID || nonce != record.Nonce || ciphertext != record.Ciphertext {
 				t.Fatalf("stored payload mismatch for %s", record.ID)
 			}
 		}
 	}
+	var current int
+	if err := store.Database.QueryRow(`SELECT server_version FROM server_sync_state WHERE user_id_hash=?`, client.user).Scan(&current); err != nil {
+		t.Fatal(err)
+	}
+	if current != since+workers*batch {
+		t.Fatalf("unexpected final version %d", current)
+	}
+	// Alternate order to balance cache warming. Both paths insert the same new IDs.
+	var individual, grouped time.Duration
+	for i := range records {
+		for j := range records[i] {
+			records[i][j].ID = "probe-" + records[i][j].ID
+		}
+		for pass := range 2 {
+			groupedVersions := (i+pass)%2 == 0
+			duration := profileRecordWrites(t, store, client.user, records[i][:], groupedVersions)
+			if groupedVersions {
+				grouped += duration
+			} else {
+				individual += duration
+			}
+		}
+	}
+	t.Logf("write_loop_individual=%v write_loop_grouped=%v", individual, grouped)
 	// Estimate statement setup in isolation without executing another write.
 	tx, err := store.Database.BeginTx(t.Context(), nil)
 	if err != nil {
@@ -307,7 +345,63 @@ func profileUploads(t *testing.T, handler http.Handler, store *Store, client pro
 		}
 		t.Logf("upsert_prepare_close=%d elapsed=%v", n, time.Since(start))
 	}
+	// Compare version allocation on the same connection without committing.
+	for _, batchSize := range []int{1, batch} {
+		start := time.Now()
+		for range workers * batch / batchSize {
+			if batchSize == 1 {
+				version := authn.AccountStateNextVersion(tx, t.Context(), client.user)
+				if version.Error != nil {
+					t.Fatal(version.Error)
+				}
+			} else {
+				if _, err := reserveRecordVersions(tx, t.Context(), client.user, batchSize); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		t.Logf("version_batch=%d elapsed=%v", batchSize, time.Since(start))
+	}
 	t.Logf("uploads=%d verified=%d wall=%v handlers=%v pool_limit=%d waits=%d pool_wait=%v", workers, workers*batch, elapsed, durations, before.MaxOpenConnections, after.WaitCount-before.WaitCount, after.WaitDuration-before.WaitDuration)
+}
+
+// Roll back each pass so its partner starts at the same account version.
+func profileRecordWrites(t *testing.T, store *Store, user string, records []protocol.EncryptedRecord, grouped bool) time.Duration {
+	ctx := t.Context()
+	tx, err := store.Database.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	stmt, err := tx.PrepareContext(ctx, encryptedRecordUpsertSQL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stmt.Close()
+	var version int64
+	start := time.Now()
+	if grouped {
+		version, err = reserveRecordVersions(tx, ctx, user, len(records))
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, record := range records {
+		if grouped {
+			version++
+		} else {
+			next := authn.AccountStateNextVersion(tx, ctx, user)
+			if next.Error != nil {
+				t.Fatal(next.Error)
+			}
+			version = next.Value
+		}
+		result := syncWritesRecord(tx, stmt, ctx, user, record, version)
+		if result.Error != nil || result.Applied != 1 {
+			t.Fatalf("probe write: %+v", result)
+		}
+	}
+	return time.Since(start)
 }
 
 func profileCheckpoint(t *testing.T, store *Store, phase, mode string) {
