@@ -329,8 +329,17 @@ func syncApplicationApplyWithinLimit(database *sql.DB, ctx context.Context, requ
 		}
 		applied.Sessions += written.Applied
 	}
+	// Compile the upsert and its triggers once for a multi-record batch.
+	var upsert *sql.Stmt
+	if len(request.EncryptedRecords) > 1 {
+		upsert, result.Error = transaction.PrepareContext(ctx, encryptedRecordUpsertSQL)
+		if result.Error != nil {
+			return result
+		}
+		defer dbutil.IgnoreCleanupError(upsert.Close)
+	}
 	for _, item := range request.EncryptedRecords {
-		written := syncWritesUpsertRecord(transaction, ctx, request.UserIDHash, item)
+		written := syncWritesRecord(transaction, upsert, ctx, request.UserIDHash, item)
 		result.Error = written.Error
 		if result.Error != nil {
 			return result

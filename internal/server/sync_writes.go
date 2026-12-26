@@ -138,16 +138,7 @@ VALUES(?1,?2,?3,?4,?5)`, values[:5:5])
 	return result
 }
 
-func syncWritesUpsertRecord(transaction *sql.Tx, ctx context.Context, userID string, item protocol.EncryptedRecord) SyncWriteResult {
-	var result SyncWriteResult
-	version := authn.AccountStateNextVersion(transaction, ctx, userID)
-	result.Error = version.Error
-	if result.Error != nil {
-		return result
-	}
-	now := time.Now()
-	arguments := [14]any{userID, item.Collection, item.ID, item.KeyID, item.Nonce, item.Ciphertext, date.NormalizeWriteTime(item.UpdatedAt, now), item.DeletedAt, item.ContentHash, item.SchemaVersion, item.ParentID, version.Value, date.WriteTimeLimit(now), item.FreeBytes}
-	written := dbutil.ExecTx(transaction, ctx, `
+const encryptedRecordUpsertSQL = `
 INSERT INTO server_encrypted_records(user_id_hash,collection,id,key_id,nonce,ciphertext,updated_at,deleted_at,content_hash,schema_version,parent_id,server_version,free_bytes)
 VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?14)
 ON CONFLICT(user_id_hash,collection,id) DO UPDATE SET
@@ -161,10 +152,29 @@ ON CONFLICT(user_id_hash,collection,id) DO UPDATE SET
 	parent_id=excluded.parent_id,
 	free_bytes=excluded.free_bytes,
 	server_version=excluded.server_version
-WHERE excluded.updated_at >= server_encrypted_records.updated_at OR server_encrypted_records.updated_at > ?13`, arguments[:14:14])
-	result.Error = written.Error
+WHERE excluded.updated_at >= server_encrypted_records.updated_at OR server_encrypted_records.updated_at > ?13`
+
+func syncWritesUpsertRecord(transaction *sql.Tx, ctx context.Context, userID string, item protocol.EncryptedRecord) SyncWriteResult {
+	return syncWritesRecord(transaction, nil, ctx, userID, item)
+}
+
+func syncWritesRecord(transaction *sql.Tx, statement *sql.Stmt, ctx context.Context, userID string, item protocol.EncryptedRecord) SyncWriteResult {
+	var result SyncWriteResult
+	version := authn.AccountStateNextVersion(transaction, ctx, userID)
+	result.Error = version.Error
+	if result.Error != nil {
+		return result
+	}
+	now := time.Now()
+	arguments := [14]any{userID, item.Collection, item.ID, item.KeyID, item.Nonce, item.Ciphertext, date.NormalizeWriteTime(item.UpdatedAt, now), item.DeletedAt, item.ContentHash, item.SchemaVersion, item.ParentID, version.Value, date.WriteTimeLimit(now), item.FreeBytes}
+	var written sql.Result
+	if statement == nil {
+		written, result.Error = transaction.ExecContext(ctx, encryptedRecordUpsertSQL, arguments[:]...)
+	} else {
+		written, result.Error = statement.ExecContext(ctx, arguments[:]...)
+	}
 	if result.Error == nil {
-		result.Applied = authn.AccountStateAffected(written.Value)
+		result.Applied = authn.AccountStateAffected(written)
 	}
 	return result
 }

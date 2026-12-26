@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
@@ -65,6 +66,13 @@ func TestEncryptedSyncProfile(t *testing.T) {
 	}
 	const count = 25000
 	seedProfileRecords(t, store, user, count)
+	var pages, size, synchronous int
+	for pragma, value := range map[string]*int{"page_count": &pages, "page_size": &size, "synchronous": &synchronous} {
+		if err := store.Database.QueryRow("PRAGMA " + pragma).Scan(value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Logf("database_bytes=%d synchronous=%d", pages*size, synchronous)
 	handler := server.Routes()
 	profileRecordPages(t, handler, store, client, count)
 	profileCheckpoint(t, store, "before", "PASSIVE")
@@ -138,7 +146,8 @@ func profileRecordPages(t *testing.T, handler http.Handler, store *Store, client
 	expected := rand.New(rand.NewSource(407))
 	payload := make([]byte, 1536)
 	var cursor *RecordCursor
-	var elapsed, encoding, compressed time.Duration
+	var elapsed, encoding, compressed, compressionOnly time.Duration
+	begin := time.Now()
 	var rawBytes, wireBytes, seen int
 	stats := store.Database.Stats()
 	for page := 0; ; page++ {
@@ -183,6 +192,22 @@ func profileRecordPages(t *testing.T, handler http.Handler, store *Store, client
 		if !bytes.Equal(plain.Body.Bytes(), decoded.Value) || !bytes.Equal(coded.Body.Bytes(), result.Body.Bytes()) {
 			t.Fatalf("response replay differs at page %d", page)
 		}
+		var output bytes.Buffer
+		start = time.Now()
+		lease := transport.AcquireEncoder(request.Context(), &output, "zstd")
+		if lease.Error != nil {
+			t.Fatal(lease.Error)
+		}
+		_, err := lease.Writer.Write(plain.Body.Bytes())
+		if err == nil {
+			err = lease.Writer.(io.Closer).Close()
+		}
+		lease.Finished = err == nil
+		transport.ReleaseEncoder(&lease)
+		compressionOnly += time.Since(start)
+		if err != nil || !bytes.Equal(output.Bytes(), result.Body.Bytes()) {
+			t.Fatalf("compression replay page %d: %v", page, err)
+		}
 		rawBytes += plain.Body.Len()
 		wireBytes += coded.Body.Len()
 		cursor = response.RecordCursor
@@ -196,6 +221,7 @@ func profileRecordPages(t *testing.T, handler http.Handler, store *Store, client
 	if seen != count || cursor != nil {
 		t.Fatalf("incomplete sync after %d records", seen)
 	}
+	t.Logf("download_window_ns=%d..%d zstd_only=%v", begin.UnixNano(), time.Now().UnixNano(), compressionOnly)
 	t.Logf("records=%d handler=%v pool_wait=%v JSON=%v JSON+zstd=%v bytes=%d compressed=%d", seen, elapsed, store.Database.Stats().WaitDuration-stats.WaitDuration, encoding, compressed, rawBytes, wireBytes)
 }
 
@@ -241,6 +267,7 @@ func profileUploads(t *testing.T, handler http.Handler, store *Store, client pro
 	close(start)
 	done.Wait()
 	elapsed := time.Since(begin)
+	t.Logf("upload_window_ns=%d..%d", begin.UnixNano(), begin.Add(elapsed).UnixNano())
 	after := store.Database.Stats()
 	profileCheckpoint(t, store, "after", "NOOP")
 	profileCheckpoint(t, store, "after", "PASSIVE")
@@ -260,6 +287,25 @@ func profileUploads(t *testing.T, handler http.Handler, store *Store, client pro
 				t.Fatalf("stored payload mismatch for %s", record.ID)
 			}
 		}
+	}
+	// Estimate statement setup in isolation without executing another write.
+	tx, err := store.Database.BeginTx(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	for _, n := range []int{workers * batch, workers} {
+		start := time.Now()
+		for range n {
+			stmt, err := tx.PrepareContext(t.Context(), encryptedRecordUpsertSQL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := stmt.Close(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		t.Logf("upsert_prepare_close=%d elapsed=%v", n, time.Since(start))
 	}
 	t.Logf("uploads=%d verified=%d wall=%v handlers=%v pool_limit=%d waits=%d pool_wait=%v", workers, workers*batch, elapsed, durations, before.MaxOpenConnections, after.WaitCount-before.WaitCount, after.WaitDuration-before.WaitDuration)
 }
@@ -318,4 +364,41 @@ func profileWriter(t *testing.T, store *Store) {
 		t.Fatal(err)
 	}
 	t.Logf("independent writer timeout_ms=%d SQLITE_BUSY=%v uncontended retry=%v", timeout, blocked, acquire)
+}
+
+func TestEncryptedBatchRollbackAndConflict(t *testing.T) {
+	server, store, _ := testServer(t)
+	user := newTestIdentity(t, server.Routes(), 42).UserID
+	first := protocol.EncryptedRecord{Collection: "private.pageapp.v1.records.media", ID: "first", KeyID: "main", Nonce: "one", Ciphertext: "original", UpdatedAt: "2025-01-02T00:00:00Z"}
+	stale := first
+	stale.Ciphertext = "stale"
+	stale.UpdatedAt = "2025-01-01T00:00:00Z"
+	last := first
+	last.ID = "last"
+	last.Nonce = "two"
+	last.Ciphertext = "second"
+	request := SyncRequest{ProtocolVersion: 6, UserIDHash: user, AppID: "pageapp", EncryptedRecords: []protocol.EncryptedRecord{first, stale, last}}
+	apply := func(limit int64) SyncApplicationResult {
+		return syncApplicationApplyWithinLimit(store.Database, t.Context(), request, nil, errors.New("missing account"), limit)
+	}
+	if result := apply(1); !errors.Is(result.Error, ErrStorageFull) {
+		t.Fatalf("quota rollback: %v", result.Error)
+	}
+	var count int
+	if err := store.Database.QueryRow(`SELECT count(*) FROM server_encrypted_records WHERE user_id_hash=?`, user).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("rollback left %d records", count)
+	}
+	if result := apply(0); result.Error != nil || result.Value.EncryptedRecords != 2 {
+		t.Fatalf("batch result: %+v", result)
+	}
+	for version, record := range map[int]protocol.EncryptedRecord{1: first, 3: last} {
+		var ciphertext string
+		err := store.Database.QueryRow(`SELECT ciphertext FROM server_encrypted_records WHERE user_id_hash=? AND collection=? AND id=? AND server_version=?`, user, record.Collection, record.ID, version).Scan(&ciphertext)
+		if err != nil || ciphertext != record.Ciphertext {
+			t.Fatalf("record %s at version %d: %q, %v", record.ID, version, ciphertext, err)
+		}
+	}
 }
