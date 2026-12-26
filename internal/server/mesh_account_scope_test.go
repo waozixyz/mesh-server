@@ -57,7 +57,7 @@ func TestMeshAccountScopeCannotBeOmittedOrWidened(t *testing.T) {
 func TestMeshAccountScopedImportExportAndTombstones(t *testing.T) {
 	ctx := context.Background()
 	store := meshPortFixture(t)
-	first, second := scopedRecord("first", 10), scopedRecord("second", 20)
+	first, second := scopedRecord("same-id", 10), scopedRecord("same-id", 20)
 	full := protocol.NodeSyncPolicy{Apps: []string{"source"}, Data: []string{"encrypted_records"}}
 	imported := meshStoreImportEncryptedRecords(store.Database, ctx, full, []MeshEncryptedRecord{first, second}, 0, false)
 	if imported.Error != nil || imported.Value != 2 {
@@ -65,9 +65,13 @@ func TestMeshAccountScopedImportExportAndTombstones(t *testing.T) {
 	}
 	scoped := full
 	scoped.Accounts = []string{first.UserIDHash}
-	exported := meshStoreExportEncryptedRecords(store.Database, ctx, scoped, "", 100)
+	exported := meshStoreExportEncryptedRecords(store.Database, ctx, scoped, "", 1)
 	if exported.Error != nil || len(exported.Records) != 1 || exported.Records[0].UserIDHash != first.UserIDHash {
 		t.Fatal("export leaked another account", exported)
+	}
+	cursor := exported.NextCursor
+	if cursor == "" {
+		t.Fatal("missing initial export cursor")
 	}
 	remote := meshPortFixture(t)
 	imported = meshStoreImportEncryptedRecords(remote.Database, ctx, scoped, []MeshEncryptedRecord{first, second}, 0, false)
@@ -89,13 +93,22 @@ func TestMeshAccountScopedImportExportAndTombstones(t *testing.T) {
 	if err := store.Database.QueryRow("SELECT COUNT(*) FROM server_encrypted_records WHERE user_id_hash=? AND id=?", second.UserIDHash, second.Record.ID).Scan(&count); err != nil || count != 1 {
 		t.Fatal("foreign tombstone deleted a record", count, err)
 	}
-	exported = meshStoreExportEncryptedRecords(store.Database, ctx, scoped, "", 100)
-	if exported.Error != nil {
-		t.Fatal(exported.Error)
+	exported = meshStoreExportEncryptedRecords(store.Database, ctx, scoped, cursor, 100)
+	if exported.Error != nil || len(exported.Records) != 0 || len(exported.Deletions) != 1 {
+		t.Fatal("expected one deletion since the initial export", exported)
 	}
-	for _, item := range exported.Deletions {
-		if item.UserIDHash != first.UserIDHash {
-			t.Fatal("export leaked foreign tombstone")
+	item := exported.Deletions[0]
+	if item.UserIDHash != first.UserIDHash || item.Collection != first.Record.Collection || item.ID != first.Record.ID {
+		t.Fatal("wrong tombstone exported", item)
+	}
+	for _, want := range []int{1, 0} {
+		applied := meshStoreImportEncryptedBatch(remote.Database, ctx, scoped, nil, exported.Deletions, 0, false)
+		if applied.Error != nil || applied.Value != want {
+			t.Fatalf("applying deletion: got %+v, want %d changes", applied, want)
 		}
+	}
+	if count := meshHistoryCount(t, remote, ctx, `SELECT COUNT(*) FROM server_encrypted_records
+WHERE user_id_hash=? AND collection=? AND id=?`, first.UserIDHash, first.Record.Collection, first.Record.ID); count != 0 {
+		t.Fatal("deleted record remains on replica")
 	}
 }
