@@ -143,7 +143,12 @@ func TestReplicaPreviewPermissions(t *testing.T) {
 			policy, c := p, test.change
 			switch test.name {
 			case "revoked":
-				if _, err := db.Exec(`INSERT INTO replica_revoked VALUES(?)`, c.grantID()); err != nil {
+				id := c.grantID()
+				message := p.revocationMessage(id)
+				if err := p.revoke(t.Context(), db, id, previewSign(t, device, message)); err == nil {
+					t.Fatal("delegate revoked a grant without owner authority")
+				}
+				if err := p.revoke(t.Context(), db, id, previewSign(t, owner, message)); err != nil {
 					t.Fatal(err)
 				}
 			case "disabled":

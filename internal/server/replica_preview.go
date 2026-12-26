@@ -85,7 +85,8 @@ func (p replicaPolicy) verify(ctx context.Context, tx *sql.Tx, c replicaChange, 
 			return errors.New("invalid or expired replica grant")
 		}
 		var revoked bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM replica_revoked WHERE grant_id=?)`, c.grantID()).Scan(&revoked); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM replica_revoked
+ WHERE account=? AND app=? AND collection=? AND grant_id=?)`, p.Account, p.App, p.Collection, c.grantID()).Scan(&revoked); err != nil {
 			return err
 		}
 		if revoked {
@@ -102,7 +103,8 @@ func (p replicaPolicy) verify(ctx context.Context, tx *sql.Tx, c replicaChange, 
 // exact signed evidence and payload, including tombstones. Never derive the
 // cursor from peer-supplied timestamps or acknowledge an uncommitted page.
 const replicaJournalSchema = `
-CREATE TABLE IF NOT EXISTS replica_revoked(grant_id TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS replica_revoked(account TEXT,app TEXT,collection TEXT,grant_id TEXT,signature BLOB NOT NULL,
+ PRIMARY KEY(account,app,collection,grant_id));
 CREATE TABLE IF NOT EXISTS replica_journal(
  position INTEGER PRIMARY KEY, account TEXT NOT NULL, app TEXT NOT NULL,
  collection TEXT NOT NULL, id TEXT NOT NULL, sequence INTEGER NOT NULL,
@@ -184,4 +186,19 @@ func (p replicaPolicy) history(ctx context.Context, db *sql.DB, id string, after
 		after++
 	}
 	return page, rows.Err()
+}
+
+// Only a locally pinned owner can revoke a scoped grant. Revocations remain
+// effective if the same grant is later replayed through a different peer.
+func (p replicaPolicy) revocationMessage(id string) []byte {
+	return []byte(strings.Join([]string{"mesh-replica-revoke-v1", p.Account, p.App, p.Collection, id, ""}, "\n"))
+}
+
+func (p replicaPolicy) revoke(ctx context.Context, db *sql.DB, id string, signature []byte) error {
+	if !p.valid() || !wire.ValidUserID(id) || !mlDsa44Verify(p.Owner, p.revocationMessage(id), signature) {
+		return errors.New("invalid replica revocation")
+	}
+	_, err := db.ExecContext(ctx, `INSERT INTO replica_revoked(account,app,collection,grant_id,signature)
+ VALUES(?,?,?,?,?) ON CONFLICT(account,app,collection,grant_id) DO NOTHING`, p.Account, p.App, p.Collection, id, signature)
+	return err
 }
