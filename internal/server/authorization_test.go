@@ -96,23 +96,35 @@ func authorizationCall(t *testing.T, handler http.Handler, path string, input an
 
 func (fixture *authorizationFixture) ownerCall(t *testing.T, path string, input any) *httptest.ResponseRecorder {
 	t.Helper()
-	raw, _ := json.Marshal(input)
+	return fixture.signedOwnerCall(t, path, input, TransactionContext, "X-Mesh-Tx", "owner-device")
+}
+
+func (fixture *authorizationFixture) signedOwnerCall(t *testing.T, path string, input any, domain, txHeader, key string) *httptest.ResponseRecorder {
+	t.Helper()
+	raw, err := json.Marshal(input)
+	if err != nil {
+		t.Fatal(err)
+	}
 	fixture.sequence++
-	txID := fmt.Sprintf("fixture-tx-%d", fixture.sequence)
+	txID := fmt.Sprintf("fixture-%s-tx-%d", key, fixture.sequence)
 	tx := protocol.SignedTxEnvelope{ProtocolVersion: 6, TxID: txID, AccountID: fixture.owner.UserID,
-		AppID: "inbe", DeviceKeyID: "owner-device", Method: "POST", Path: path,
+		AppID: "inbe", DeviceKeyID: key, Method: "POST", Path: path,
 		BodySHA256: signing.SHA256Hex(raw), Nonce: txID + "-nonce", ExpiresAt: time.Now().Unix() + 60}
-	message := []byte(protocol.TransactionCanonicalMessage(TransactionContext, tx))
+	message := []byte(protocol.TransactionCanonicalMessage(domain, tx))
 	signed := mlDsa44Sign(message, fixture.ownerPrivate)
 	if signed.Error != nil {
 		t.Fatal(signed.Error)
 	}
 	tx.Signature = hex.EncodeToString(signed.Value)
 	tx.DeviceSignature = hex.EncodeToString(ed25519.Sign(fixture.device, message))
-	header, _ := json.Marshal(tx)
+	header, err := json.Marshal(tx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	userHeader := strings.TrimSuffix(txHeader, "-Tx") + "-User"
 	return authorizationCall(t, fixture.handler, path, input, map[string]string{
-		"Authorization": "Bearer " + fixture.owner.Token, "X-Mesh-User": fixture.owner.UserID,
-		"X-Mesh-Tx": string(header),
+		"Authorization": "Bearer " + fixture.owner.Token, userHeader: fixture.owner.UserID,
+		txHeader: string(header),
 	})
 }
 
