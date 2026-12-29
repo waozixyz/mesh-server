@@ -26,6 +26,19 @@ CGO_ENV := CGO_ENABLED=1 \
 all: build
 
 TEST_PACKAGES := . ./internal/... ./native ./testdata/binary_field_oracle ./testdata/ml_dsa44 ./testdata/token_oracle
+# make test                 every Go test, internal/server split over 4 processes
+# make test T=TestName      the tests matching TestName in internal/server
+# make test T=TestName P=./internal/transport
+P ?= ./internal/server
+ifdef T
+TEST_PACKAGES := $(P)
+TEST_FLAGS := -timeout=30m -run '$(T)'
+endif
+# Flags such as -run and -coverprofile need one process, so only the plain
+# command splits the tests.
+ifeq ($(origin TEST_FLAGS)$(origin GOFLAGS),undefinedfile)
+TEST_SHARDS ?= 4
+endif
 TEST_FLAGS ?= -timeout=30m
 TEST_SHARDS ?= 1
 

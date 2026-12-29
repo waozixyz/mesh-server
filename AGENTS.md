@@ -25,8 +25,9 @@ diff before considering a change complete.
 
 ## Tests
 
-Run Go tests through `make test`, for example
-`make test TEST_PACKAGES=./internal/server TEST_FLAGS='-run TestAllowedCORSOrigin'`.
+Run every Go test with `make test`, or a few with
+`make test T=TestAllowedCORSOrigin` (add `P=./internal/transport` for a package
+other than `internal/server`).
 It builds the pinned liboqs from `vendor/liboqs` when needed and sets the cgo
 flags and `-mod=mod`. Plain `go test` does neither: it stops with inconsistent
 vendoring or a missing `oqs/oqs.h`.
