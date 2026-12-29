@@ -359,6 +359,13 @@ func TestContractStartupServeAgainstBaseline(t *testing.T) {
 
 func startupStoreDescriptors(t *testing.T, path string) []string {
 	t.Helper()
+	// The kernel names open files by their real path, so a symlinked temporary
+	// folder must be resolved before comparing.
+	directory, err := filepath.EvalSymlinks(filepath.Dir(path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	path = filepath.Join(directory, filepath.Base(path))
 	entries, err := os.ReadDir("/proc/self/fd")
 	if errors.Is(err, os.ErrNotExist) {
 		t.Skip("native descriptor inspection is unavailable")
