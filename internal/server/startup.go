@@ -97,9 +97,32 @@ func startupRunRetention(server *Server, ctx context.Context) {
 	retentionRun(server.Store.Database, ctx, time.Hour, server.Cfg.DBPath, server.Cfg.TrashPurgeDays)
 }
 
+func startupBtcRates() bool {
+	return settings.Bool(settings.ConfigGetenv("MESH_BTC_RATE_REFRESH_ENABLED"), true)
+}
+
+func startupXmrRates() bool {
+	return settings.Bool(settings.ConfigGetenv("MESH_XMR_RATE_REFRESH_ENABLED"), true)
+}
+
+// The listener opens only after the saved rates are in memory. Otherwise the
+// first request after a restart can find them missing.
+func startupLoadRates(server *Server, ctx context.Context) {
+	if startupBtcRates() {
+		if err := exchangeRateLoadMarket(server.Store.Database, ctx, btcMarket); err != nil {
+			slog.Warn("exchange rate load failed", "error", err)
+		}
+	}
+	if startupXmrRates() {
+		if err := exchangeRateLoad(server.Store.Database, ctx); err != nil {
+			slog.Warn("exchange rate load failed", "error", err)
+		}
+	}
+}
+
 func startupRunRates(server *Server, ctx context.Context) {
 	var workers sync.WaitGroup
-	if settings.Bool(settings.ConfigGetenv("MESH_BTC_RATE_REFRESH_ENABLED"), true) {
+	if startupBtcRates() {
 		workers.Add(1)
 		go func() {
 			defer workers.Done()
@@ -107,7 +130,7 @@ func startupRunRates(server *Server, ctx context.Context) {
 		}()
 	}
 	defer workers.Wait()
-	if !settings.Bool(settings.ConfigGetenv("MESH_XMR_RATE_REFRESH_ENABLED"), true) {
+	if !startupXmrRates() {
 		return
 	}
 	interval := settings.EnvInt("MESH_XMR_RATE_REFRESH_INTERVAL_SECONDS", 600)
@@ -447,6 +470,7 @@ func startupRunPrepared(configuration settings.Config, arguments []string, creat
 	if err := retentionPruneFiles(store.Database, ctx, configuration.DBPath, time.Now(), configuration.TrashPurgeDays); err != nil {
 		log.Fatalf("initial data retention: %v", err)
 	}
+	startupLoadRates(server, ctx)
 	startupStartWorkers(server, ctx, &group, startupNativeWorkers())
 	listener := transport.HTTPServerNew(configuration.Addr, server.Routes())
 	startupServe(listener, configuration, ctx, stop, &group, transport.HTTPServerListen, transport.HTTPServerShutdown)

@@ -17,7 +17,7 @@
 - Walt Pay top-ups, off by default. See docs/walt-pay.md.
 - PayPal top-ups, off until the node has a PayPal app's keys. See docs/paypal.md.
 - Telegram Stars and Google Play purchases and refunds settle in the account wallet.
-- BTC/USD quotes on the public rates endpoint.
+- BTC/USD quotes on the public rates endpoint. A restarted node answers with its saved rates from the first request.
 - Shovey Island unlock, a coin log per account at `/api/v1/game-coins`, and one daily Wurm reward per UTC day.
 - Lumi transcribes voice messages on the node, reads whole lists, and sends developer reports up to 32 KiB.
 - Opt-in Telegram support conversations, with a private feedback inbox in Breeze.
