@@ -5,7 +5,7 @@ from pathlib import Path
 import time
 from urllib.request import Request, urlopen
 
-BASE = "https://mesh.ziran-lang.org"
+BASE = "https://mesh.waozi.xyz"
 FILES = (
     "index.html", "protocol.html", "mesh.html", "apps.html", "nodes.html",
     "tokens.html", "styles.css", "manifest.json", "nodes.json",

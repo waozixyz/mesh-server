@@ -79,7 +79,7 @@ func baselineAllowedOrigin(origin string) string {
 		return ""
 	}
 	if origin == "https://mesh-bew.pages.dev" ||
-		origin == "https://mesh.ziran-lang.org" ||
+		origin == "https://mesh.waozi.xyz" ||
 		origin == "https://inbe.waozi.xyz" ||
 		origin == "https://uku.waozi.xyz" {
 		return origin

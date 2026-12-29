@@ -28,5 +28,5 @@
 - Upgrades keep the operator's username policy, app IDs and sign-in settings.
 - An invalid configured node identity stops startup instead of being replaced.
 - The service runs as its own non-root account with a restricted filesystem.
-- Daochi is now Mesh at mesh.ziran-lang.org. Existing keys, records and clients keep working.
+- Daochi is now Mesh at mesh.waozi.xyz. Existing keys, records and clients keep working.
 - Development moved to [Gitea](https://git.waozi.xyz/waozi/mesh-server), under BSD-3-Clause.

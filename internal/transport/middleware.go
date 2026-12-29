@@ -196,7 +196,7 @@ func MiddlewareAllowedOrigin(origin string) string {
 	}
 	switch origin {
 	case "https://mesh-bew.pages.dev",
-		"https://mesh.ziran-lang.org",
+		"https://mesh.waozi.xyz",
 		"https://inbe.waozi.xyz",
 		"https://innerbreeze.org",
 		"https://uku.waozi.xyz",

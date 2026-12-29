@@ -8,8 +8,8 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 PROJECT = "mesh"
-DOMAIN = "mesh.ziran-lang.org"
-ZONE = "ziran-lang.org"
+DOMAIN = "mesh.waozi.xyz"
+ZONE = "waozi.xyz"
 
 
 class Cloudflare:
@@ -42,12 +42,12 @@ def provision(api, account):
         raise RuntimeError("Pages did not return a valid project subdomain; DNS unchanged")
     zones = api.request("GET", "/zones?" + urlencode({"name": ZONE, "account.id": account}))
     if len(zones) != 1:
-        raise RuntimeError("DNS zone ziran-lang.org unavailable; token needs Zone Read and DNS Edit for that zone")
+        raise RuntimeError("DNS zone waozi.xyz unavailable; token needs Zone Read and DNS Edit for that zone")
     records = f'/zones/{zones[0]["id"]}/dns_records'
     existing = api.request("GET", records + "?" + urlencode({"name": DOMAIN}))
     if existing:
         if len(existing) != 1 or existing[0]["type"] != "CNAME" or existing[0]["content"].rstrip(".") != target:
-            raise RuntimeError("mesh.ziran-lang.org has conflicting DNS; retained existing record")
+            raise RuntimeError("mesh.waozi.xyz has conflicting DNS; retained existing record")
     else:
         api.request("POST", records, {"type": "CNAME", "name": DOMAIN, "content": target, "proxied": True, "ttl": 1})
     domains = api.request("GET", base + "/" + PROJECT + "/domains")

@@ -1,7 +1,7 @@
 # Daochi to Mesh
 
 Mesh's canonical source is https://git.waozi.xyz/waozi/mesh-server and website is
-https://mesh.ziran-lang.org. The production API remains https://api.waozi.xyz.
+https://mesh.waozi.xyz. The production API remains https://api.waozi.xyz.
 The package name is Mesh, executable `mesh`, and Go module `mesh`.
 
 New clients use `X-Mesh-*`, `mesh-sync-v1`, `mesh.delegate.*`,
@@ -83,7 +83,7 @@ key and leaves the existing node credentials in place.
 Gitea Actions publishes the website to the Cloudflare Pages project `mesh`.
 For initial setup, run [the provisioning script](../scripts/provision_mesh_site.py)
 with `CLOUDFLARE_ACCOUNT_ID` and a `CLOUDFLARE_API_TOKEN` with Pages Edit,
-Zone Read and DNS Edit for `ziran-lang.org`. Use a separate Pages-only token
+Zone Read and DNS Edit for `waozi.xyz`. Use a separate Pages-only token
 for [routine deployments](development.md#deployment-verification).
 A conflicting DNS record is retained and reported as an error. The former
 Pages project/domain is retained until the new site is verified live.

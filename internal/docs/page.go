@@ -144,7 +144,7 @@ const PageFooter = `
 &lt;challenge nonce hex&gt;</pre>
 <p>Send <code>X-Mesh-User</code>, <code>X-Mesh-Signature</code> and <code>Content-Type: application/json</code>.</p>
 </details>
-<footer><span>&copy; 2026 <a href="https://ziran-lang.org">Ziran</a></span><a href="https://git.waozi.xyz/waozi/mesh-server">Source code</a></footer>
+<footer><span>&copy; 2026 <a href="https://waozi.xyz">Waozi</a></span><a href="https://git.waozi.xyz/waozi/mesh-server">Source code</a></footer>
 </main>
 </body>
 </html>`

@@ -35,7 +35,7 @@ class SiteTests(unittest.TestCase):
                 parsed = Links()
                 parsed.feed(text)
                 self.assertEqual(len(parsed.canonical), 1)
-                self.assertEqual(urlsplit(parsed.canonical[0]).netloc, "mesh.ziran-lang.org")
+                self.assertEqual(urlsplit(parsed.canonical[0]).netloc, "mesh.waozi.xyz")
                 for link in parsed.links:
                     url = urlsplit(link)
                     if url.netloc or url.scheme or not url.path:

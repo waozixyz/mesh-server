@@ -4519,7 +4519,7 @@ func testTableHasColumn(t *testing.T, store *Store, table, column string) bool {
 func TestAllowedCORSOrigin(t *testing.T) {
 	allowed := []string{
 		"https://mesh-bew.pages.dev",
-		"https://mesh.ziran-lang.org",
+		"https://mesh.waozi.xyz",
 		"https://inbe.waozi.xyz",
 		"https://uku.waozi.xyz",
 		"https://shovey.xyz",
@@ -4537,7 +4537,7 @@ func TestAllowedCORSOrigin(t *testing.T) {
 	}
 	denied := []string{
 		"https://mesh.kryonlabs.com",
-		"https://www.mesh.ziran-lang.org",
+		"https://www.mesh.waozi.xyz",
 		"https://evil.example.com",
 		"https://uku.waozi.xyz.evil.com",
 		"https://shovey.xyz.evil.com",
