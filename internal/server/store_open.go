@@ -15,6 +15,12 @@ type StoreOpenResult struct {
 	Error error
 }
 
+// recordSizeIndexSQL covers the storage totals of the public node report, so
+// that a report does not read every ciphertext on the only connection. SQLite
+// uses it only while the expression matches the sum in storeStatsApps.
+const recordSizeIndexSQL = `CREATE INDEX IF NOT EXISTS server_record_sizes ON server_encrypted_records(collection,
+	LENGTH(collection)+LENGTH(id)+LENGTH(key_id)+LENGTH(nonce)+LENGTH(ciphertext)+LENGTH(content_hash)+LENGTH(parent_id))`
+
 func storeOpenOpenRaw(driver string, source string) StoreOpenResult {
 	var result StoreOpenResult
 	result.Value, result.Error = sql.Open(driver, source)
@@ -52,6 +58,10 @@ func storeOpenInitialize(database *sql.DB, ctx context.Context) error {
 	if indexed.Error != nil {
 		return indexed.Error
 	}
+	sized := dbutil.Exec(database, ctx, recordSizeIndexSQL, nil)
+	if sized.Error != nil {
+		return sized.Error
+	}
 	err = schema.StorageSizes(database, ctx)
 	if err != nil {
 		return err
@@ -84,7 +94,9 @@ func storeOpenInitialize(database *sql.DB, ctx context.Context) error {
 }
 
 func openDatabase(path string) StoreOpenResult {
-	parts := []string{path, "?_busy_timeout=5000&_foreign_keys=on&_recursive_triggers=on"}
+	// The server has about 400 fixed queries. The cache never evicts, so its
+	// size leaves room for all of them.
+	parts := []string{path, "?_busy_timeout=5000&_foreign_keys=on&_recursive_triggers=on&_stmt_cache_size=512"}
 	opened := storeOpenOpenRaw("sqlite3", strings.Join(parts, ""))
 	if opened.Error != nil {
 		return opened

@@ -5,6 +5,7 @@
 - Practice Ember costs 40 Dew once. Packs of 40, 110 and 240 stars cost 20, 50 and 100 Dew respectively.
 - Shovey replay accepts valid colored portal crossings and paths cleared by pushing barrels.
 - Large encrypted sync batches reuse a prepared database statement to reduce upload time.
+- The public node report no longer reads every stored record, so it stops delaying other requests. Repeated database queries reuse their prepared statements.
 - Sign in with a password (`account-password-v1`, on by default). The node stores only a hash of the client's proof. See docs/account-passwords.md.
 - Google sign-in where the node enables it, passkey-sealed account copies, and sealed account backups the node cannot open.
 - Signing out or revoking a device ends its sessions at once, including open sync connections.

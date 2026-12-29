@@ -98,7 +98,7 @@ func schemaCatalog(t *testing.T, store *Store) []map[string]any {
 			name == "reward_checkins" || name == "game_coin_events" ||
 			name == "server_state_hashes" || strings.HasPrefix(entry["name"].(string), "server_state_hashes") ||
 			strings.HasPrefix(name, "server_storage_usage") || strings.HasPrefix(entry["name"].(string), "server_storage_usage_") ||
-			entry["name"] == "server_record_page_order" || strings.HasPrefix(name, "server_record_packing") ||
+			entry["name"] == "server_record_page_order" || entry["name"] == "server_record_sizes" || strings.HasPrefix(name, "server_record_packing") ||
 			strings.HasPrefix(entry["name"].(string), "server_record_packing_") ||
 			name == "server_account_holds" || name == "server_account_backups" || name == "server_account_backup_secret" ||
 			name == "server_account_passkeys" || name == "server_account_google" ||
