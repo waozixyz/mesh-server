@@ -23,6 +23,14 @@ explicit validation and error paths.
 Run `gofmt` on changed Go files, run `git diff --check`, and inspect the final
 diff before considering a change complete.
 
+## Tests
+
+Run Go tests through `make test`, for example
+`make test TEST_PACKAGES=./internal/server TEST_FLAGS='-run TestAllowedCORSOrigin'`.
+It builds the pinned liboqs from `vendor/liboqs` when needed and sets the cgo
+flags and `-mod=mod`. Plain `go test` does neither: it stops with inconsistent
+vendoring or a missing `oqs/oqs.h`.
+
 ## Mesh Safety Rule
 
 Discovery does not imply trust. New peer and replication paths must authenticate
