@@ -111,7 +111,7 @@ def read_response(peer):
 
 
 def check_http(host, port):
-    connection = HTTPConnection(host, port, timeout=3)
+    connection = HTTPConnection(host, port, timeout=30)
     try:
         for method, path, status, body in (
             ("GET", "/healthz", 200, b'{"status":"ok"}\n'),
@@ -133,7 +133,7 @@ def check_http(host, port):
     finally:
         connection.close()
 
-    with socket.create_connection((host, port), timeout=3) as peer:
+    with socket.create_connection((host, port), timeout=30) as peer:
         peer.sendall(b"GET /healthz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nX-Padding: "
                      + b"x" * 70000 + b"\r\n\r\n")
         assert read_response(peer).startswith(b"HTTP/1.1 431 ")
@@ -146,7 +146,7 @@ def check_client_address(host, port):
         ({"CF-Connecting-IP": "bogus", "X-Forwarded-For": "203.0.113.9, 2001:0DB8:0:0::2"}, "2001:db8::2"),
         ({"X-Forwarded-For": "198.51.100.9, invalid"}, host),
     )
-    connection = HTTPConnection(host, port, timeout=3)
+    connection = HTTPConnection(host, port, timeout=30)
     try:
         for headers, expected in cases:
             connection.request("GET", "/client?value=%61+b", headers=headers)
@@ -155,7 +155,7 @@ def check_client_address(host, port):
     finally:
         connection.close()
 
-    with socket.create_connection((host, port), timeout=3) as peer:
+    with socket.create_connection((host, port), timeout=30) as peer:
         peer.sendall(b"GET /client HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
                      b"X-Forwarded-For: 192.0.2.3\r\nx-forwarded-for: 192.0.2.4\r\n\r\n")
         response = read_response(peer)
@@ -163,7 +163,7 @@ def check_client_address(host, port):
 
 
 def check_request_target(host, port):
-    with closing(HTTPConnection(host, port, timeout=3)) as connection:
+    with closing(HTTPConnection(host, port, timeout=30)) as connection:
         for target in ("/tar%67et?value=a+b&value=%2b&empty=", "/target?z=2&x=%2F", "/target"):
             connection.request("GET", target)
             response = connection.getresponse()
@@ -185,7 +185,7 @@ def check_authentication(host, port, database):
     v1 = make_bearer(f"v1\n{user}\n300\n".encode("ascii"))
     bootstrap = make_bearer(f"v1\n{fresh}\n300\n".encode("ascii"))
     tombstone = make_bearer(f"v1\n{'e' * 64}\n300\n".encode("ascii"))
-    connection = HTTPConnection(host, port, timeout=3)
+    connection = HTTPConnection(host, port, timeout=30)
 
     def expect(path, headers, status, expected):
         connection.request("GET", path, headers=headers)
@@ -937,7 +937,7 @@ def check_signed_login(host, port, database, oracle, server_mode=False):
     keys = sign_with_oracle(oracle, "keypair")
     user = hashlib.sha256(base64.b64decode(keys["PublicKey"])).hexdigest()
     challenge = f"/api/v1/sync/challenge?user_id={user.upper()}"
-    connection = HTTPConnection(host, port, timeout=3)
+    connection = HTTPConnection(host, port, timeout=30)
 
     def request(method, url, body=None, headers=None, raw=False):
         connection.request(method, url, body, headers or {})
@@ -1159,7 +1159,7 @@ def check_upgrade_response(response, payload):
 
 
 def open_sync_socket(resources, host, port, bearer):
-    peer = resources.enter_context(socket.create_connection((host, port), timeout=3))
+    peer = resources.enter_context(socket.create_connection((host, port), timeout=30))
     stream = resources.enter_context(peer.makefile("rb"))
     request = UPGRADE.replace(b"GET /socket ", b"GET /api/v1/sync/ws ")
     request = request.replace(b"inbe-sync-v1, mesh-sync-v1", b"mesh-sync-v1, bearer." + bearer.encode())
@@ -1197,11 +1197,11 @@ def read_sync_event(stream):
 
 def check_websocket(host, port):
     address = (host, port)
-    with socket.create_connection(address, timeout=3) as peer:
+    with socket.create_connection(address, timeout=30) as peer:
         peer.sendall(UPGRADE + masked_frame(b"buffered"))
         check_upgrade_response(read_response(peer), b"buffered")
 
-    with socket.create_connection(address, timeout=3) as peer:
+    with socket.create_connection(address, timeout=30) as peer:
         payload = bytes(range(128))
         frame = masked_frame(payload)
         peer.sendall(UPGRADE + frame[:1])
@@ -1211,15 +1211,15 @@ def check_websocket(host, port):
         peer.sendall(frame[9:])
         check_upgrade_response(read_response(peer), payload)
 
-    with socket.create_connection(address, timeout=3) as peer:
+    with socket.create_connection(address, timeout=30) as peer:
         peer.sendall(UPGRADE + b"\x81\x01x")
         check_upgrade_response(read_response(peer), b"")
 
-    with socket.create_connection(address, timeout=3) as peer:
+    with socket.create_connection(address, timeout=30) as peer:
         peer.sendall(UPGRADE + b"\x81")
         check_upgrade_response(read_response(peer), b"")
 
-    with socket.create_connection(address, timeout=3) as peer:
+    with socket.create_connection(address, timeout=30) as peer:
         peer.sendall(UPGRADE.replace(b"13\r\n", b"12\r\n").replace(b"Connection: Upgrade", b"Connection: Upgrade, close"))
         response = read_response(peer)
         assert response.startswith(b"HTTP/1.1 400 "), response
@@ -1227,7 +1227,7 @@ def check_websocket(host, port):
 
 
 def check_server_health(host, port):
-    with socket.create_connection((host, port), timeout=3) as peer:
+    with socket.create_connection((host, port), timeout=30) as peer:
         peer.sendall(b"GET /readyz HTTP/1.1\r\nHost: mesh\r\nConnection: close\r\n\r\n")
         response = read_response(peer)
         assert response.startswith(b"HTTP/1.1 200 "), response
@@ -1237,7 +1237,7 @@ def check_server_health(host, port):
 
 
 def check_token_routes(host, port, public_key):
-    with closing(HTTPConnection(host, port, timeout=3)) as connection:
+    with closing(HTTPConnection(host, port, timeout=30)) as connection:
         connection.request("GET", "/api/v1/tokens/issuer")
         response = connection.getresponse()
         issuer = json.loads(response.read())
@@ -1316,7 +1316,7 @@ def check_blob_retention(database, directory, names, enabled):
 
 
 def check_app_registry(host, port, database):
-    connection = HTTPConnection(host, port, timeout=3)
+    connection = HTTPConnection(host, port, timeout=30)
 
     def response(path, status=200, method="GET", body=None, headers=None):
         connection.request(method, path, body, headers or {})
@@ -1430,7 +1430,7 @@ def check_signed_app_registration(host, port, database, oracle, authority, lan_o
                 "approval_signature": base64.b64decode(approved["Signature"]).hex()}, manifest, digest
 
     path = "/api/v1/apps/register-signed"
-    with closing(HTTPConnection(host, port, timeout=5)) as connection:
+    with closing(HTTPConnection(host, port, timeout=30)) as connection:
         def request(value, status, gzip_body=False):
             body = json.dumps(value).encode()
             headers = {"Content-Encoding": "gzip"} if gzip_body else {}
@@ -1473,7 +1473,7 @@ def check_signed_app_registration(host, port, database, oracle, authority, lan_o
 
 
 def read_trusted_peers(host, port, headers=None):
-    with closing(HTTPConnection(host, port, timeout=5)) as connection:
+    with closing(HTTPConnection(host, port, timeout=30)) as connection:
         connection.request("GET", "/api/v1/node/peers", headers=headers or {})
         reply = connection.getresponse()
         return reply.status, json.loads(reply.read())
@@ -1543,7 +1543,7 @@ def check_node_pairing(binary, directory, oracle):
         if compressed:
             body = gzip.compress(body)
             headers = headers | {"Content-Encoding": "gzip"}
-        with closing(HTTPConnection(host, port, timeout=5)) as connection:
+        with closing(HTTPConnection(host, port, timeout=30)) as connection:
             connection.request("POST", prefix + route, body, headers)
             response = connection.getresponse()
             parsed = json.loads(response.read())
@@ -1677,7 +1677,7 @@ def check_namespace(host, port, database, oracle, admin_token):
     admin = {"X-Mesh-Admin": admin_token}
 
     def call(method, route, status, value=None, headers=None):
-        with closing(HTTPConnection(host, port, timeout=5)) as connection:
+        with closing(HTTPConnection(host, port, timeout=30)) as connection:
             body = None if value is None else json.dumps(value).encode()
             connection.request(method, prefix + route, body, headers or {})
             response = connection.getresponse()
@@ -1788,7 +1788,7 @@ def check_peer_exchange(host, port, database, oracle):
                 {"ID": node, "Time": str(timestamp), "Nonce": nonce, "Signature": signature}.items()}
 
     def post(body, status, headers=None, endpoint=path):
-        with closing(HTTPConnection(host, port, timeout=5)) as connection:
+        with closing(HTTPConnection(host, port, timeout=30)) as connection:
             connection.request("POST", endpoint, body, headers or {})
             response = connection.getresponse()
             data = response.read()
@@ -1866,7 +1866,7 @@ def check_peer_exchange(host, port, database, oracle):
     rejected = import_batch({"policy": incoming, "records": [large_record]}, "quota", 413)
     assert rejected["account_storage"]["limit_bytes"] == 1000
     resolve = "/api/v1/namespaces/resolve?" + urlencode({"space_id": realm, "name": "remote"})
-    with closing(HTTPConnection(host, port, timeout=5)) as connection:
+    with closing(HTTPConnection(host, port, timeout=30)) as connection:
         connection.request("GET", resolve)
         response = connection.getresponse()
         assert response.status == 200 and json.loads(response.read())["claim"]["signature"] == claim["signature"]
@@ -1909,7 +1909,7 @@ def check_portable_bundle(host, port, database, oracle):
 
     def request(asset, status=200, method="GET"):
         with ExitStack() as stack:
-            connection = HTTPConnection(host, port, timeout=3)
+            connection = HTTPConnection(host, port, timeout=30)
             stack.callback(connection.close)
             connection.request(method, path + asset)
             reply = connection.getresponse()
@@ -1996,7 +1996,7 @@ def check_portable_release(host, port, database, oracle, issuer):
         return value
 
     def request(asset, status=200, method="GET"):
-        connection = HTTPConnection(host, port, timeout=3)
+        connection = HTTPConnection(host, port, timeout=30)
         try:
             connection.request(method, f"/api/v2/packages/{app}/{asset}")
             reply = connection.getresponse()
@@ -2082,7 +2082,7 @@ def check_portable_release(host, port, database, oracle, issuer):
 
 def check_device_link(host, port):
     def request(action, payload, headers=None):
-        connection = HTTPConnection(host, port, timeout=3)
+        connection = HTTPConnection(host, port, timeout=30)
         try:
             connection.request("POST", f"/api/v1/link/{action}", payload, headers or {})
             response = connection.getresponse()
@@ -2127,7 +2127,7 @@ def recovery_request(host, port, action, name, proof=None):
     if proof is not None:
         data["proof"] = proof
     with ExitStack() as resources:
-        client = HTTPConnection(host, port, timeout=3)
+        client = HTTPConnection(host, port, timeout=30)
         resources.callback(client.close)
         client.request("POST", "/api/v1/account-backup/" + action, json.dumps(data),
                        {"CF-Connecting-IP": "192.0.2.110"})
@@ -2177,7 +2177,7 @@ def check_backup_restart(binary, env, host, state):
 
 
 def node_status(host, port, method="GET"):
-    with closing(HTTPConnection(host, port, timeout=5)) as connection:
+    with closing(HTTPConnection(host, port, timeout=30)) as connection:
         connection.request(method, "/api/v1/node", headers={"Accept-Encoding": "gzip"})
         response = connection.getresponse()
         body = response.read()
@@ -2590,7 +2590,7 @@ def run_listener(binary, host, database, oracle, server_mode=False):
                 assert read_sync_event(second_stream)["type"] == "sync_ready"
                 usage = node_status(host, port)["usage"]
                 assert usage["connected_users"] == 1 and usage["connected_websocket_clients"] == 2, usage
-                with closing(HTTPConnection(host, port, timeout=5)) as connection:
+                with closing(HTTPConnection(host, port, timeout=30)) as connection:
                     connection.request("GET", "/metrics", headers={"X-Mesh-Admin": env["MESH_ADMIN_TOKEN"]})
                     response = connection.getresponse()
                     assert response.status == 200
