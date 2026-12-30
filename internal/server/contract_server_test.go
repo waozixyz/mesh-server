@@ -250,6 +250,7 @@ func TestContractServerRoutesAgainstBaseline(t *testing.T) {
 	// authentication, charging and dispatch are covered by the alias tests.
 	expectedMux.HandleFunc("GET /api/v1/account/alias", func(http.ResponseWriter, *http.Request) {})
 	expectedMux.HandleFunc("POST /api/v1/account/alias/purchase", func(http.ResponseWriter, *http.Request) {})
+	expectedMux.HandleFunc("GET /api/v1/account/profile-icon", func(http.ResponseWriter, *http.Request) {})
 	paths := []string{"/missing", "/api/v1", "/api/v1/apps", "/api/v1/apps/demo", "/api/v1/apps//demo", "/api/v1/apps/../node", "/api/v1/account/devices/", "/api/v1/friends/requests/42/action"}
 	paths = append(paths, "/api/v1/account/alias/purchase")
 	patterns := baselineRoutePatterns(t)

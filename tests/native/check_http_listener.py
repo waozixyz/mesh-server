@@ -999,7 +999,7 @@ def check_signed_login(host, port, database, oracle, server_mode=False):
         held_file = held_dir / f"{user}.db"
         profile = "/api/v1/account/profile-icon"
         profile_headers = auth | {"X-Ksync-User": user.upper()}
-        assert request("GET", profile) == (405, None)
+        assert request("GET", profile) == (400, {"error": "invalid user ID"})
         assert request("POST", profile, b"{}", device_auth) == (400, {"error": "missing X-Mesh-User"})
         mismatched = json.dumps({"user_id_hash": "0" * 64, "profile_icon": 129}).encode()
         assert request("POST", profile, mismatched, profile_headers) == (400, {"error": "X-Ksync-User does not match user_id_hash"})
@@ -1008,6 +1008,7 @@ def check_signed_login(host, port, database, oracle, server_mode=False):
         assert request("POST", profile, b'{"profile_icon": 129}', device_auth | {"X-Mesh-User": user}) == (401, {"error": "invalid bearer token"})
         body = json.dumps({"USER_ID_HASH": user.upper(), "PROFILE_ICON": 129}).encode()
         assert request("POST", profile, gzip.compress(body), profile_headers | {"Content-Encoding": "gzip"}) == (200, {"status": "ok", "profile_icon": 129})
+        assert request("GET", f"{profile}?user_id_hash={user}") == (200, {"profile_icon": 129})
         with sqlite3.connect(database) as store:
             assert store.execute("SELECT profile_icon FROM server_users WHERE user_id_hash=?", (user,)).fetchone() == (129,)
             assert store.execute("SELECT client_id FROM server_clients WHERE user_id_hash=? ORDER BY client_id", (user,)).fetchall() == [("native-login",), ("record-client",)]
