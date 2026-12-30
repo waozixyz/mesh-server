@@ -20,14 +20,14 @@
   <meta name="twitter:description" content="Known Mesh nodes, storage usage, apps, peers, readiness, and protocol bounds.">
   <meta name="twitter:image" content="https://mesh.waozi.xyz/assets/editorial/connected-islands.png">
   <meta name="twitter:image:alt" content="Quiet islands joined by small bridges, illustrated in ink and sage watercolor.">
-  <meta name="theme-color" content="#f7f3eb">
+  <meta name="theme-color" content="#d7f3f6">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="/favicon-32x32.png" sizes="32x32">
   <link rel="icon" type="image/png" href="/favicon-16x16.png" sizes="16x16">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.json">
   <script>if (new URLSearchParams(location.search).has("mini")) document.documentElement.dataset.mini = "true";</script>
-  <link rel="stylesheet" href="/styles.css?v=live-nodes-20260930">
+  <link rel="stylesheet" href="/styles.css?v=islands-1">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -628,8 +628,8 @@
       ctx.clearRect(0, 0, width, height);
 
       const gradient = ctx.createLinearGradient(0, 0, width, height);
-      gradient.addColorStop(0, "#f7f3eb");
-      gradient.addColorStop(1, "#f7f3eb");
+      gradient.addColorStop(0, "#d7f3f6");
+      gradient.addColorStop(1, "#d7f3f6");
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, width, height);
 
@@ -693,7 +693,7 @@
         ctx.lineWidth = selected ? 5 : 4;
         ctx.stroke();
 
-        ctx.fillStyle = "#f7f3eb";
+        ctx.fillStyle = "#d7f3f6";
         ctx.font = "800 12px 'Noto Sans Mono', monospace";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
