@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- A new Mesh logo appears in the header, browser tabs and home screen icons.
 - The Mesh website now shows sync between animated islands, with a pause control and reduced-motion support.
 - Practice Ember costs 40 Dew once. Packs of 40, 110 and 240 stars cost 20, 50 and 100 Dew respectively.
 - Shovey replay accepts valid colored portal crossings and paths cleared by pushing barrels.
