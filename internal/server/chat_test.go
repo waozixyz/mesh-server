@@ -454,6 +454,10 @@ func TestFeedbackRetryPrivacyAndDeveloperReply(t *testing.T) {
 	if out.Code != 200 || !strings.Contains(out.Body.String(), `"account_id":"`+first.UserID+`","account_alias":"reporter"`) {
 		t.Fatalf("operator inbox does not name the reporting account: %d %s", out.Code, out.Body.String())
 	}
+	var listing FeedbackList
+	if json.Unmarshal(out.Body.Bytes(), &listing) != nil || len(listing.Profiles) != 1 || listing.Profiles[0].Alias != "reporter" {
+		t.Fatal("missing reporter profile")
+	}
 }
 
 func TestSpellingCorrectsTextAndSharesChatAllowance(t *testing.T) {

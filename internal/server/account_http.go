@@ -142,6 +142,20 @@ func accountHTTPAlias(accounts Accounts, writer http.ResponseWriter, request *ht
 	transport.WriteJSON(writer, 200, output)
 }
 
+func (server *Server) handlePublicProfileIcon(writer http.ResponseWriter, request *http.Request) {
+	user := request.URL.Query().Get("user_id_hash")
+	if !wire.ValidUserID(user) {
+		transport.WriteError(writer, 400, "invalid user ID")
+		return
+	}
+	icon := accountProfileIcon(server.accounts().Database, request.Context(), user)
+	if icon.Error != nil {
+		transport.WriteError(writer, 503, "profile icon unavailable")
+		return
+	}
+	transport.WriteJSON(writer, 200, map[string]int{"profile_icon": icon.Value})
+}
+
 func accountHTTPProfileIcon(accounts Accounts, writer http.ResponseWriter, request *http.Request) {
 	read := transport.ReadJSON(writer, request, accounts.Configuration.MaxBodyBytes)
 	if read.Error != nil {

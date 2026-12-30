@@ -25,8 +25,15 @@ type Feedback struct {
 	CreatedAt    string `json:"created_at"`
 }
 
+type feedbackProfile struct {
+	AccountID string `json:"account_id"`
+	Alias     string `json:"account_alias"`
+	Icon      int    `json:"profile_icon"`
+}
+
 type FeedbackList struct {
-	Feedback []Feedback `json:"feedback"`
+	Profiles []feedbackProfile `json:"profiles,omitempty"`
+	Feedback []Feedback        `json:"feedback"`
 }
 
 var RepliesQuery = "SELECT id,app_id,title,'','',reply,created_at FROM (SELECT id,app_id,title,reply,created_at,0 AS position FROM server_app_feedback WHERE account_id=?1 AND reply<>'' UNION ALL SELECT r.id,f.app_id,f.title,r.reply,r.created_at,r.rowid AS position FROM server_app_feedback_replies r JOIN server_app_feedback f ON f.account_id=r.account_id AND f.id=r.report_id WHERE r.account_id=?1) ORDER BY created_at,position,id LIMIT 2 OFFSET ?2"
@@ -168,6 +175,32 @@ func feedbackHTTPList(service ChatService, writer http.ResponseWriter, request *
 	if rows.Err() != nil {
 		transport.WriteError(writer, 503, "feedback unavailable")
 		return
+	}
+	// Refresh portraits independently of report pagination and Telegram cursors.
+	if admin {
+		if lumiFeedbackSchema(service.Database, requestContext) != nil {
+			transport.WriteError(writer, 503, "feedback profiles unavailable")
+			return
+		}
+		profiles, err := service.Database.QueryContext(requestContext, `SELECT u.user_id_hash,COALESCE(u.alias,''),u.profile_icon FROM server_users u
+   JOIN (SELECT account_id FROM server_app_feedback UNION SELECT s.account_id FROM server_lumi_support_sessions s JOIN server_lumi_support_turns t ON t.session_id=s.id WHERE t.cursor IS NOT NULL) p ON p.account_id=u.user_id_hash`)
+		if err != nil {
+			transport.WriteError(writer, 503, "feedback profiles unavailable")
+			return
+		}
+		defer dbutil.IgnoreCleanupError(profiles.Close)
+		for profiles.Next() {
+			var profile feedbackProfile
+			if profiles.Scan(&profile.AccountID, &profile.Alias, &profile.Icon) != nil {
+				transport.WriteError(writer, 503, "feedback profiles unavailable")
+				return
+			}
+			value.Profiles = append(value.Profiles, profile)
+		}
+		if profiles.Err() != nil {
+			transport.WriteError(writer, 503, "feedback profiles unavailable")
+			return
+		}
 	}
 	transport.WriteJSON(writer, 200, value)
 }

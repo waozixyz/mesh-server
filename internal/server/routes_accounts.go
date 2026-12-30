@@ -16,6 +16,7 @@ func (server *Server) registerAccounts(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/account/alias", server.handleAccountHTTPAlias)
 	mux.HandleFunc("GET /api/v1/account/alias", server.handleAliasQuoteOrPurchase)
 	mux.HandleFunc("POST /api/v1/account/alias/purchase", server.handleAliasQuoteOrPurchase)
+	mux.HandleFunc("GET /api/v1/account/profile-icon", server.handlePublicProfileIcon)
 	mux.HandleFunc("POST /api/v1/account/profile-icon", server.handleAccountHTTPProfileIcon)
 	mux.HandleFunc("GET /api/v1/account/export", server.handleAccountHTTPExport)
 	mux.HandleFunc("POST /api/v1/account/backup", server.handleAccountBackupPut)

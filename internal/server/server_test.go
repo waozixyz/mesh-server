@@ -2538,6 +2538,16 @@ func TestAccountProfileIconAcceptsKryonPictures(t *testing.T) {
 			t.Fatalf("profile icon %d status = %d body=%s", test.icon, res.Code, res.Body.String())
 		}
 	}
+	for _, test := range []struct {
+		id     string
+		status int
+	}{{userID, 200}, {"bad", 400}} {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/account/profile-icon?user_id_hash="+test.id, nil))
+		if response.Code != test.status || test.status == 200 && strings.TrimSpace(response.Body.String()) != `{"profile_icon":129}` {
+			t.Fatalf("public profile icon: %d %s", response.Code, response.Body.String())
+		}
+	}
 }
 
 func TestAccountProfileIconRegistersAndSyncs(t *testing.T) {
