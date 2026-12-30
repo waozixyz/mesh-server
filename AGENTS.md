@@ -39,6 +39,13 @@ node identity, reject replays, enforce explicit data scopes, and preserve the
 zero-configuration public-node path. Add tests for unauthorized, malformed,
 expired, and partition/reconnection behavior with every mesh protocol change.
 
+## Reports and Server Credentials
+
+App and Lumi reports are read with `scripts/feedback.py --host HOST inbox`; see
+`docs/lumi.md`. The script runs over SSH and reads the token from
+`/etc/mesh/mesh.env` on the server. The tokens are not on the development
+computers: never search for them there, and never print or copy them.
+
 ## Bend
 
 When using Bend:
