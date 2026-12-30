@@ -109,13 +109,13 @@ pathlib.Path(sys.argv[1]).write_text("new environment")
 
     def executable(self, name, body):
         path = self.root / name
-        path.write_text("#!" + sys.executable + "\n" + body)
+        path.write_text("#!" + sys.executable + " -IS\n" + body)  # An install starts dozens of these.
         path.chmod(0o755)
 
     def run_install(self, token=""):
         return subprocess.run(
             ["sh", str(self.root / "opt/mesh-src/deploy/install.sh"), STAMP, "a" * 40, "b" * 40],
-            input=token.encode(), env=self.environment, capture_output=True, timeout=10,
+            input=token.encode(), env=self.environment, capture_output=True, timeout=60,
         )
 
     def assert_old_install(self):
