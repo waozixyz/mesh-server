@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -208,5 +209,36 @@ func TestReferralGoogleNetSnapshotFailureRollsBackGrossCredit(t *testing.T) {
 		if err := db.QueryRow(query).Scan(&count); err != nil || count != 0 {
 			t.Fatal("partial state after net refund rollback", table, count, err)
 		}
+	}
+}
+
+// Inner Breeze 2.3.9 and later buy through Entity's Dew page.
+func TestGooglePlayCreditsSharedDewPagePurchase(t *testing.T) {
+	server, users := referralFixture(t)
+	db := server.Store.Database
+	fake, cfg, restore := googleTestConfig(t)
+	defer restore()
+	server.Cfg.GoogleServiceAccountJSON = cfg.GoogleServiceAccountJSON
+	server.Cfg.TokenProducts = map[string]protocol.TokenProduct{"waozi_tokens_small": {ProductID: "waozi_tokens_small", TokenUnits: 10000000}}
+	fake.setAccountBinding(googleAccountBinding(users[1]))
+	handler := server.Routes()
+	bearer := issueTestBearer(t, server, users[1], time.Now().Add(time.Hour))
+	body := `{"package_name":"net.waozi.inbe","product_id":"waozi_tokens_small","purchase_token":"shared-dew-page","app_id":"entity"}`
+	for attempt := 0; attempt < 2; attempt++ {
+		response := tokenJSONRequest(t, handler, "POST", "/api/v1/tokens/purchases/google/verify", bearer, []byte(body))
+		if response.Code != 200 {
+			t.Fatal(attempt, response.Code, response.Body.String())
+		}
+	}
+	if got := referralBalance(t, server, users[1]); got != 10000000 {
+		t.Fatalf("balance %d, want one credit of 10 Dew", got)
+	}
+	var app string
+	if err := db.QueryRow("SELECT app_id FROM token_google_origins WHERE payment_id='shared-dew-page'").Scan(&app); err != nil || app != "inbe" {
+		t.Fatalf("purchase belongs to %q, want inbe: %v", app, err)
+	}
+	unknown := strings.Replace(body, "net.waozi.inbe", "attacker.package", 1)
+	if response := tokenJSONRequest(t, handler, "POST", "/api/v1/tokens/purchases/google/verify", bearer, []byte(unknown)); response.Code != 400 {
+		t.Fatal("unknown package accepted", response.Code, response.Body.String())
 	}
 }

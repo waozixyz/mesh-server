@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Google Play purchases made on the shared Dew page of Inner Breeze and other apps are credited.
 - Account profile icons are public. Lumi receives current portraits for existing conversations.
 - A new Mesh logo appears in the header, browser tabs and home screen icons.
 - The Mesh website now shows sync between animated islands, with a pause control and reduced-motion support.

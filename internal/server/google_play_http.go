@@ -33,6 +33,12 @@ func googlePlayHTTPPaymentError(writer http.ResponseWriter, failure error) {
 	transport.WriteError(writer, 400, failure.Error())
 }
 
+// Every host app opens Entity's shared Dew page, which buys as "entity". The
+// credit always belongs to the app that Google Play sold it in.
+func googlePlayHTTPAppAllowed(trustedApp string, appID string) bool {
+	return appID == trustedApp || appID == EntityAppID
+}
+
 func googlePlayHTTPVerify(server Tokens, writer http.ResponseWriter, request *http.Request) {
 	user := authn.BearerUser(server.Database, request, server.Configuration.TokenSecret)
 	if user.Authentication.Error != nil || user.Authentication.Status != 0 {
@@ -50,7 +56,7 @@ func googlePlayHTTPVerify(server Tokens, writer http.ResponseWriter, request *ht
 		return
 	}
 	trustedApp := settings.GoogleApp(*(server.Configuration), decoded.Value.PackageName)
-	if trustedApp == "" || trustedApp != decoded.Value.AppID {
+	if trustedApp == "" || !googlePlayHTTPAppAllowed(trustedApp, decoded.Value.AppID) {
 		transport.WriteError(writer, 400, "package app mismatch")
 		return
 	}
@@ -106,7 +112,7 @@ func googlePlayHTTPVerify(server Tokens, writer http.ResponseWriter, request *ht
 		return
 	}
 	paidUnits := product.Value.TokenUnits * quantity
-	credited := googlePlayReconciliationProcessPurchase(server.Database, request.Context(), issuer.Value, server.IssuerUnavailable, inspected, decoded.Value, user.Value, decoded.Value.AppID, paidUnits)
+	credited := googlePlayReconciliationProcessPurchase(server.Database, request.Context(), issuer.Value, server.IssuerUnavailable, inspected, decoded.Value, user.Value, trustedApp, paidUnits)
 	if credited.Error != nil {
 		slog.Error("google token credit", "user", transport.LogText(user.Value), "payment", transport.LogText(inspected.PaymentID), "error", credited.Error)
 		transport.WriteError(writer, 500, "token credit failed")
