@@ -19,13 +19,23 @@ import (
 	"mesh/internal/dbutil"
 )
 
+// The test runner's umask can leave t.TempDir accessible to other users.
+func privateEmbeddedProfile(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	if err := os.Chmod(root, 0700); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
 func startEmbedded(root string) (int64, error) {
 	result := EmbeddedStart(root)
 	return result.Value, result.Error
 }
 
 func TestEmbeddedNodeRequestBuffer(t *testing.T) {
-	handle, err := startEmbedded(t.TempDir())
+	handle, err := startEmbedded(privateEmbeddedProfile(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +60,7 @@ func TestEmbeddedNodeRequestBuffer(t *testing.T) {
 }
 
 func TestEmbeddedNodePersistsIdentityAndDatabaseAcrossLifecycle(t *testing.T) {
-	root := t.TempDir()
+	root := privateEmbeddedProfile(t)
 	handle, err := startEmbedded(root)
 	if err != nil {
 		t.Fatal(err)
@@ -98,7 +108,7 @@ func TestEmbeddedNodePersistsIdentityAndDatabaseAcrossLifecycle(t *testing.T) {
 }
 
 func TestEmbeddedNodeSharesProfileAndRejectsAnotherProcessOwner(t *testing.T) {
-	root := t.TempDir()
+	root := privateEmbeddedProfile(t)
 	first, err := startEmbedded(root)
 	if err != nil {
 		t.Fatal(err)
@@ -122,7 +132,7 @@ func TestEmbeddedNodeSharesProfileAndRejectsAnotherProcessOwner(t *testing.T) {
 }
 
 func TestEmbeddedNodeOmitsPublicSocialPaymentAndRejectsUnsafeState(t *testing.T) {
-	handle, err := startEmbedded(t.TempDir())
+	handle, err := startEmbedded(privateEmbeddedProfile(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +145,7 @@ func TestEmbeddedNodeOmitsPublicSocialPaymentAndRejectsUnsafeState(t *testing.T)
 			t.Fatalf("unrelated endpoint enabled: %s", route)
 		}
 	}
-	root := t.TempDir()
+	root := privateEmbeddedProfile(t)
 	if err := os.Chmod(root, 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +153,7 @@ func TestEmbeddedNodeOmitsPublicSocialPaymentAndRejectsUnsafeState(t *testing.T)
 		EmbeddedStop(h)
 		t.Fatal("public profile accepted")
 	}
-	root = t.TempDir()
+	root = privateEmbeddedProfile(t)
 	keyPath := filepath.Join(root, "node-key")
 	if err := os.WriteFile(keyPath, []byte(strings.Repeat("00", 32)), 0600); err != nil {
 		t.Fatal(err)
@@ -155,7 +165,7 @@ func TestEmbeddedNodeOmitsPublicSocialPaymentAndRejectsUnsafeState(t *testing.T)
 		EmbeddedStop(h)
 		t.Fatal("public identity file accepted")
 	}
-	root = t.TempDir()
+	root = privateEmbeddedProfile(t)
 	if err := os.Symlink("/tmp", filepath.Join(root, "node-key")); err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +176,7 @@ func TestEmbeddedNodeOmitsPublicSocialPaymentAndRejectsUnsafeState(t *testing.T)
 }
 
 func TestEmbeddedNodeInProcessRequest(t *testing.T) {
-	handle, err := startEmbedded(t.TempDir())
+	handle, err := startEmbedded(privateEmbeddedProfile(t))
 	if err != nil {
 		t.Fatal(err)
 	}
