@@ -1,6 +1,5 @@
 import importlib.util
 import json
-import re
 from hashlib import sha256
 from pathlib import Path
 import subprocess
@@ -271,45 +270,23 @@ class DeploymentInputTest(unittest.TestCase):
                 )
             self.assertFalse((ssh_directory / "known_hosts").exists())
 
-    def test_workflow_uses_exact_native_source_and_strict_ssh(self):
-        workflow_path = Path(".gitea/workflows/ci.yml")
-        workflow = yaml.safe_load(workflow_path.read_text())
+    def test_build_verifies_source_without_origin_access(self):
+        workflow_path = Path(".github/workflows/ci.yml")
         workflow_text = workflow_path.read_text()
-        for job in workflow["jobs"].values():
-            for step in job.get("steps", []):
-                if "run" not in step:
-                    continue
-                script = re.sub(r"\$\{\{.*?\}\}", "0" * 40, step["run"])
-                subprocess.run(
-                    ["bash", "-n"],
-                    input=script,
-                    text=True,
-                    check=True,
-                )
-        deploy = workflow["jobs"]["deploy"]
-        checkouts = deploy["steps"]
-        deploy_checkout = next(
-            step for step in checkouts if "actions/checkout" in str(step.get("uses"))
-        )
-        self.assertEqual(deploy_checkout.get("with"), {"persist-credentials": False, "submodules": "recursive"})
+        workflow = yaml.safe_load(workflow_text)
+        self.assertNotIn("deploy", workflow["jobs"])
         self.assertNotIn("ssh-keyscan", workflow_text)
-        self.assertNotIn("--exclude='vendor/liboqs'", workflow_text)
-        self.assertIn("git ls-files -z --recurse-submodules", workflow_text)
-        self.assertIn("tar --null --no-recursion --files-from=", workflow_text)
+        self.assertNotIn("MESH_SSH", workflow_text)
         self.assertIn("*.node-key", Path(".dockerignore").read_text().splitlines())
-        self.assertNotIn('cp -a "/opt/mesh-src/$keep"', workflow_text)
-        step_names = [step.get("name") for step in checkouts]
-        self.assertLess(
-            step_names.index("Verify the pinned native source"),
-            step_names.index("Configure SSH"),
-        )
-        ssh_commands = [
-            line.strip()
-            for line in workflow_text.splitlines()
-            if re.search(r"(^|\| )ssh ", line.strip())
-        ]
-        self.assertTrue(ssh_commands)
-        self.assertTrue(all('ssh -F "$MESH_SSH_DIR/config" mesh-origin' in line for line in ssh_commands))
+        steps = workflow["jobs"]["checks"]["steps"]
+        checkout = next(step for step in steps if "actions/checkout" in step.get("uses", ""))
+        self.assertEqual(checkout["with"], {"persist-credentials": False, "submodules": "recursive"})
+        names = [step.get("name") for step in steps]
+        verify = names.index("Verify the pinned native source")
+        self.assertIn("verify_deployment_inputs.py pinned-source", steps[verify]["run"])
+        self.assertLess(verify, names.index("Build the Go release"))
+
+    def test_origin_retains_rollback(self):
         deployment = Path(__file__).resolve().parents[1] / "deploy"
         self.assertIn("deploy/rollback.sh", (deployment / "gitea-origin.py").read_text())
         self.assertIn("trap finish 0", (deployment / "install.sh").read_text())

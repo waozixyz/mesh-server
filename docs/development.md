@@ -86,49 +86,29 @@ The [encrypted record profile](encrypted-record-profile-v1.md) defines private
 record envelopes. Mesh clients supply key storage, merge policy and platform
 transport. The server never receives client private keys.
 
-## Deployment verification
+## Continuous integration
 
-The [Gitea workflow](../.gitea/workflows/ci.yml) deploys code pushes to
-`waozi/mesh-server` on `master` automatically once three jobs succeed. Changes
-limited to Markdown or `plans/` skip the workflow. A new push cancels outdated
-validation jobs. Weekly tests run independently. Only one deployment runs at a
-time, and a newer push cannot interrupt an installation or rollback.
+The [GitHub workflow](../.github/workflows/ci.yml) checks the mirrored `master`
+branch on GitHub-hosted Ubuntu runners. Changes limited to Markdown or `plans/`
+skip the workflow. A new push cancels outdated checks. Weekly tests run independently.
 
 - `checks` runs policy checks, lint and the Go suite and builds the server.
   Weekly runs add coverage and race detection.
 - `native` tests the Go shared library and standalone server and builds the benchmark.
 - `scans` verifies dependencies and Go source.
 
-The deployment job packages one server executable, `mesh`, and its manifest.
-The origin verifies the job results, revision and manifest before installation.
-Update the origin's root-owned SSH forced command from
-[deploy/gitea-origin.py](../deploy/gitea-origin.py) before deploying the first
-single-binary artifact. The previous command required a second executable.
-The installer backs up and removes the old `mesh-native` executable, its
-manifest and the `30-runtime.conf` service override for rollback. The CLI and `mesh.service` both use `/opt/mesh/mesh`.
-
-Every workflow job runs on Build's `build-native` host runner. Set the
-repository variable `MESH_DEPLOY_READY` to `true` after verifying the runner and
-provisioning the scoped `MESH_SSH_KEY`, `MESH_HOST`, `MESH_SSH_HOST_KEY` and
-`MESH_USER` secrets. The workflow uses strict host-key verification and a
-job-private SSH directory. The production host retains its existing node and
-Google Play credentials. Restrict production workflow writes and manual runs to
-trusted maintainers. The shared Build jobs take master pushes and manual or
-scheduled runs. Fork code needs an isolated PR executor before adding a PR trigger.
-
-The [website workflow](../.gitea/workflows/pages.yml) tests the static site on
-`master` when the site or its publishing scripts change. Set the Gitea repository
-secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` with a token scoped to
-Cloudflare Pages Edit. Set the repository variable `MESH_PAGES_READY` to `true`
-to publish the tested revision to `mesh.waozi.xyz`. The workflow verifies
-the public files against that revision. DNS setup is separate.
+GitHub keeps the server executable and manifest for one day. The
+[website workflow](../.github/workflows/pages.yml) checks the static site when
+its files or publishing scripts change. Neither workflow has production credentials
+or installs anything on the origin. The previous Gitea deployment required a
+Gitea job identity and is disabled along with Gitea Actions.
 
 The `scans` job runs govulncheck with and without native cryptography. Gosec
 checks high-severity, high-confidence findings in Go and the native adapters.
 Go-licenses checks linked Go dependencies for forbidden and unknown licenses.
-Gitea stores the Gosec SARIF report as a job artifact.
+GitHub stores the Gosec SARIF report as a job artifact.
 
 The existing installer backs up the database and configuration and rolls back on
 readiness or revision failure. Builds stamp `main.BuildVersion` in `main.go`. An unstamped development build reports `dev`. Verify the live
 `build_version` through `/api/v1/node` and readiness through `/readyz` over
-public HTTPS and link both observations to the exact Gitea run.
+public HTTPS and link both observations to the installed revision.

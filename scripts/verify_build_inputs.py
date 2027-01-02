@@ -51,9 +51,9 @@ def dockerfile_references(dockerfile_text):
 def verify_build_inputs(root):
     root_path = Path(root)
     dockerfile_path = root_path / "Dockerfile"
-    workflow_path = root_path / ".gitea/workflows/ci.yml"
+    workflow_path = root_path / ".github/workflows/ci.yml"
     if not dockerfile_path.is_file() or not workflow_path.is_file():
-        raise BuildInputError("Dockerfile and .gitea/workflows/ci.yml must exist")
+        raise BuildInputError("Dockerfile and .github/workflows/ci.yml must exist")
 
     references = dockerfile_references(dockerfile_path.read_text())
     if tuple(references) != EXPECTED_BASE_IMAGES:

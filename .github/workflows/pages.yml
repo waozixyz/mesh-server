@@ -1,0 +1,43 @@
+name: Mesh website checks
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'site/**'
+      - 'scripts/*mesh_site.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mesh-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Check Site
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check Site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f site/index.html
+          test -f site/protocol.html
+          test -f site/mesh.html
+          test -f site/apps.html
+          test -f site/tokens.html
+          test -f site/styles.css
+          test -f site/_headers
+          python3 -B scripts/test_mesh_site.py
+          python3 -B scripts/test_provision_mesh_site.py

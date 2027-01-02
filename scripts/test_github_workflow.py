@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the Gitea deployment graph, pinned inputs, and runner shell scripts."""
+"""Check the GitHub checks, pinned inputs, and runner shell scripts."""
 
 from pathlib import Path
 import re
@@ -12,11 +12,11 @@ from verify_build_inputs import EXPECTED_GOLANGCI_LINT_SHA256, EXPECTED_GOLANGCI
 
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW = ROOT / ".gitea/workflows/ci.yml"
-PAGES = ROOT / ".gitea/workflows/pages.yml"
-ACTION_REF = re.compile(r"^https://(?:github\.com|git\.waozi\.xyz)/[\w./-]+@[a-f0-9]{40}$")
+WORKFLOW = ROOT / ".github/workflows/ci.yml"
+PAGES = ROOT / ".github/workflows/pages.yml"
+ACTION_REF = re.compile(r"^actions/[\w./-]+@[a-f0-9]{40}$")
 REQUIRED_JOBS = {"checks", "native", "scans"}
-SHARED_SLOT_SETUP = ("./.gitea/actions/liboqs",)
+SHARED_SLOT_SETUP = ("./.github/actions/liboqs",)
 PUSH = "github.event_name != 'schedule'"
 WEEKLY = "github.event_name == 'schedule'"
 
@@ -25,55 +25,33 @@ def read_yaml(path):
     return yaml.load(path.read_text(), Loader=yaml.BaseLoader)
 
 
-class GiteaWorkflowTest(unittest.TestCase):
+class GitHubWorkflowTest(unittest.TestCase):
     def setUp(self):
         self.workflow = read_yaml(WORKFLOW)
         self.jobs = self.workflow["jobs"]
 
-    def test_canonical_deploy_requires_every_gate(self):
+    def test_github_only_runs_checks_and_builds(self):
         self.assertEqual(self.workflow["on"]["push"]["branches"], ["master"])
         self.assertEqual(self.workflow["on"]["push"]["paths-ignore"], ["plans/**", "**/*.md"])
         self.assertEqual(set(self.workflow["on"]), {"push", "workflow_dispatch", "schedule"})
         self.assertEqual(self.workflow["permissions"], {"contents": "read"})
-        deploy = self.jobs["deploy"]
-        self.assertEqual(set(deploy["needs"]), REQUIRED_JOBS)
-        self.assertEqual(set(self.jobs), REQUIRED_JOBS | {"deploy"})
-        for guard in (
-            # Gitea evaluates job conditions with its ROOT_URL, which ends in a slash.
-            "(github.server_url == 'https://git.waozi.xyz' || github.server_url == 'https://git.waozi.xyz/')",
-            "github.repository == 'waozi/mesh-server'",
-            "github.ref == 'refs/heads/master'",
-            "(github.event_name == 'push' || github.event_name == 'workflow_dispatch')",
-            "vars.MESH_DEPLOY_READY == 'true'",
-        ):
-            self.assertIn(guard, deploy["if"])
-        self.assertNotIn("environment", deploy)
-        self.assertEqual(deploy["permissions"], {"contents": "read", "actions": "read"})
-        self.assertNotIn("concurrency", self.workflow)
+        self.assertEqual(set(self.jobs), REQUIRED_JOBS)
+        self.assertFalse(any((ROOT / ".gitea/workflows").glob("*.y*ml")))
+        pages = read_yaml(PAGES)
+        self.assertEqual(set(pages["on"]), {"push", "workflow_dispatch"})
+        self.assertEqual(pages["on"]["push"]["branches"], ["master"])
+        self.assertEqual(set(pages["jobs"]), {"build"})
+        for workflow in (self.workflow, pages):
+            self.assertEqual(workflow["permissions"], {"contents": "read"})
+            self.assertNotIn("secrets.", str(workflow))
+            for job in workflow["jobs"].values():
+                self.assertEqual(job["runs-on"], "ubuntu-24.04")
+                self.assertNotIn("permissions", job)
         for name in REQUIRED_JOBS:
             self.assertEqual(self.jobs[name]["concurrency"], {
                 "group": "mesh-" + name + "-${{ github.event_name }}",
                 "cancel-in-progress": "true",
             })
-        self.assertEqual(deploy["concurrency"], {
-            "group": "mesh-production",
-            "cancel-in-progress": "false",
-        })
-        self.assertFalse(any((ROOT / ".github/workflows").glob("*.y*ml")))
-        pages = read_yaml(PAGES)
-        self.assertEqual(set(pages["on"]), {"push", "workflow_dispatch"})
-        self.assertEqual(pages["on"]["push"]["branches"], ["master"])
-        self.assertEqual(pages["jobs"]["deploy"]["needs"], "build")
-        self.assertEqual(pages["jobs"]["deploy"]["if"], deploy["if"].replace("MESH_DEPLOY_READY", "MESH_PAGES_READY"))
-
-    def test_origin_gate_matches_the_deploy_needs(self):
-        origin = (ROOT / "deploy/gitea-origin.py").read_text()
-        match = re.search(r"^REQUIRED_JOBS = (\{.*?\})$", origin, re.MULTILINE | re.DOTALL)
-        self.assertIsNotNone(match)
-        self.assertEqual(eval(match.group(1), {}), set(self.jobs["deploy"]["needs"]))
-        # Gitea reports matrix jobs under suffixed names the origin would not match.
-        for job_id in REQUIRED_JOBS:
-            self.assertNotIn("strategy", self.jobs[job_id])
 
     def test_each_push_runs_the_go_tests_once(self):
         steps = self.jobs["checks"]["steps"]
@@ -99,32 +77,26 @@ class GiteaWorkflowTest(unittest.TestCase):
         for job in REQUIRED_JOBS:
             job_steps = self.jobs[job]["steps"]
             setup_go = next(step for step in job_steps if "actions/setup-go@" in (step.get("uses") or ""))
-            self.assertEqual(setup_go["with"]["cache"], "false")
-            names = [step.get("name") for step in job_steps]
-            root = names.index("Use the installed Go root")
-            self.assertEqual(root, job_steps.index(setup_go) + 1)
-            self.assertIn('echo "GOROOT=$root" >> "$GITHUB_ENV"', job_steps[root]["run"])
+            self.assertEqual(setup_go["with"]["go-version-file"], "go.mod")
 
     def test_embedded_and_standalone_server_use_the_same_go_module(self):
         steps = self.jobs["native"]["steps"]
-        build = next(step for step in steps if step.get("uses") == "./.gitea/actions/liboqs")
+        build = next(step for step in steps if step.get("uses") == "./.github/actions/liboqs")
         suite = next(step for step in steps if "make test-embedded" in step.get("run", ""))
         self.assertIn("test-integration", suite["run"])
         self.assertLess(steps.index(build), steps.index(suite))
 
-    def test_scans_run_once_per_set_of_inputs(self):
+    def test_scans_run_on_fresh_runners(self):
         steps = self.jobs["scans"]["steps"]
-        inputs = next(step for step in steps if step.get("name") == "Find the scanned inputs")
-        self.assertIn('[ "$EVENT" != schedule ]', inputs["run"])
-        for step in steps[steps.index(inputs) + 1:]:
-            self.assertIn("steps.inputs.outputs.unchanged != 'true'", step["if"])
+        for step in steps:
+            self.assertIn(step.get("if"), (None, "always()"))
         runs = [step.get("run", "") for step in steps]
         self.assertEqual(sum("govulncheck -scan=package . ./internal/... ./native" in run for run in runs), 2)
         # gosec with -quiet writes no report when it finds nothing, and the upload requires one.
         scan = next(step for step in steps if step.get("name") == "Scan Go and check dependency licenses")
         self.assertIn("-fmt=sarif -out gosec.sarif", scan["run"])
         self.assertNotIn("-quiet", scan["run"])
-        self.assertEqual(steps[-1]["name"], "Record the scanned inputs")
+        self.assertEqual(steps[-1]["with"]["path"], "gosec.sarif")
 
     def test_make_shim_forwards_every_target_ci_and_the_origin_run(self):
         shim = (ROOT / "makefile").read_text()
@@ -135,7 +107,7 @@ class GiteaWorkflowTest(unittest.TestCase):
         wanted |= {"build"}
         self.assertLessEqual(wanted, forwarded | {"all"})
 
-    def test_deploy_ships_the_binary_ci_built(self):
+    def test_ci_keeps_only_the_binary_and_manifest_from_the_build(self):
         uploads = {}
         for job in ("checks", "native"):
             for step in self.jobs[job]["steps"]:
@@ -143,20 +115,11 @@ class GiteaWorkflowTest(unittest.TestCase):
                     self.assertEqual(step["if"], PUSH)
                     uploads[step["with"]["name"]] = step["with"]["path"].split()
         self.assertEqual(uploads, {"mesh-go-release": ["mesh", "build/mesh.manifest.json"]})
-        steps = self.jobs["deploy"]["steps"]
-        downloads = [step["with"]["name"] for step in steps if "actions/download-artifact@" in (step.get("uses") or "")]
-        self.assertEqual(set(downloads), set(uploads))
-        # Nothing builds in the deploy: it packages the verified Go build.
-        self.assertFalse(any("actions/setup-go@" in (step.get("uses") or "") for step in steps))
-        self.assertFalse(any("make " in step.get("run", "") for step in steps))
-        package = next(step for step in steps if step.get("name") == "Package the exact canonical revision")
-        for path in (path for paths in uploads.values() for path in paths):
-            self.assertIn(path, package["run"])
 
     def test_pinned_actions_and_job_shell_syntax(self):
         step_groups = [(job["steps"], True) for job in self.jobs.values()]
         step_groups.extend((job["steps"], False) for job in read_yaml(PAGES)["jobs"].values())
-        for action_file in (ROOT / ".gitea/actions").glob("*/action.yml"):
+        for action_file in (ROOT / ".github/actions").glob("*/action.yml"):
             step_groups.append((read_yaml(action_file)["runs"]["steps"], True))
         for steps, needs_submodules in step_groups:
             for step in steps:
@@ -176,10 +139,6 @@ class GiteaWorkflowTest(unittest.TestCase):
             self.assertNotRegex(str(self.jobs[job_id]), r"\$\{\{\s*secrets\.")
         self.assertNotIn("ssh-keyscan", source)
         self.assertNotIn("~/.ssh", source)
-        deploy = self.jobs["deploy"]
-        origin = next(step for step in deploy["steps"] if step.get("name") == "Deploy the verified Gitea artifact")
-        self.assertIn("printf '%s' \"$GITEA_JOB_TOKEN\" | ssh", origin["run"])
-        self.assertIn('deploy "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA"', origin["run"])
         self.assertNotIn("/opt/mesh-src", source)
 
     def test_linter_pins_and_checksum_are_retained(self):
